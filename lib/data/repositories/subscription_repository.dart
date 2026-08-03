@@ -39,6 +39,29 @@ class SubscriptionRepository {
         .getSingle());
   }
 
+  /// Abonelik verilerini veritabanında günceller
+  Future<void> updateSubscription({
+    required int id,
+    required String name,
+    required double amount,
+    required int paymentDay,
+    required String categoryName,
+  }) async {
+    final cats = await db.select(db.categories).get();
+    final cat = cats.where((c) => c.name == categoryName).firstOrNull;
+    final categoryId = cat?.id ?? (cats.isNotEmpty ? cats.first.id : 1);
+
+    await (db.update(db.subscriptions)..where((tbl) => tbl.id.equals(id)))
+        .write(
+      SubscriptionsCompanion(
+        name: Value(name),
+        amount: Value(amount),
+        paymentDay: Value(paymentDay),
+        categoryId: Value(categoryId),
+      ),
+    );
+  }
+
   /// Aboneliği siler / pasife alır
   Future<void> deleteSubscription(int id) async {
     await (db.update(db.subscriptions)..where((tbl) => tbl.id.equals(id)))

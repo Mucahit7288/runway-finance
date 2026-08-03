@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
+import '../../../core/utils/notification_service.dart';
 import '../../../widgets/common_widgets.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../providers/subscriptions_provider.dart';
 
 // ─────────────────────────────────────────────────────────
-//  Kategori seçenekleri (Yeni Abonelik Ekleme formu için)
+//  Kategori seçenekleri (Abonelik Ekleme/Düzenleme formu için)
 // ─────────────────────────────────────────────────────────
 class _SubCategory {
   final String name;
@@ -133,7 +134,6 @@ class SubscriptionsScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Başlık + rozet
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -159,8 +159,6 @@ class SubscriptionsScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 6),
-
-          // Toplam tutar
           Text(
             CalculationUtils.formatCurrency(state.totalMonthly),
             style: const TextStyle(
@@ -170,8 +168,6 @@ class SubscriptionsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 14),
-
-          // Ödenen / Kalan
           Row(
             children: [
               Expanded(
@@ -246,7 +242,6 @@ class SubscriptionsScreen extends ConsumerWidget {
     final days = item.daysUntilPayment;
     final isPaid = item.isPaidThisMonth;
 
-    // Durum rengi ve etiketi
     Color statusColor;
     String statusLabel;
     if (isPaid) {
@@ -332,7 +327,19 @@ class SubscriptionsScreen extends ConsumerWidget {
                 ),
               ),
 
-              // Hatırlatıcı zili
+              // Düzenle Butonu
+              IconButton(
+                icon: const Icon(
+                  Icons.edit_outlined,
+                  size: 20,
+                  color: AppColors.primaryLight,
+                ),
+                tooltip: 'Aboneliği Düzenle',
+                onPressed: () => _showAddSheet(context, itemToEdit: item),
+                visualDensity: VisualDensity.compact,
+              ),
+
+              // Hatırlatıcı Zili (Gerçek Bildirim Gönderir)
               IconButton(
                 icon: Icon(
                   item.reminderEnabled
@@ -344,12 +351,35 @@ class SubscriptionsScreen extends ConsumerWidget {
                       : Colors.white24,
                 ),
                 tooltip: item.reminderEnabled
-                    ? 'Hatırlatıcı Aktif'
+                    ? 'Hatırlatıcı Aktif (Bildirim Gönderir)'
                     : 'Hatırlatıcı Kapalı',
-                onPressed: () {
+                onPressed: () async {
+                  final newStatus = !item.reminderEnabled;
                   ref
                       .read(subscriptionsProvider.notifier)
                       .toggleReminder(item.id);
+
+                  if (newStatus) {
+                    final intId = int.tryParse(item.id) ?? 1;
+                    await NotificationService.scheduleSubscriptionReminder(
+                      id: intId,
+                      subscriptionName: item.name,
+                      amount: item.amount,
+                      paymentDay: item.paymentDay,
+                    );
+                  }
+
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        newStatus
+                            ? '🔔 ${item.name} için bildirim hatırlatıcısı aktifleşti ve cihazda kuruldu!'
+                            : '🔕 ${item.name} hatırlatıcısı kapatıldı.',
+                      ),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
                 },
                 visualDensity: VisualDensity.compact,
               ),
@@ -360,7 +390,6 @@ class SubscriptionsScreen extends ConsumerWidget {
           // Alt satır: Durum rozeti + Ödendi butonu
           Row(
             children: [
-              // Durum rozeti
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -380,8 +409,6 @@ class SubscriptionsScreen extends ConsumerWidget {
                 ),
               ),
               const Spacer(),
-
-              // Ödendi işaretle / işareti kaldır butonu
               if (!isPaid)
                 _actionChip(
                   label: 'Ödendi İşaretle',
@@ -449,7 +476,6 @@ class SubscriptionsScreen extends ConsumerWidget {
   ) {
     ref.read(subscriptionsProvider.notifier).togglePaid(item.id);
 
-    // Harcamayı sermaye havuzuna da kaydet
     ref.read(capitalProvider.notifier).addManualExpense(
           category: item.category,
           amount: item.amount,
@@ -537,9 +563,9 @@ class SubscriptionsScreen extends ConsumerWidget {
   }
 
   // ─────────────────────────────────────────────────────────
-  //  YENİ SABİT GİDER EKLEME BOTTOM SHEET
+  //  YENİ SABİT GİDER EKLEME / DÜZENLEME BOTTOM SHEET
   // ─────────────────────────────────────────────────────────
-  void _showAddSheet(BuildContext context) {
+  void _showAddSheet(BuildContext context, {SubscriptionItem? itemToEdit}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -547,22 +573,22 @@ class SubscriptionsScreen extends ConsumerWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => const _AddSubscriptionForm(),
+      builder: (_) => _AddSubscriptionForm(itemToEdit: itemToEdit),
     );
   }
 }
 
-// Türkçe gün eki yardımcısı
 String _daySuffix(int day) {
   if (day == 1 || day == 5 || day == 15 || day == 25) return 'i';
   return 'i';
 }
 
 // ═══════════════════════════════════════════════════════════
-//  YENİ ABONELİK FORMU
+//  ABONELİK EKLEME / DÜZENLEME FORMU
 // ═══════════════════════════════════════════════════════════
 class _AddSubscriptionForm extends ConsumerStatefulWidget {
-  const _AddSubscriptionForm();
+  final SubscriptionItem? itemToEdit;
+  const _AddSubscriptionForm({this.itemToEdit});
 
   @override
   ConsumerState<_AddSubscriptionForm> createState() =>
@@ -570,11 +596,26 @@ class _AddSubscriptionForm extends ConsumerStatefulWidget {
 }
 
 class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
-  final _nameCtrl = TextEditingController();
-  final _amountCtrl = TextEditingController();
-  String _selectedCategory = 'Fatura';
-  int _paymentDay = 15;
-  bool _reminderEnabled = true;
+  late TextEditingController _nameCtrl;
+  late TextEditingController _amountCtrl;
+  late String _selectedCategory;
+  late int _paymentDay;
+  late bool _reminderEnabled;
+
+  bool get isEditing => widget.itemToEdit != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final item = widget.itemToEdit;
+    _nameCtrl = TextEditingController(text: item?.name ?? '');
+    _amountCtrl = TextEditingController(
+      text: item != null ? item.amount.toStringAsFixed(2) : '',
+    );
+    _selectedCategory = item?.category ?? 'Fatura';
+    _paymentDay = item?.paymentDay ?? 15;
+    _reminderEnabled = item?.reminderEnabled ?? true;
+  }
 
   @override
   void dispose() {
@@ -597,7 +638,6 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Sürükle çubuğu
             Center(
               child: Container(
                 width: 40,
@@ -609,10 +649,10 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
               ),
             ),
             const SizedBox(height: 16),
-            const Center(
+            Center(
               child: Text(
-                'Sabit Gider Ekle',
-                style: TextStyle(
+                isEditing ? 'Aboneliği Düzenle' : 'Sabit Gider Ekle',
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -695,8 +735,7 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
                 max: 31,
                 divisions: 30,
                 label: '$_paymentDay',
-                onChanged: (v) =>
-                    setState(() => _paymentDay = v.toInt()),
+                onChanged: (v) => setState(() => _paymentDay = v.toInt()),
               ),
             ),
             const SizedBox(height: 14),
@@ -713,8 +752,7 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
               children: _subCategories.map((cat) {
                 final selected = _selectedCategory == cat.name;
                 return GestureDetector(
-                  onTap: () =>
-                      setState(() => _selectedCategory = cat.name),
+                  onTap: () => setState(() => _selectedCategory = cat.name),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),
                     padding: const EdgeInsets.symmetric(
@@ -780,8 +818,7 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
                   ),
                   Switch(
                     value: _reminderEnabled,
-                    onChanged: (v) =>
-                        setState(() => _reminderEnabled = v),
+                    onChanged: (v) => setState(() => _reminderEnabled = v),
                     activeThumbColor: AppColors.primary,
                   ),
                 ],
@@ -789,28 +826,50 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
             ),
             const SizedBox(height: 24),
 
-            // ── Kaydet ──────────────────────────────────
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+            // ── Kaydet / Güncelle & Sil Butonları ───────
+            Row(
+              children: [
+                if (isEditing) ...[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.expense,
+                        side: const BorderSide(color: AppColors.expense),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: const Text('Sil'),
+                      onPressed: _onDelete,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    icon: const Icon(Icons.check_circle_outline, size: 20),
+                    label: Text(
+                      isEditing ? 'Güncelle' : 'Kaydet',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    onPressed: _onSave,
                   ),
                 ),
-                icon: const Icon(Icons.check_circle_outline, size: 20),
-                label: const Text(
-                  'Kaydet',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                onPressed: _onSave,
-              ),
+              ],
             ),
           ],
         ),
@@ -862,44 +921,86 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
     );
   }
 
-  void _onSave() {
-    // Validasyon
+  Future<void> _onSave() async {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
       _showError('Lütfen gider adını girin.');
       return;
     }
-    final amount =
-        double.tryParse(_amountCtrl.text.replaceAll(',', '.'));
+    final amount = double.tryParse(_amountCtrl.text.replaceAll(',', '.'));
     if (amount == null || amount <= 0) {
       _showError('Lütfen geçerli bir tutar girin.');
       return;
     }
 
     final emoji = _emojiForCat(_selectedCategory);
-    final newItem = SubscriptionItem(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      name: name,
-      emoji: emoji,
-      category: _selectedCategory,
-      amount: amount,
-      paymentDay: _paymentDay,
-      reminderEnabled: _reminderEnabled,
-    );
 
-    ref.read(subscriptionsProvider.notifier).addSubscription(newItem);
+    if (isEditing) {
+      final updated = widget.itemToEdit!.copyWith(
+        name: name,
+        emoji: emoji,
+        category: _selectedCategory,
+        amount: amount,
+        paymentDay: _paymentDay,
+        reminderEnabled: _reminderEnabled,
+      );
+      await ref
+          .read(subscriptionsProvider.notifier)
+          .updateSubscription(updated);
+    } else {
+      final newItem = SubscriptionItem(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        name: name,
+        emoji: emoji,
+        category: _selectedCategory,
+        amount: amount,
+        paymentDay: _paymentDay,
+        reminderEnabled: _reminderEnabled,
+      );
+      await ref.read(subscriptionsProvider.notifier).addSubscription(newItem);
+    }
 
+    if (_reminderEnabled) {
+      final intId = int.tryParse(widget.itemToEdit?.id ?? '') ?? 1;
+      await NotificationService.scheduleSubscriptionReminder(
+        id: intId,
+        subscriptionName: name,
+        amount: amount,
+        paymentDay: _paymentDay,
+      );
+    }
+
+    if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context);
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          '$emoji $name eklendi – '
-          '${CalculationUtils.formatCurrency(amount)} / ay',
+          isEditing
+              ? '$emoji $name güncellendi!'
+              : '$emoji $name eklendi (${CalculationUtils.formatCurrency(amount)}/ay)',
         ),
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  Future<void> _onDelete() async {
+    if (widget.itemToEdit != null) {
+      await ref
+          .read(subscriptionsProvider.notifier)
+          .removeSubscription(widget.itemToEdit!.id);
+
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('${widget.itemToEdit!.name} aboneliği silindi.'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   void _showError(String msg) {

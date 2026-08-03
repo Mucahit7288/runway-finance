@@ -164,6 +164,24 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
     );
   }
 
+  Future<void> updateSubscription(SubscriptionItem item) async {
+    final intId = int.tryParse(item.id);
+    if (intId != null) {
+      await _subRepo.updateSubscription(
+        id: intId,
+        name: item.name,
+        amount: item.amount,
+        paymentDay: item.paymentDay,
+        categoryName: item.category,
+      );
+    }
+
+    state = SubscriptionsState(
+      items: state.items.map((s) => s.id == item.id ? item : s).toList(),
+      isLoading: false,
+    );
+  }
+
   void toggleReminder(String id) {
     state = SubscriptionsState(
       items: state.items.map((s) {
