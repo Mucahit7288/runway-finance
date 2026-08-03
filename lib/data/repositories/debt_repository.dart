@@ -6,37 +6,8 @@ class DebtRepository {
 
   DebtRepository(this.db);
 
-  /// Tüm borç/alacak kayıtlarını getirir (boşsa tohumlar)
+  /// Tüm borç/alacak kayıtlarını getirir
   Future<List<Debt>> getAllDebts() async {
-    final list = await db.select(db.debts).get();
-    if (list.isNotEmpty) return list;
-
-    final now = DateTime.now();
-    final defaults = [
-      DebtsCompanion.insert(
-        personName: 'Ahmet Yılmaz',
-        amount: 450.0,
-        isDebt: false, // Alacak
-        dueDate: Value(now.add(const Duration(days: 5))),
-      ),
-      DebtsCompanion.insert(
-        personName: 'Berk Kaya',
-        amount: 300.0,
-        isDebt: true, // Borç
-        dueDate: Value(now.add(const Duration(days: 12))),
-      ),
-      DebtsCompanion.insert(
-        personName: 'Zeynep Demir',
-        amount: 1200.0,
-        isDebt: false, // Alacak
-        dueDate: Value(now.subtract(const Duration(days: 2))),
-      ),
-    ];
-
-    for (final d in defaults) {
-      await db.into(db.debts).insert(d);
-    }
-
     return db.select(db.debts).get();
   }
 

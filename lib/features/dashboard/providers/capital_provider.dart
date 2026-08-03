@@ -62,8 +62,8 @@ class CapitalState {
   factory CapitalState.initial() {
     final now = DateTime.now();
     return CapitalState(
-      totalCapital: 48500,
-      fixedMonthlyExpenses: 9200,
+      totalCapital: 0,
+      fixedMonthlyExpenses: 0,
       targetDate: DateTime(now.year, now.month + 1, 1),
       totalSpentAllTime: 0,
       todaySpent: 0,
@@ -145,7 +145,7 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
 
   Future<void> _loadFromDatabase() async {
     try {
-      final activeInflow = await _capitalRepo.getOrCreateActiveCapital();
+      final activeInflow = await _capitalRepo.getActiveCapital();
       final txList = await _txRepo.getAllTransactions();
 
       double totalSpent = 0;
@@ -169,8 +169,8 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
       }).toList();
 
       state = state.copyWith(
-        totalCapital: activeInflow.totalAmount,
-        targetDate: activeInflow.targetEndDate ?? state.targetDate,
+        totalCapital: activeInflow?.totalAmount ?? 0,
+        targetDate: activeInflow?.targetEndDate ?? state.targetDate,
         totalSpentAllTime: totalSpent,
         todaySpent: todaySpent,
         recentTransactions: entries,
