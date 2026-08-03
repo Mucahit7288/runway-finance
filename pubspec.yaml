@@ -1,0 +1,41 @@
+name: leita_wallet
+description: Leita Wallet - Kişisel Finans ve Sermaye Yönetimi
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  # State Management
+  flutter_riverpod: ^2.6.1
+  # Database
+  drift: ^2.22.1
+  sqlite3_flutter_libs: ^0.5.28
+  path_provider: ^2.1.5
+  path: ^1.9.1
+  # Charts
+  fl_chart: ^0.70.2
+  # Home Widget
+  home_widget: ^0.7.0
+  # Notifications
+  flutter_local_notifications: ^18.0.1
+  # AI
+  google_generative_ai: ^0.4.7
+  # OCR
+  google_mlkit_text_recognition: ^0.14.0
+  # Intl for date formatting
+  intl: ^0.20.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.22.1
+  build_runner: ^2.4.14
+
+flutter:
+  uses-material-design: true
