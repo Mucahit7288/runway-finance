@@ -40,23 +40,25 @@ dev_dependencies:
   flutter_native_splash: ^2.4.1
 
 flutter_launcher_icons:
-  android: "launcher_icon"
+  android: true
   ios: false
-  image_path: "assets/icon/LeitaAppLogo.png"
+  image_path: "assets/icon/logo_square.png"
   min_sdk_android: 21
-  adaptive_icon_background: "#121212"
-  adaptive_icon_foreground: "assets/icon/LeitaAppLogo.png"
+  adaptive_icon_background: "#E2E4E6"
+  adaptive_icon_foreground: "assets/icon/logo_foreground.png"
 
 flutter_native_splash:
   color: "#E2E4E6"
-  image: assets/icon/LeitaWalletSplash.png
+  image: assets/icon/logo_square.png
   color_dark: "#E2E4E6"
-  image_dark: assets/icon/LeitaWalletSplash.png
+  image_dark: assets/icon/logo_square.png
   android_12:
     color: "#E2E4E6"
-    image: assets/icon/LeitaWalletSplash.png
+    image: assets/icon/logo_square.png
     color_dark: "#E2E4E6"
-    image_dark: assets/icon/LeitaWalletSplash.png
+    image_dark: assets/icon/logo_square.png
+    icon_background_color: "#E2E4E6"
+    icon_background_color_dark: "#E2E4E6"
 
 flutter:
   uses-material-design: true
