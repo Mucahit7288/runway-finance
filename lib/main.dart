@@ -32,7 +32,7 @@ class LeitaWalletApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.dark,
+      themeMode: ThemeMode.light,
       home: const MainNavigationScreen(),
     );
   }
@@ -47,32 +47,32 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  // Ana Sayfa ortada yer alır (İndeks 2)
-  int _currentIndex = 2;
+  // Ana Sayfa solda yer alır (İndeks 0 — Home)
+  int _currentIndex = 0;
 
   final List<Widget> _screens = const [
-    TransactionsScreen(),
-    AnalyticsScreen(),
-    DashboardScreen(), // Ortadaki Ana Sayfa
+    DashboardScreen(), // Home
+    AnalyticsScreen(), // Insights
+    TransactionsScreen(), // Wallet (İşlemler)
     SubscriptionsScreen(),
     DebtsScreen(),
   ];
 
   final List<NavigationDestination> _destinations = const [
     NavigationDestination(
-      icon: Icon(Icons.receipt_long_outlined),
-      selectedIcon: Icon(Icons.receipt_long),
-      label: 'İşlemler',
+      icon: Icon(Icons.home_outlined),
+      selectedIcon: Icon(Icons.home),
+      label: 'Home',
     ),
     NavigationDestination(
-      icon: Icon(Icons.analytics_outlined),
-      selectedIcon: Icon(Icons.analytics),
-      label: 'Analiz',
+      icon: Icon(Icons.insights_outlined),
+      selectedIcon: Icon(Icons.insights),
+      label: 'Insights',
     ),
     NavigationDestination(
-      icon: Icon(Icons.dashboard_outlined),
-      selectedIcon: Icon(Icons.dashboard),
-      label: 'Ana Sayfa',
+      icon: Icon(Icons.account_balance_wallet_outlined),
+      selectedIcon: Icon(Icons.account_balance_wallet),
+      label: 'Wallet',
     ),
     NavigationDestination(
       icon: Icon(Icons.subscriptions_outlined),

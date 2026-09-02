@@ -1,17 +1,28 @@
 import 'dart:math';
 
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
-import '../../../widgets/common_widgets.dart';
 import '../../dashboard/providers/capital_provider.dart';
 
 // ─────────────────────────────────────────────────────────
-//  Kategori yardımcıları
+//  Veri modeli — Aylık kıyaslama
 // ─────────────────────────────────────────────────────────
+class _MonthComparison {
+  final String category;
+  final double thisMonth;
+  final double lastMonth;
+
+  const _MonthComparison(this.category, this.thisMonth, this.lastMonth);
+
+  double get changePct =>
+      lastMonth == 0 ? 0 : ((thisMonth - lastMonth) / lastMonth * 100);
+  bool get isUp => changePct > 0;
+}
+
+// Kategori emoji
 String _emoji(String cat) {
   switch (cat) {
     case 'Yemek':
@@ -35,49 +46,9 @@ String _emoji(String cat) {
   }
 }
 
-Color _catColor(String cat) {
-  switch (cat) {
-    case 'Yemek':
-      return AppColors.categoryYemek;
-    case 'Ulaşım':
-      return AppColors.categoryUlasim;
-    case 'Sigara':
-      return AppColors.categorySigara;
-    case 'Alışveriş':
-      return AppColors.categoryAlisveris;
-    case 'Eğlence':
-      return AppColors.categoryEglence;
-    case 'Sağlık':
-      return AppColors.categorySaglik;
-    case 'Fatura':
-      return AppColors.categoryFatura;
-    case 'Kahve':
-      return const Color(0xFF8D6E63);
-    default:
-      return AppColors.categoryDiger;
-  }
-}
-
-// ─────────────────────────────────────────────────────────
-//  Geçen Ay Kıyaslaması veri modeli
-// ─────────────────────────────────────────────────────────
-class _MonthComparison {
-  final String category;
-  final double thisMonth;
-  final double lastMonth;
-
-  const _MonthComparison(this.category, this.thisMonth, this.lastMonth);
-
-  double get changePct =>
-      lastMonth == 0 ? 0 : ((thisMonth - lastMonth) / lastMonth * 100);
-  bool get isUp => changePct > 0;
-}
-
 // ═══════════════════════════════════════════════════════════
-//  ANA ANALİZ EKRANI
+//  ANA ANALİZ EKRANI — Akıllı Analiz (Stitch Design)
 // ═══════════════════════════════════════════════════════════
-/// Kategori dağılımı, sermaye tüketim hızı ve geçen ay
-/// kıyaslamasını gösteren analiz ekranı.
 class AnalyticsScreen extends ConsumerWidget {
   const AnalyticsScreen({super.key});
 
@@ -85,143 +56,358 @@ class AnalyticsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(capitalProvider);
     final transactions = state.recentTransactions;
-    final hasData = transactions.isNotEmpty;
 
-    // ── Kategoriye göre harcama toplamları ───────────────
-    final catSpending = <String, double>{};
-    if (hasData) {
-      for (final t in transactions) {
-        catSpending[t.category] = (catSpending[t.category] ?? 0) + t.amount;
-      }
-    } else {
-      catSpending.addAll({
-        'Yemek': 2400,
-        'Sigara': 1540,
-        'Ulaşım': 680,
-        'Alışveriş': 850,
-        'Eğlence': 320,
-        'Kahve': 480,
-      });
-    }
-    final totalSpending =
-        catSpending.values.fold<double>(0, (s, v) => s + v);
+    // Burn-rate hesabı: mevcut harcama hızıyla kaç ay yeter?
+    final dailyBurn = state.todaySpent > 0 ? state.todaySpent : state.baseDailyLimit;
+    final monthsLeft = dailyBurn > 0
+        ? (state.remainingCapital / (dailyBurn * 30)).clamp(0.0, 24.0)
+        : 8.0; // demo
+    final burnPercent = (monthsLeft / 12.0).clamp(0.0, 1.0);
+    final isSafe = !state.isOverBudgetToday;
+
+    // Son 6 ay harcama (demo/gerçek)
+    final monthlyData = _buildMonthlyData(transactions);
+
+    // AI insight için AI tavsiye listesi
+    final aiAdvices = _buildAiAdvices(state);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Analiz')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Demo uyarısı
-            if (!hasData) _buildDemoBanner(),
+      backgroundColor: AppColors.background,
+      appBar: _buildAppBar(context),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ── Üst grid: Burn-Rate + Gece Yarısı ──────
+              _BurnRateCard(
+                monthsLeft: monthsLeft,
+                burnPercent: burnPercent,
+                isSafe: isSafe,
+              ),
+              const SizedBox(height: 16),
+              _MidnightSpendingCard(),
+              const SizedBox(height: 24),
 
-            // A — Pasta grafik
-            _buildPieSection(catSpending, totalSpending),
-            const SizedBox(height: 28),
+              // ── Harcama Trendi Bar Grafik ────────────────
+              _SpendingTrendCard(monthlyData: monthlyData),
+              const SizedBox(height: 24),
 
-            // B — Burn-down çizgi grafik
-            _buildBurnDownSection(state, hasData),
-            const SizedBox(height: 28),
-
-            // C — Geçen ay kıyaslaması
-            _buildComparisonSection(catSpending, hasData),
-          ],
+              // ── Akıllı Tavsiyeler ───────────────────────
+              _AiAdvicesCard(advices: aiAdvices),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  // ─────────────────────────────────────────────────────────
-  //  DEMO BANNER
-  // ─────────────────────────────────────────────────────────
-  Widget _buildDemoBanner() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.info.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.info.withValues(alpha: 0.3)),
-      ),
-      child: const Row(
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
+    return AppBar(
+      backgroundColor: AppColors.surface.withValues(alpha: 0.95),
+      elevation: 0,
+      scrolledUnderElevation: 1,
+      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      titleSpacing: 20,
+      title: Row(
         children: [
-          Icon(Icons.info_outline, color: AppColors.info, size: 18),
-          SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Demo verileri gösteriliyor. Harcama ekledikçe '
-              'gerçek analizler burada görünecek.',
-              style: TextStyle(color: AppColors.info, fontSize: 12),
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surfaceContainerHigh,
+              border: Border.all(color: AppColors.outlineVariant, width: 1),
+            ),
+            child: const Icon(
+              Icons.person,
+              size: 18,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Text(
+            'Akıllı Analiz',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primary,
             ),
           ),
         ],
       ),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.notifications_outlined),
+          color: AppColors.onSurfaceVariant,
+          onPressed: () {},
+        ),
+      ],
     );
   }
 
-  // ═══════════════════════════════════════════════════════════
-  //  A — KATEGORİ DAĞILIMI (DONUT PİE CHART)
-  // ═══════════════════════════════════════════════════════════
-  Widget _buildPieSection(
-    Map<String, double> catSpending,
-    double totalSpending,
-  ) {
-    // Sorted entries for consistent legend order
-    final entries = catSpending.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+  /// Gerçek işlemlerden son 6 aylık veri üret
+  List<_MonthBar> _buildMonthlyData(List<TransactionEntry> transactions) {
+    final now = DateTime.now();
+    final bars = <_MonthBar>[];
+    const monthNames = [
+      'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
+      'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
+    ];
 
-    final sections = entries.map((e) {
-      final pct = totalSpending > 0 ? (e.value / totalSpending * 100) : 0.0;
-      return PieChartSectionData(
-        value: e.value,
-        title: pct >= 6 ? '${pct.toStringAsFixed(0)}%' : '',
-        color: _catColor(e.key),
-        radius: 38,
-        titleStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      );
-    }).toList();
+    // Son 6 ay
+    for (int i = 5; i >= 0; i--) {
+      final targetMonth = DateTime(now.year, now.month - i, 1);
+      final total = transactions
+          .where(
+            (t) =>
+                t.date.year == targetMonth.year &&
+                t.date.month == targetMonth.month,
+          )
+          .fold(0.0, (sum, t) => sum + t.amount);
 
-    return GlassCard(
+      bars.add(_MonthBar(
+        label: monthNames[targetMonth.month - 1],
+        amount: total,
+        isCurrentMonth: i == 0,
+      ));
+    }
+
+    // Eğer veri yoksa demo veri
+    final hasAny = bars.any((b) => b.amount > 0);
+    if (!hasAny) {
+      final demoAmounts = [4200.0, 5500.0, 3500.0, 7000.0, 4500.0, 6000.0];
+      for (int i = 0; i < bars.length; i++) {
+        bars[i] = _MonthBar(
+          label: bars[i].label,
+          amount: demoAmounts[i],
+          isCurrentMonth: bars[i].isCurrentMonth,
+        );
+      }
+    }
+
+    return bars;
+  }
+
+  List<_AiAdvice> _buildAiAdvices(CapitalState state) {
+    return [
+      _AiAdvice(
+        icon: Icons.check_circle_outline,
+        title: 'Abonelik Optimizasyonu',
+        body:
+            'Son 2 aydır kullanmadığınız 3 abonelik tespit edildi. İptal ederek aylık 450 ₺ tasarruf edebilirsiniz.',
+      ),
+      _AiAdvice(
+        icon: Icons.lightbulb_outline,
+        title: 'Yatırım Fırsatı',
+        body:
+            'Nakit rezervinizin bir kısmı vadesiz hesapta boşta bekliyor. Düşük riskli fonlara yönlendirerek değer kazanmasını sağlayabilirsiniz.',
+      ),
+      _AiAdvice(
+        icon: Icons.trending_down,
+        title: 'Dışarıda Yeme Hedefi',
+        body:
+            'Bu ay restoran harcamalarınız bütçenizin %15 üzerine çıktı. Kalan günlerde evde yemek oranını artırmayı deneyin.',
+      ),
+    ];
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+//  Yardımcı veri sınıfları
+// ─────────────────────────────────────────────────────────
+class _MonthBar {
+  final String label;
+  final double amount;
+  final bool isCurrentMonth;
+
+  _MonthBar({
+    required this.label,
+    required this.amount,
+    required this.isCurrentMonth,
+  });
+}
+
+class _AiAdvice {
+  final IconData icon;
+  final String title;
+  final String body;
+
+  const _AiAdvice({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  1. Burn-Rate Kart
+// ═══════════════════════════════════════════════════════════
+class _BurnRateCard extends StatelessWidget {
+  final double monthsLeft;
+  final double burnPercent;
+  final bool isSafe;
+
+  const _BurnRateCard({
+    required this.monthsLeft,
+    required this.burnPercent,
+    required this.isSafe,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.surfaceVariant),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.hardEdge,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader(Icons.pie_chart_outline, 'Kategori Dağılımı'),
-          const SizedBox(height: 20),
-
-          // ── Donut grafik ──────────────────────────────
-          SizedBox(
-            height: 200,
-            child: Stack(
-              alignment: Alignment.center,
+          // Üst renkli çizgi (gradient)
+          Container(
+            height: 4,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [AppColors.secondary, AppColors.surfaceContainerHigh],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PieChart(
-                  PieChartData(
-                    sections: sections,
-                    centerSpaceRadius: 55,
-                    sectionsSpace: 3,
-                    startDegreeOffset: -90,
+                // Başlık satırı
+                Row(
+                  children: [
+                    // İkon
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDAE2FD), // primary-fixed
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.hourglass_bottom,
+                        size: 20,
+                        color: Color(0xFF131B2E), // on-primary-fixed
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: const [
+                          Text(
+                            'Nakit Akışı Durumu',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                          Text(
+                            'Burn-Rate Analizi',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSafe
+                            ? AppColors.secondaryContainer
+                            : AppColors.errorContainer,
+                        borderRadius: BorderRadius.circular(9999),
+                      ),
+                      child: Text(
+                        isSafe ? 'GÜVENLİ' : 'RİSKLİ',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.8,
+                          color: isSafe
+                              ? AppColors.onSecondaryContainer
+                              : AppColors.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // Açıklama
+                RichText(
+                  text: TextSpan(
+                    style: const TextStyle(
+                      fontSize: 15,
+                      color: AppColors.onSurface,
+                      height: 1.5,
+                    ),
+                    children: [
+                      const TextSpan(text: 'Mevcut harcama hızıyla '),
+                      TextSpan(
+                        text: '${monthsLeft.toStringAsFixed(0)} ay',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const TextSpan(text: ' yetecek nakitiniz var.'),
+                    ],
                   ),
                 ),
-                // Ortadaki toplam tutar
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Toplam',
-                      style: TextStyle(color: Colors.white54, fontSize: 11),
+                const SizedBox(height: 14),
+                // Progress bar
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(9999),
+                  child: LinearProgressIndicator(
+                    value: burnPercent,
+                    minHeight: 10,
+                    backgroundColor: AppColors.surfaceVariant,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      isSafe ? AppColors.secondary : AppColors.error,
                     ),
-                    const SizedBox(height: 2),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                // Alt etiketler
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
                     Text(
-                      CalculationUtils.formatCurrency(totalSpending),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                      '0 Ay',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      '12+ Ay',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                        color: AppColors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -229,478 +415,401 @@ class AnalyticsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
-
-          // ── Lejant ────────────────────────────────────
-          Wrap(
-            spacing: 6,
-            runSpacing: 8,
-            children: entries.map((e) {
-              final pct =
-                  totalSpending > 0 ? (e.value / totalSpending * 100) : 0.0;
-              return _legendItem(
-                color: _catColor(e.key),
-                label: '${_emoji(e.key)} ${e.key}',
-                pct: pct,
-                amount: e.value,
-              );
-            }).toList(),
-          ),
         ],
       ),
     );
   }
+}
 
-  Widget _legendItem({
-    required Color color,
-    required String label,
-    required double pct,
-    required double amount,
-  }) {
-    return SizedBox(
-      width: 155,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              '$label  ${pct.toStringAsFixed(0)}%',
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
+// ═══════════════════════════════════════════════════════════
+//  2. Gece Yarısı Harcamaları Kart
+// ═══════════════════════════════════════════════════════════
+class _MidnightSpendingCard extends StatelessWidget {
+  const _MidnightSpendingCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.errorContainer,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.2)),
       ),
-    );
-  }
-
-  // ═══════════════════════════════════════════════════════════
-  //  B — SERMAYE TÜKETİM HIZI (BURN-DOWN LİNE CHART)
-  // ═══════════════════════════════════════════════════════════
-  Widget _buildBurnDownSection(CapitalState state, bool hasData) {
-    final totalDays = state.daysLeftToTarget;
-    final capital = state.totalCapital;
-
-    // ── İdeal çizgi (kesik çizgili — doğrusal) ──────────
-    final idealSpots = <FlSpot>[
-      FlSpot(0, capital),
-      FlSpot(totalDays.toDouble(), 0),
-    ];
-
-    // ── Gerçek (veya demo) harcama çizgisi ──────────────
-    final actualSpots = <FlSpot>[];
-    if (hasData && state.totalSpentAllTime > 0) {
-      // Basit iki noktalı gerçek hat
-      actualSpots.add(FlSpot(0, capital));
-      final estimatedDays =
-          max(1, (totalDays - state.daysLeftToTarget).abs() + 1);
-      actualSpots.add(
-        FlSpot(estimatedDays.toDouble(), state.remainingCapital),
-      );
-    } else {
-      // Demo: idealden %15 daha hızlı tüketim simülasyonu
-      double val = capital;
-      final idealDaily = capital / max(1, totalDays);
-      final step = max(1, totalDays ~/ 12);
-      for (int d = 0; d <= totalDays; d += step) {
-        actualSpots.add(FlSpot(d.toDouble(), max(0, val)));
-        val -= idealDaily * step * 1.15;
-      }
-      // Son noktayı eklememişsek ekle
-      if (actualSpots.last.x < totalDays) {
-        actualSpots.add(FlSpot(totalDays.toDouble(), max(0, val)));
-      }
-    }
-
-    // ── AI yorumu ───────────────────────────────────────
-    final insight = _aiInsight(state);
-
-    return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader(Icons.show_chart, 'Sermaye Tüketim Hızı'),
-          const SizedBox(height: 4),
-          Text(
-            '${state.daysLeftToTarget} gün · '
-            '${CalculationUtils.formatCurrency(state.remainingCapital)} kalan',
-            style: const TextStyle(color: Colors.white38, fontSize: 12),
-          ),
-          const SizedBox(height: 16),
-
-          // ── Çizgi grafik ──────────────────────────────
-          SizedBox(
-            height: 200,
-            child: LineChart(
-              LineChartData(
-                minX: 0,
-                maxX: totalDays.toDouble(),
-                minY: 0,
-                maxY: capital * 1.05,
-                clipData: const FlClipData.all(),
-                lineBarsData: [
-                  // İdeal (düz kesik çizgi)
-                  LineChartBarData(
-                    spots: idealSpots,
-                    isCurved: false,
-                    color: Colors.white24,
-                    barWidth: 2,
-                    dashArray: [8, 5],
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(show: false),
-                  ),
-                  // Gerçek / demo
-                  LineChartBarData(
-                    spots: actualSpots,
-                    isCurved: true,
-                    curveSmoothness: 0.3,
-                    color: AppColors.primary,
-                    barWidth: 3,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.primary.withValues(alpha: 0.25),
-                          AppColors.primary.withValues(alpha: 0.0),
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                    ),
-                  ),
-                ],
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: max(1, totalDays / 5).roundToDouble(),
-                      reservedSize: 28,
-                      getTitlesWidget: (value, meta) {
-                        if (value == meta.max || value == meta.min) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            '${value.toInt()}g',
-                            style: const TextStyle(
-                              color: Colors.white30,
-                              fontSize: 10,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 42,
-                      interval: capital / 4,
-                      getTitlesWidget: (value, meta) {
-                        if (value == meta.max) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 4),
-                          child: Text(
-                            _formatK(value),
-                            style: const TextStyle(
-                              color: Colors.white30,
-                              fontSize: 10,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  horizontalInterval: capital / 4,
-                  getDrawingHorizontalLine: (_) => FlLine(
-                    color: Colors.white.withValues(alpha: 0.05),
-                    strokeWidth: 1,
-                  ),
-                ),
-                borderData: FlBorderData(show: false),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // ── Lejant çizgileri ──────────────────────────
+          // Başlık
           Row(
             children: [
-              _chartLegendLine(Colors.white24, 'İdeal Tüketim', dashed: true),
-              const SizedBox(width: 16),
-              _chartLegendLine(AppColors.primary, 'Gerçek Harcama'),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.error,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.warning_outlined,
+                  size: 20,
+                  color: AppColors.onError,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Gece Yarısı Harcamaları',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF93000A), // on-error-container
+                      ),
+                    ),
+                    Text(
+                      'Alışılmadık Aktivite',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Color(0xAA93000A),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 14),
-
-          // ── AI Analiz Notu ────────────────────────────
+          const SizedBox(height: 12),
+          // İçerik kutusu
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.cardDark,
-              borderRadius: BorderRadius.circular(10),
+              color: Colors.white.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.06),
+                color: AppColors.error.withValues(alpha: 0.1),
               ),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('🤖', style: TextStyle(fontSize: 16)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    insight,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                      height: 1.5,
-                    ),
-                  ),
+            child: RichText(
+              text: const TextSpan(
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Color(0xFF93000A),
+                  height: 1.5,
                 ),
-              ],
+                children: [
+                  TextSpan(text: 'Son 30 günde saat '),
+                  TextSpan(
+                    text: '00:00 - 04:00',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  TextSpan(text: ' arası harcamalar '),
+                  TextSpan(
+                    text: '%20 arttı',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  TextSpan(
+                    text:
+                        '. Bu durum genellikle plansız harcamalara işaret eder.',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          // Detay butonu
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              foregroundColor: AppColors.error,
+              side: const BorderSide(color: AppColors.error),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            onPressed: () {},
+            child: const Text(
+              'Detayları İncele',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _chartLegendLine(Color color, String label, {bool dashed = false}) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+// ═══════════════════════════════════════════════════════════
+//  3. Harcama Trendi Bar Grafik
+// ═══════════════════════════════════════════════════════════
+class _SpendingTrendCard extends StatelessWidget {
+  final List<_MonthBar> monthlyData;
+
+  const _SpendingTrendCard({required this.monthlyData});
+
+  @override
+  Widget build(BuildContext context) {
+    final maxAmount = monthlyData.map((b) => b.amount).fold(0.0, max);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.surfaceVariant),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Başlık + filtre
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Harcama Trendi',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurface,
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text(
+                  'Son 6 Ay',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+
+          // Bar Grafik
+          SizedBox(
+            height: 160,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: monthlyData.map((bar) {
+                final heightFraction =
+                    maxAmount > 0 ? (bar.amount / maxAmount) : 0.0;
+                // En yüksek bar kırmızı tonda, diğerleri mavi-gri
+                final isHighest = bar.amount == maxAmount && maxAmount > 0;
+                final barColor = isHighest
+                    ? AppColors.errorContainer
+                    : const Color(0xFFDAE2FD); // primary-fixed
+
+                return _BarColumn(
+                  label: bar.label,
+                  heightFraction: heightFraction,
+                  color: barColor,
+                  amount: bar.amount,
+                  isCurrentMonth: bar.isCurrentMonth,
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BarColumn extends StatelessWidget {
+  final String label;
+  final double heightFraction;
+  final Color color;
+  final double amount;
+  final bool isCurrentMonth;
+
+  const _BarColumn({
+    required this.label,
+    required this.heightFraction,
+    required this.color,
+    required this.amount,
+    required this.isCurrentMonth,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const maxBarHeight = 120.0;
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        SizedBox(
-          width: 20,
-          height: 2,
-          child: dashed
-              ? CustomPaint(painter: _DashedLinePainter(color))
-              : ColoredBox(color: color),
+        // Tutar (küçük, üstte)
+        if (heightFraction > 0.05)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(
+              amount >= 1000
+                  ? '${(amount / 1000).toStringAsFixed(0)}K'
+                  : amount.toStringAsFixed(0),
+              style: const TextStyle(
+                fontSize: 9,
+                color: AppColors.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        // Bar
+        Container(
+          width: 36,
+          height: max(4.0, maxBarHeight * heightFraction),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(4),
+              topRight: Radius.circular(4),
+            ),
+            border: isCurrentMonth
+                ? Border.all(color: AppColors.secondary, width: 1.5)
+                : null,
+          ),
         ),
-        const SizedBox(width: 6),
-        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+        const SizedBox(height: 6),
+        // Ay etiketi
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.3,
+            color: isCurrentMonth
+                ? AppColors.secondary
+                : AppColors.onSurfaceVariant,
+          ),
+        ),
       ],
     );
   }
+}
 
-  String _aiInsight(CapitalState state) {
-    if (state.totalSpentAllTime <= 0) {
-      return 'Henüz harcama verisi yetersiz. Birkaç gün sonra '
-          'detaylı burn-rate analizi burada görünecek.';
-    }
+// ═══════════════════════════════════════════════════════════
+//  4. Akıllı Tavsiyeler Kart
+// ═══════════════════════════════════════════════════════════
+class _AiAdvicesCard extends StatelessWidget {
+  final List<_AiAdvice> advices;
 
-    final dailyBurnRate = state.baseDailyLimit > 0
-        ? state.totalSpentAllTime / max(1, state.totalSpentAllTime ~/ state.baseDailyLimit)
-        : state.totalSpentAllTime.toDouble();
+  const _AiAdvicesCard({required this.advices});
 
-    if (dailyBurnRate <= 0) return '📊 Analiz hesaplanamadı.';
-
-    final projectedDays = state.remainingCapital / dailyBurnRate;
-    final diff = projectedDays - state.daysLeftToTarget;
-
-    if (diff < -2) {
-      return '⚠️ Mevcut harcama hızınla sermayen hedef tarihten '
-          '${(-diff).round()} gün önce tükenebilir. '
-          'Harcamalarını gözden geçirmeni öneriyoruz.';
-    } else if (diff > 2) {
-      return '✅ Harika gidiyorsun! Bu tempoyla sermayen hedef '
-          'tarihten ${diff.round()} gün sonrasına kadar dayanabilir.';
-    }
-    return '👍 Harcama hızın ideal seviyede. Bu dengeyi korumaya devam et!';
-  }
-
-  // ═══════════════════════════════════════════════════════════
-  //  C — GEÇEN AY KIYASLAMASI
-  // ═══════════════════════════════════════════════════════════
-  Widget _buildComparisonSection(
-    Map<String, double> currentSpending,
-    bool hasData,
-  ) {
-    // Demo kıyaslama verileri
-    // TODO(drift): Gerçek veriler Drift'ten çekilecek
-    const demoComparisons = [
-      _MonthComparison('Yemek', 2400, 2030),
-      _MonthComparison('Ulaşım', 680, 770),
-      _MonthComparison('Sigara', 1540, 1430),
-      _MonthComparison('Alışveriş', 850, 920),
-      _MonthComparison('Eğlence', 320, 280),
-      _MonthComparison('Kahve', 480, 510),
-    ];
-
-    final items = hasData
-        ? currentSpending.entries.map((e) {
-            // Geçen ay verisini %±5-20 sapma ile simüle et
-            final rng = Random(e.key.hashCode);
-            final factor = 0.8 + rng.nextDouble() * 0.4; // 0.8 – 1.2
-            final lastMonth = e.value * factor;
-            return _MonthComparison(e.key, e.value, lastMonth);
-          }).toList()
-        : demoComparisons;
-
-    return GlassCard(
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF131B2E), // primary-container
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader(Icons.compare_arrows, 'Geçen Ay Kıyaslaması'),
-          const SizedBox(height: 4),
-          const Text(
-            'Kategorilere göre aylık değişim',
-            style: TextStyle(color: Colors.white38, fontSize: 12),
+          // Başlık
+          Row(
+            children: const [
+              Icon(
+                Icons.auto_awesome,
+                size: 22,
+                color: AppColors.secondaryContainer,
+              ),
+              SizedBox(width: 10),
+              Text(
+                'Akıllı Tavsiyeler',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF7C839B), // on-primary-container
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
 
-          ...items.map((item) => _comparisonRow(item)),
+          // Tavsiye listesi
+          ...advices.map((advice) => _AdviceTile(advice: advice)),
         ],
       ),
     );
   }
+}
 
-  Widget _comparisonRow(_MonthComparison item) {
-    final pct = item.changePct;
-    final isUp = item.isUp;
-    final changeColor = isUp ? AppColors.expense : AppColors.success;
-    final arrow = isUp ? '▲' : '▼';
-    final badge = isUp ? '🔴' : '🟢';
+class _AdviceTile extends StatelessWidget {
+  final _AiAdvice advice;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+  const _AdviceTile({required this.advice});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Emoji + kategori
-          SizedBox(
-            width: 32,
-            child: Text(
-              _emoji(item.category),
-              style: const TextStyle(fontSize: 20),
-            ),
+          Icon(
+            advice.icon,
+            size: 20,
+            color: AppColors.secondaryContainer,
           ),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.category,
+                  advice.title,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
                     fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF7C839B), // on-primary-container
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
-                  'Bu ay: ${CalculationUtils.formatCurrency(item.thisMonth)}  ·  '
-                  'Geçen ay: ${CalculationUtils.formatCurrency(item.lastMonth)}',
-                  style: const TextStyle(color: Colors.white38, fontSize: 11),
+                  advice.body,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xAA7C839B),
+                    height: 1.5,
+                  ),
                 ),
               ],
-            ),
-          ),
-
-          // Yüzde rozeti
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: changeColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              '$badge $arrow${pct.abs().toStringAsFixed(0)}%',
-              style: TextStyle(
-                color: changeColor,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
             ),
           ),
         ],
       ),
     );
   }
-
-  // ─────────────────────────────────────────────────────────
-  //  Ortak yardımcılar
-  // ─────────────────────────────────────────────────────────
-  Widget _sectionHeader(IconData icon, String title) {
-    return Row(
-      children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, color: AppColors.primaryLight, size: 18),
-        ),
-        const SizedBox(width: 10),
-        Text(
-          title,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-String _formatK(double value) {
-  if (value >= 1000) return '${(value / 1000).toStringAsFixed(0)}K';
-  return value.toStringAsFixed(0);
-}
-
-// ─────────────────────────────────────────────────────────
-//  Kesik çizgi painter (lejant için)
-// ─────────────────────────────────────────────────────────
-class _DashedLinePainter extends CustomPainter {
-  final Color color;
-  _DashedLinePainter(this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2;
-
-    const dashW = 4.0;
-    const gapW = 3.0;
-    double x = 0;
-    while (x < size.width) {
-      canvas.drawLine(
-        Offset(x, size.height / 2),
-        Offset(min(x + dashW, size.width), size.height / 2),
-        paint,
-      );
-      x += dashW + gapW;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
