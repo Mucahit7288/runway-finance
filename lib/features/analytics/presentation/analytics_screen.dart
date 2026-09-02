@@ -4,47 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
-
-// ─────────────────────────────────────────────────────────
-//  Veri modeli — Aylık kıyaslama
-// ─────────────────────────────────────────────────────────
-class _MonthComparison {
-  final String category;
-  final double thisMonth;
-  final double lastMonth;
-
-  const _MonthComparison(this.category, this.thisMonth, this.lastMonth);
-
-  double get changePct =>
-      lastMonth == 0 ? 0 : ((thisMonth - lastMonth) / lastMonth * 100);
-  bool get isUp => changePct > 0;
-}
-
-// Kategori emoji
-String _emoji(String cat) {
-  switch (cat) {
-    case 'Yemek':
-      return '🍔';
-    case 'Ulaşım':
-      return '🚌';
-    case 'Sigara':
-      return '🚬';
-    case 'Alışveriş':
-      return '🛒';
-    case 'Eğlence':
-      return '🎮';
-    case 'Sağlık':
-      return '🏥';
-    case 'Fatura':
-      return '📄';
-    case 'Kahve':
-      return '☕';
-    default:
-      return '📦';
-  }
-}
 
 // ═══════════════════════════════════════════════════════════
 //  ANA ANALİZ EKRANI — Akıllı Analiz (Stitch Design)
