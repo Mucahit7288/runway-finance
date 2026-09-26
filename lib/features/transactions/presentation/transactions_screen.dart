@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
+import '../../subscriptions/providers/subscriptions_provider.dart';
+import 'add_transaction_screen.dart';
 
 // ─────────────────────────────────────────────────────────
-//  Kategori verileri
+//  Kategori verileri (İşlem geçmişi için korundu)
 // ─────────────────────────────────────────────────────────
 class _CategoryOption {
   final String name;
@@ -37,11 +40,11 @@ _CategoryOption _optionFor(String name) {
   return const _CategoryOption('Diğer', '📦', Icons.receipt_outlined);
 }
 
-// Filtre chip'leri
+// Filtre chip'leri (geçmiş görünümü için)
 const _filterLabels = ['Tümü', 'Yemek', 'Kira', 'Maaş', 'Faturalar', 'Eğlence'];
 
 // ═══════════════════════════════════════════════════════════
-//  ANA EKRAN
+//  ANA CÜZDAN EKRANI
 // ═══════════════════════════════════════════════════════════
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
@@ -50,7 +53,1218 @@ class TransactionsScreen extends ConsumerStatefulWidget {
   ConsumerState<TransactionsScreen> createState() => _TransactionsScreenState();
 }
 
-class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
+class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: _buildAppBar(),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Tab bar: Cüzdan / Geçmiş
+            Container(
+              color: AppColors.surfaceContainerLowest,
+              child: TabBar(
+                controller: _tabController,
+                labelColor: AppColors.onSurface,
+                unselectedLabelColor: AppColors.onSurfaceVariant,
+                indicatorColor: AppColors.onSurface,
+                indicatorWeight: 2,
+                labelStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+                tabs: const [
+                  Tab(text: 'Genel Bakış'),
+                  Tab(text: 'İşlem Geçmişi'),
+                ],
+              ),
+            ),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  // Tab 1: Cüzdan Genel Bakış (HTML tasarımı)
+                  _WalletOverviewTab(),
+                  // Tab 2: İşlem Geçmişi (eski ekran)
+                  _TransactionHistoryTab(),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showAddSheet(context),
+        backgroundColor: AppColors.onSurface,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: const Icon(Icons.add, size: 28),
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
+      elevation: 0,
+      scrolledUnderElevation: 1,
+      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      titleSpacing: 20,
+      title: const Text(
+        'Cüzdan',
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: AppColors.onSurface,
+        ),
+      ),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.onSurface,
+            ),
+            child: const Icon(Icons.person, size: 18, color: Colors.white),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showAddSheet(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const AddTransactionScreen(),
+        fullscreenDialog: true,
+      ),
+    );
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  TAB 1: CÜZDAN GENEL BAKIŞ
+// ══════════════════════════════════════════════════════════
+
+class _WalletOverviewTab extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final capitalState = ref.watch(capitalProvider);
+    final subsState = ref.watch(subscriptionsProvider);
+
+    // Toplam aktif varlık = kalan sermaye
+    final totalAsset = capitalState.remainingCapital;
+    // Toplam borç = aboneliklerin ödenmemişlerinin yıllık toplamı (tahmini)
+    final totalSubscriptionDebt = subsState.remainingThisMonth;
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 1. Toplam Net Varlık Kartı
+          _NetWorthCard(
+            totalAsset: totalAsset,
+            totalDebt: totalSubscriptionDebt,
+          ),
+          const SizedBox(height: 20),
+
+          // 2. Hesaplar & Varlıklar
+          _AccountsSection(capitalState: capitalState),
+          const SizedBox(height: 20),
+
+          // 3. Borçlar ve Taksitler (Abonelik bazlı)
+          _DebtsSection(subsState: subsState),
+          const SizedBox(height: 20),
+
+          // 4. Yaklaşan Ödemeler
+          _UpcomingPaymentsSection(subsState: subsState),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Toplam Net Varlık Kartı ───────────────────────────────────────────────────
+
+class _NetWorthCard extends ConsumerWidget {
+  final double totalAsset;
+  final double totalDebt;
+
+  const _NetWorthCard({required this.totalAsset, required this.totalDebt});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final capitalNotifier = ref.read(capitalProvider.notifier);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Başlık + rozet
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'TOPLAM NET VARLIK',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.8,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.secondaryFixed,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.trending_up, size: 14, color: AppColors.onSurface),
+                    SizedBox(width: 4),
+                    Text(
+                      '+%5.2 bu ay',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // Tutar
+          Text(
+            CalculationUtils.formatCurrency(totalAsset),
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 32,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.8,
+              color: AppColors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Toplam aktif varlıklar ve borç dengesi',
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Hızlı Aksiyon Butonları
+          Row(
+            children: [
+              Expanded(
+                child: _QuickActionPill(
+                  label: 'Yükle',
+                  icon: Icons.add_circle_outline,
+                  isPrimary: false,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AddTransactionScreen(
+                        initialType: TxType.income,
+                      ),
+                      fullscreenDialog: true,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _QuickActionPill(
+                  label: 'Gönder',
+                  icon: Icons.arrow_outward,
+                  isPrimary: false,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AddTransactionScreen(
+                        initialType: TxType.transfer,
+                      ),
+                      fullscreenDialog: true,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _QuickActionPill(
+                  label: 'Kart Ekle',
+                  icon: Icons.credit_card,
+                  isPrimary: true,
+                  onTap: () {},
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAddIncomeDialog(
+    BuildContext context,
+    CapitalNotifier capitalNotifier,
+  ) {
+    final ctrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Gelir Yükle'),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'Tutar (₺)',
+            prefixIcon: Icon(Icons.attach_money),
+          ),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('İptal'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final val = double.tryParse(ctrl.text.replaceAll(',', '.'));
+              if (val != null && val > 0) {
+                capitalNotifier.addCapitalInflow(val);
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(
+                    '+${CalculationUtils.formatCurrency(val)} yüklendi!',
+                  ),
+                  backgroundColor: AppColors.secondary,
+                ));
+              }
+            },
+            child: const Text('Yükle'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickActionPill extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool isPrimary;
+  final VoidCallback onTap;
+
+  const _QuickActionPill({
+    required this.label,
+    required this.icon,
+    required this.isPrimary,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: isPrimary ? AppColors.onSurface : AppColors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(50),
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(50),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: isPrimary ? Colors.white : AppColors.onSurface,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: isPrimary ? Colors.white : AppColors.onSurface,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Hesaplar & Varlıklar ──────────────────────────────────────────────────────
+
+class _AccountsSection extends StatelessWidget {
+  final CapitalState capitalState;
+  const _AccountsSection({required this.capitalState});
+
+  @override
+  Widget build(BuildContext context) {
+    final total = capitalState.remainingCapital;
+    // Kurgusal hesap dağılımı — gerçek çoklu hesap desteği ileride eklenecek
+    final vadesiz = total * 0.36;
+    final vadeli = total * 0.45;
+    final yatirim = total * 0.19;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Başlık
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Hesaplar & Varlıklar',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurface,
+                ),
+              ),
+              const Text(
+                '3 HESAP',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Hesap listesi kartı
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              _AccountTile(
+                icon: Icons.account_balance_outlined,
+                title: 'Vadesiz Mevduat',
+                subtitle: 'TR82 •••• 4012',
+                amount: vadesiz,
+                badge: 'Kullanılabilir',
+                badgeColor: AppColors.secondary,
+                isLast: false,
+              ),
+              _AccountTile(
+                icon: Icons.savings_outlined,
+                title: 'Vadeli Birikim',
+                subtitle: '%42.5 Yıllık Getiri',
+                amount: vadeli,
+                badge: 'Vade: 18 Nis',
+                badgeColor: AppColors.onSurfaceVariant,
+                isLast: false,
+              ),
+              _AccountTile(
+                icon: Icons.monitoring_outlined,
+                title: 'Yatırım Portföyü',
+                subtitle: 'BIST & Fon Sepeti',
+                amount: yatirim,
+                badge: '+%14.2 Toplam',
+                badgeColor: AppColors.secondary,
+                isLast: true,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AccountTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final double amount;
+  final String badge;
+  final Color badgeColor;
+  final bool isLast;
+
+  const _AccountTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    required this.badge,
+    required this.badgeColor,
+    required this.isLast,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        InkWell(
+          onTap: () {},
+          borderRadius: isLast
+              ? const BorderRadius.only(
+                  bottomLeft: Radius.circular(12),
+                  bottomRight: Radius.circular(12),
+                )
+              : BorderRadius.zero,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.surfaceContainer,
+                  ),
+                  child: Icon(icon, size: 20, color: AppColors.onSurface),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      CalculationUtils.formatCurrency(amount),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                    Text(
+                      badge,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: badgeColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (!isLast)
+          const Divider(
+            height: 1,
+            indent: 66,
+            color: AppColors.surfaceVariant,
+          ),
+      ],
+    );
+  }
+}
+
+// ── Borçlar ve Taksitler ──────────────────────────────────────────────────────
+
+class _DebtsSection extends StatelessWidget {
+  final SubscriptionsState subsState;
+  const _DebtsSection({required this.subsState});
+
+  @override
+  Widget build(BuildContext context) {
+    final totalDebt = subsState.totalMonthly * 12; // Yıllık toplam abonelik
+    final remaining = subsState.remainingThisMonth;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Borçlar ve Taksitler',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurface,
+                ),
+              ),
+              Text(
+                'Toplam: ${CalculationUtils.formatCurrency(remaining)}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Kurgusal Konut Kredisi Kartı
+        _DebtCard(
+          icon: Icons.home_work_outlined,
+          title: 'Konut Kredisi',
+          subtitle: 'Kalan: ₺145.000 / 36 Ay',
+          badge: '24/60 Taksit',
+          badgeColor: AppColors.onSurfaceVariant,
+          badgeBg: AppColors.surfaceContainerHigh,
+          progressPercent: 0.60,
+          progressColor: AppColors.onSurface,
+          leftLabel: 'Ödenen: ₺215.000',
+          rightLabel: 'Aylık: ₺12.500,00',
+          rightLabelBold: true,
+        ),
+        const SizedBox(height: 10),
+
+        // Kredi Kartı Ekstresi
+        _DebtCard(
+          icon: Icons.credit_score_outlined,
+          title: 'Platin Kart Ekstresi',
+          subtitle: 'Limit Kullanımı: %34',
+          badge: 'Son 3 Gün',
+          badgeColor: AppColors.error,
+          badgeBg: AppColors.errorContainer,
+          progressPercent: 0.34,
+          progressColor: AppColors.error,
+          leftLabel: 'Asgari: ₺1.690,00',
+          rightLabel: '₺8.450,00',
+          rightLabelBold: true,
+        ),
+      ],
+    );
+  }
+}
+
+class _DebtCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String badge;
+  final Color badgeColor;
+  final Color badgeBg;
+  final double progressPercent;
+  final Color progressColor;
+  final String leftLabel;
+  final String rightLabel;
+  final bool rightLabelBold;
+
+  const _DebtCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.badge,
+    required this.badgeColor,
+    required this.badgeBg,
+    required this.progressPercent,
+    required this.progressColor,
+    required this.leftLabel,
+    required this.rightLabel,
+    required this.rightLabelBold,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.surfaceContainer,
+                ),
+                child: Icon(icon, size: 20, color: AppColors.onSurface),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Badge
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  badge,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: badgeColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Progress bar
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: progressPercent.clamp(0.0, 1.0),
+              minHeight: 6,
+              backgroundColor: AppColors.surfaceContainerHigh,
+              valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                leftLabel,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              Text(
+                rightLabel,
+                style: TextStyle(
+                  fontSize: rightLabelBold ? 14 : 11,
+                  fontWeight: rightLabelBold ? FontWeight.w600 : FontWeight.normal,
+                  color: AppColors.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Yaklaşan Ödemeler ─────────────────────────────────────────────────────────
+
+class _UpcomingPaymentsSection extends ConsumerWidget {
+  final SubscriptionsState subsState;
+  const _UpcomingPaymentsSection({required this.subsState});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Yaklaşan 14 gün içindeki abonelikler
+    final upcoming = subsState.items
+        .where((s) => s.isActive && !s.isPaidThisMonth && s.daysUntilPayment <= 14)
+        .toList()
+      ..sort((a, b) => a.daysUntilPayment.compareTo(b.daysUntilPayment));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Yaklaşan Ödemeler',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurface,
+                ),
+              ),
+              const Text(
+                'BU HAFTA',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Eğer gerçek yaklaşan abonelik yoksa statik örnek göster
+        if (upcoming.isEmpty)
+          _StaticUpcomingPayments()
+        else
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              children: upcoming.asMap().entries.map((entry) {
+                final i = entry.key;
+                final sub = entry.value;
+                final isLast = i == upcoming.length - 1;
+                return _UpcomingPaymentTile(
+                  sub: sub,
+                  isLast: isLast,
+                  onPay: () {
+                    ref.read(subscriptionsProvider.notifier).togglePaid(sub.id);
+                    ref.read(capitalProvider.notifier).addManualExpense(
+                          category: sub.category,
+                          amount: sub.amount,
+                          note: '${sub.emoji} ${sub.name} – Abonelik',
+                        );
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text('${sub.name} ödendi!'),
+                      backgroundColor: AppColors.secondary,
+                    ));
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _UpcomingPaymentTile extends StatelessWidget {
+  final SubscriptionItem sub;
+  final bool isLast;
+  final VoidCallback onPay;
+
+  const _UpcomingPaymentTile({
+    required this.sub,
+    required this.isLast,
+    required this.onPay,
+  });
+
+  String _dateLabel() {
+    final now = DateTime.now();
+    final days = sub.daysUntilPayment;
+    final target = now.add(Duration(days: days));
+    const months = [
+      '', 'OCA', 'ŞUB', 'MAR', 'NİS', 'MAY', 'HAZ',
+      'TEM', 'AĞU', 'EYL', 'EKİ', 'KAS', 'ARA',
+    ];
+    return '${target.day} ${months[target.month]}';
+  }
+
+  IconData _iconForSub() {
+    final n = sub.name.toLowerCase();
+    if (n.contains('elektrik') || n.contains('fatura')) return Icons.bolt_outlined;
+    if (n.contains('internet') || n.contains('fiber')) return Icons.wifi_outlined;
+    if (n.contains('kredi') || n.contains('kart')) return Icons.credit_card_outlined;
+    return Icons.calendar_today_outlined;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isUrgent = sub.daysUntilPayment <= 3;
+
+    return Column(
+      children: [
+        InkWell(
+          onTap: onPay,
+          borderRadius: isLast
+              ? const BorderRadius.only(
+                  bottomLeft: Radius.circular(12),
+                  bottomRight: Radius.circular(12),
+                )
+              : BorderRadius.zero,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.surfaceContainer,
+                  ),
+                  child: Icon(_iconForSub(), size: 18, color: AppColors.onSurface),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            sub.name,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              _dateLabel(),
+                              style: const TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        sub.category,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  CalculationUtils.formatCurrency(sub.amount),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // Öde / Detay butonu
+                GestureDetector(
+                  onTap: onPay,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isUrgent ? AppColors.onSurface : AppColors.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      isUrgent ? 'Öde' : 'Detay',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: isUrgent ? Colors.white : AppColors.onSurface,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (!isLast)
+          const Divider(
+            height: 1,
+            indent: 60,
+            color: AppColors.surfaceVariant,
+          ),
+      ],
+    );
+  }
+}
+
+/// Abonelik yoksa statik örnek ödemeler göster
+class _StaticUpcomingPayments extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final payments = [
+      _StaticPayment(
+        icon: Icons.credit_card_outlined,
+        title: 'Kredi Kartı Asgari',
+        date: '12 NİS',
+        subtitle: 'Garanti BBVA Platin',
+        amount: '₺8.450,00',
+        isPrimary: true,
+      ),
+      _StaticPayment(
+        icon: Icons.bolt_outlined,
+        title: 'Elektrik & Su Faturası',
+        date: '15 NİS',
+        subtitle: 'Otomatik Talimatlı',
+        amount: '₺1.240,00',
+        isPrimary: false,
+      ),
+      _StaticPayment(
+        icon: Icons.wifi_outlined,
+        title: 'Fiber İnternet',
+        date: '18 NİS',
+        subtitle: 'Superonline',
+        amount: '₺380,00',
+        isPrimary: false,
+      ),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: payments.asMap().entries.map((entry) {
+          final i = entry.key;
+          final p = entry.value;
+          final isLast = i == payments.length - 1;
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.surfaceContainer,
+                      ),
+                      child: Icon(p.icon, size: 18, color: AppColors.onSurface),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                p.title,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.onSurface,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceContainerHigh,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  p.date,
+                                  style: const TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            p.subtitle,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      p.amount,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: p.isPrimary
+                            ? AppColors.onSurface
+                            : AppColors.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        p.isPrimary ? 'Öde' : 'Detay',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: p.isPrimary ? Colors.white : AppColors.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!isLast)
+                const Divider(
+                  height: 1,
+                  indent: 60,
+                  color: AppColors.surfaceVariant,
+                ),
+            ],
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class _StaticPayment {
+  final IconData icon;
+  final String title;
+  final String date;
+  final String subtitle;
+  final String amount;
+  final bool isPrimary;
+
+  const _StaticPayment({
+    required this.icon,
+    required this.title,
+    required this.date,
+    required this.subtitle,
+    required this.amount,
+    required this.isPrimary,
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+//  TAB 2: İŞLEM GEÇMİŞİ (Eski ekran, korundu + iyileştirildi)
+// ══════════════════════════════════════════════════════════
+
+class _TransactionHistoryTab extends ConsumerStatefulWidget {
+  @override
+  ConsumerState<_TransactionHistoryTab> createState() =>
+      _TransactionHistoryTabState();
+}
+
+class _TransactionHistoryTabState
+    extends ConsumerState<_TransactionHistoryTab> {
   String _activeFilter = 'Tümü';
   String _searchQuery = '';
   bool _isSearching = false;
@@ -67,7 +1281,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final state = ref.watch(capitalProvider);
     final all = state.recentTransactions;
 
-    // Filtrele
     final filtered = all.where((t) {
       final matchFilter = _activeFilter == 'Tümü' ||
           t.category.toLowerCase().contains(_activeFilter.toLowerCase());
@@ -77,137 +1290,64 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       return matchFilter && matchSearch;
     }).toList();
 
-    // Tarihe göre grupla
     final grouped = _groupByDate(filtered);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: _buildAppBar(context),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // ── Arama satırı (arama açıkken) ──────────────
-            if (_isSearching) _buildSearchBar(),
-
-            // ── Filtre Chip'leri ──────────────────────────
-            _FilterBar(
-              activeFilter: _activeFilter,
-              onFilterChanged: (f) => setState(() => _activeFilter = f),
-            ),
-
-            // ── Liste ─────────────────────────────────────
-            Expanded(
-              child: filtered.isEmpty
-                  ? _buildEmptyState()
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
-                      children: grouped.entries.map((entry) {
-                        return _DateGroup(
-                          label: entry.key,
-                          transactions: entry.value,
-                        );
-                      }).toList(),
+    return Column(
+      children: [
+        // Arama + Filtre Satırı
+        Container(
+          color: AppColors.surface,
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _searchCtrl,
+                  style: const TextStyle(
+                      color: AppColors.onSurface, fontSize: 14),
+                  onChanged: (v) => setState(() => _searchQuery = v),
+                  decoration: InputDecoration(
+                    hintText: 'İşlem ara...',
+                    hintStyle: const TextStyle(
+                        color: AppColors.onSurfaceVariant, fontSize: 14),
+                    prefixIcon: const Icon(Icons.search,
+                        color: AppColors.onSurfaceVariant, size: 20),
+                    filled: true,
+                    fillColor: AppColors.surfaceContainerLow,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
                     ),
-            ),
-          ],
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    isDense: true,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
 
-      // ── FAB: Harcama Ekle ────────────────────────────────
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showAddSheet(context),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: const Icon(Icons.add, size: 28),
-      ),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: AppColors.surface.withValues(alpha: 0.95),
-      elevation: 0,
-      scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
-      titleSpacing: 20,
-      title: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.surfaceContainerHigh,
-              border: Border.all(color: AppColors.outlineVariant, width: 1),
-            ),
-            child: const Icon(
-              Icons.person,
-              size: 18,
-              color: AppColors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(width: 8),
-          const Text(
-            'İşlem Geçmişi',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primary,
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        // Arama / Fiş okut
-        IconButton(
-          icon: Icon(
-            _isSearching ? Icons.close : Icons.search,
-            color: AppColors.onSurfaceVariant,
-          ),
-          onPressed: () {
-            setState(() {
-              _isSearching = !_isSearching;
-              if (!_isSearching) {
-                _searchQuery = '';
-                _searchCtrl.clear();
-              }
-            });
-          },
+        // Filtre Chip'leri
+        _FilterBar(
+          activeFilter: _activeFilter,
+          onFilterChanged: (f) => setState(() => _activeFilter = f),
         ),
-        IconButton(
-          icon: const Icon(Icons.document_scanner_outlined),
-          color: AppColors.onSurfaceVariant,
-          tooltip: 'Fiş Okut (OCR)',
-          onPressed: () => _showOcrSheet(context),
+
+        // İşlem Listesi
+        Expanded(
+          child: filtered.isEmpty
+              ? _buildEmptyState()
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                  children: grouped.entries.map((entry) {
+                    return _DateGroup(
+                      label: entry.key,
+                      transactions: entry.value,
+                    );
+                  }).toList(),
+                ),
         ),
       ],
-    );
-  }
-
-  Widget _buildSearchBar() {
-    return Container(
-      color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-      child: TextField(
-        controller: _searchCtrl,
-        autofocus: true,
-        style: const TextStyle(color: AppColors.onSurface, fontSize: 15),
-        onChanged: (v) => setState(() => _searchQuery = v),
-        decoration: InputDecoration(
-          hintText: 'İşlem ara...',
-          hintStyle: const TextStyle(color: AppColors.onSurfaceVariant),
-          prefixIcon: const Icon(Icons.search, color: AppColors.onSurfaceVariant),
-          filled: true,
-          fillColor: AppColors.surfaceContainer,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
-          ),
-          contentPadding: const EdgeInsets.symmetric(vertical: 10),
-        ),
-      ),
     );
   }
 
@@ -219,10 +1359,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 80,
-              height: 80,
+              width: 72,
+              height: 72,
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainer,
+                color: AppColors.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Icon(
@@ -256,10 +1396,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     );
   }
 
-  // Tarihe göre gruplama
   Map<String, List<TransactionEntry>> _groupByDate(
-    List<TransactionEntry> transactions,
-  ) {
+      List<TransactionEntry> transactions) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
@@ -269,7 +1407,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     ];
 
     final result = <String, List<TransactionEntry>>{};
-
     for (final t in transactions) {
       final d = DateTime(t.date.year, t.date.month, t.date.day);
       String label;
@@ -280,40 +1417,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       } else {
         label = '${t.date.day} ${monthNames[t.date.month]}';
       }
-
       result.putIfAbsent(label, () => []).add(t);
     }
-
     return result;
-  }
-
-  void _showAddSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => const _ManualExpenseForm(),
-    );
-  }
-
-  void _showOcrSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => const _OcrSimulationSheet(),
-    );
   }
 }
 
-// ─────────────────────────────────────────────────────────
-//  Filtre Bar
-// ─────────────────────────────────────────────────────────
+// ── Filtre Bar ────────────────────────────────────────────────────────────────
+
 class _FilterBar extends StatelessWidget {
   final String activeFilter;
   final ValueChanged<String> onFilterChanged;
@@ -327,7 +1438,7 @@ class _FilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(20, 8, 0, 12),
+      padding: const EdgeInsets.fromLTRB(20, 4, 0, 10),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
@@ -338,29 +1449,23 @@ class _FilterBar extends StatelessWidget {
               child: GestureDetector(
                 onTap: () => onFilterChanged(label),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                  duration: const Duration(milliseconds: 180),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+                    horizontal: 14,
+                    vertical: 7,
                   ),
                   decoration: BoxDecoration(
                     color: isActive
-                        ? AppColors.secondaryContainer
+                        ? AppColors.onSurface
                         : AppColors.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(9999),
-                    border: isActive
-                        ? null
-                        : Border.all(color: AppColors.outlineVariant),
                   ),
                   child: Text(
                     label,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
-                      color: isActive
-                          ? AppColors.onSecondaryContainer
-                          : AppColors.onSurfaceVariant,
+                      color: isActive ? Colors.white : AppColors.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -373,9 +1478,8 @@ class _FilterBar extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────
-//  Tarih Grubu
-// ─────────────────────────────────────────────────────────
+// ── Tarih Grubu ───────────────────────────────────────────────────────────────
+
 class _DateGroup extends StatelessWidget {
   final String label;
   final List<TransactionEntry> transactions;
@@ -403,10 +1507,9 @@ class _DateGroup extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.surfaceVariant),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
+                color: Colors.black.withValues(alpha: 0.03),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -427,9 +1530,8 @@ class _DateGroup extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────
-//  İşlem Satırı
-// ─────────────────────────────────────────────────────────
+// ── İşlem Satırı ─────────────────────────────────────────────────────────────
+
 class _TransactionTile extends StatelessWidget {
   final TransactionEntry tx;
   final bool isLast;
@@ -447,33 +1549,31 @@ class _TransactionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final option = _optionFor(tx.category);
     final isIncome = _isIncome;
-    final iconBg = isIncome
-        ? AppColors.secondary.withValues(alpha: 0.1)
-        : AppColors.secondaryContainer.withValues(alpha: 0.2);
-    final iconColor =
-        isIncome ? AppColors.secondary : AppColors.secondary;
 
     return InkWell(
       onTap: () => _showDetail(context),
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                // İkon dairesi
                 Container(
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: iconBg,
+                    color: isIncome
+                        ? AppColors.secondaryFixed
+                        : AppColors.surfaceContainer,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(option.icon, size: 20, color: iconColor),
+                  child: Icon(
+                    option.icon,
+                    size: 20,
+                    color: isIncome ? AppColors.secondary : AppColors.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(width: 14),
-
-                // İsim + not
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -484,7 +1584,7 @@ class _TransactionTile extends StatelessWidget {
                             child: Text(
                               tx.category,
                               style: const TextStyle(
-                                fontSize: 15,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w500,
                                 color: AppColors.onSurface,
                               ),
@@ -495,18 +1595,16 @@ class _TransactionTile extends StatelessWidget {
                             const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
+                                  horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
-                                color: AppColors.warning.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(6),
+                                color: AppColors.errorContainer,
+                                borderRadius: BorderRadius.circular(4),
                               ),
                               child: const Text(
-                                '⚠️ Dürtüsel',
+                                '🌙 Dürtüsel',
                                 style: TextStyle(
-                                  fontSize: 10,
-                                  color: AppColors.warning,
+                                  fontSize: 9,
+                                  color: AppColors.error,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -517,7 +1615,7 @@ class _TransactionTile extends StatelessWidget {
                       Text(
                         tx.note?.isNotEmpty == true ? tx.note! : option.emoji,
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 12,
                           color: AppColors.onSurfaceVariant,
                         ),
                         maxLines: 1,
@@ -526,8 +1624,6 @@ class _TransactionTile extends StatelessWidget {
                     ],
                   ),
                 ),
-
-                // Tutar + saat
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -536,15 +1632,15 @@ class _TransactionTile extends StatelessWidget {
                           ? '+ ${CalculationUtils.formatCurrency(tx.amount)}'
                           : '- ${CalculationUtils.formatCurrency(tx.amount)}',
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: isIncome ? AppColors.secondary : AppColors.error,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: isIncome ? AppColors.secondary : AppColors.onSurface,
                       ),
                     ),
                     Text(
                       '${tx.date.hour.toString().padLeft(2, '0')}:${tx.date.minute.toString().padLeft(2, '0')}',
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 11,
                         color: AppColors.onSurfaceVariant,
                       ),
                     ),
@@ -556,7 +1652,7 @@ class _TransactionTile extends StatelessWidget {
           if (!isLast)
             const Divider(
               height: 1,
-              indent: 70,
+              indent: 68,
               color: AppColors.surfaceVariant,
             ),
         ],
@@ -569,19 +1665,17 @@ class _TransactionTile extends StatelessWidget {
       context: context,
       backgroundColor: AppColors.surfaceContainerLowest,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => _TxDetailSheet(tx: tx),
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────
-//  İşlem Detay Sheet
-// ─────────────────────────────────────────────────────────
+// ── İşlem Detay Sheet ─────────────────────────────────────────────────────────
+
 class _TxDetailSheet extends StatelessWidget {
   final TransactionEntry tx;
-
   const _TxDetailSheet({required this.tx});
 
   bool get _isIncome =>
@@ -598,7 +1692,6 @@ class _TxDetailSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Drag handle
             Container(
               width: 36,
               height: 4,
@@ -608,17 +1701,20 @@ class _TxDetailSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            // İkon
             Container(
               width: 64,
               height: 64,
               decoration: BoxDecoration(
                 color: isIncome
-                    ? AppColors.secondary.withValues(alpha: 0.1)
-                    : AppColors.secondaryContainer.withValues(alpha: 0.2),
+                    ? AppColors.secondaryFixed
+                    : AppColors.surfaceContainer,
                 shape: BoxShape.circle,
               ),
-              child: Icon(option.icon, size: 30, color: AppColors.secondary),
+              child: Icon(
+                option.icon,
+                size: 30,
+                color: isIncome ? AppColors.secondary : AppColors.onSurface,
+              ),
             ),
             const SizedBox(height: 12),
             Text(
@@ -637,27 +1733,31 @@ class _TxDetailSheet extends StatelessWidget {
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
-                color: isIncome ? AppColors.secondary : AppColors.error,
+                color: isIncome ? AppColors.secondary : AppColors.onSurface,
               ),
             ),
             const SizedBox(height: 20),
-            Divider(color: AppColors.surfaceVariant),
+            const Divider(color: AppColors.surfaceVariant),
             const SizedBox(height: 12),
-            _detailRow('Tarih',
-                '${tx.date.day.toString().padLeft(2, '0')}.${tx.date.month.toString().padLeft(2, '0')}.${tx.date.year}'),
-            _detailRow('Saat',
-                '${tx.date.hour.toString().padLeft(2, '0')}:${tx.date.minute.toString().padLeft(2, '0')}'),
+            _detailRow(
+              'Tarih',
+              '${tx.date.day.toString().padLeft(2, '0')}.${tx.date.month.toString().padLeft(2, '0')}.${tx.date.year}',
+            ),
+            _detailRow(
+              'Saat',
+              '${tx.date.hour.toString().padLeft(2, '0')}:${tx.date.minute.toString().padLeft(2, '0')}',
+            ),
             if (tx.note?.isNotEmpty == true) _detailRow('Not', tx.note!),
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.onSurface,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  side: BorderSide(color: AppColors.outlineVariant),
                 ),
                 onPressed: () => Navigator.pop(context),
                 child: const Text('Kapat'),
@@ -696,9 +1796,10 @@ class _TxDetailSheet extends StatelessWidget {
   }
 }
 
-// ═══════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
 //  MANUEL HARCAMA FORMU (Bottom Sheet)
-// ═══════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════
+
 class _ManualExpenseForm extends ConsumerStatefulWidget {
   const _ManualExpenseForm();
 
@@ -726,14 +1827,14 @@ class _ManualExpenseFormState extends ConsumerState<_ManualExpenseForm> {
         left: 20,
         right: 20,
         top: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Drag handle
+            // Handle
             Center(
               child: Container(
                 width: 36,
@@ -746,7 +1847,7 @@ class _ManualExpenseFormState extends ConsumerState<_ManualExpenseForm> {
             ),
             const SizedBox(height: 16),
 
-            // Başlık + tip toggle
+            // Başlık + Tip Toggle
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -758,10 +1859,9 @@ class _ManualExpenseFormState extends ConsumerState<_ManualExpenseForm> {
                     color: AppColors.onSurface,
                   ),
                 ),
-                // Gelir/Gider toggle
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainer,
+                    color: AppColors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -785,7 +1885,7 @@ class _ManualExpenseFormState extends ConsumerState<_ManualExpenseForm> {
             ),
             const SizedBox(height: 20),
 
-            // Tutar alanı
+            // Tutar
             const Text(
               'Tutar (₺)',
               style: TextStyle(
@@ -797,45 +1897,41 @@ class _ManualExpenseFormState extends ConsumerState<_ManualExpenseForm> {
             const SizedBox(height: 6),
             TextField(
               controller: _amountCtrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(
-                color: AppColors.onSurface,
-                fontSize: 24,
+                fontSize: 22,
                 fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
               ),
               decoration: InputDecoration(
-                hintText: '0.00',
-                hintStyle: const TextStyle(color: AppColors.onSurfaceVariant),
+                hintText: '0,00',
                 prefixText: '₺ ',
                 prefixStyle: const TextStyle(
-                  color: AppColors.onSurface,
-                  fontSize: 24,
+                  fontSize: 22,
                   fontWeight: FontWeight.w700,
+                  color: AppColors.onSurface,
                 ),
                 filled: true,
                 fillColor: AppColors.surfaceContainerLow,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.outlineVariant),
+                  borderSide: BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.outlineVariant),
+                  borderSide: const BorderSide(color: AppColors.surfaceVariant),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: _isIncome ? AppColors.secondary : AppColors.error,
-                    width: 2,
-                  ),
+                  borderSide: const BorderSide(
+                      color: AppColors.onSurface, width: 1.5),
                 ),
               ),
+              autofocus: true,
             ),
             const SizedBox(height: 16),
 
-            // Kategori seçimi
+            // Kategori
             const Text(
               'Kategori',
               style: TextStyle(
@@ -853,19 +1949,14 @@ class _ManualExpenseFormState extends ConsumerState<_ManualExpenseForm> {
                 return GestureDetector(
                   onTap: () => setState(() => _selectedCategory = cat.name),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
+                    duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
+                        horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: selected
-                          ? AppColors.secondaryContainer
-                          : AppColors.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(9999),
-                      border: selected
-                          ? null
-                          : Border.all(color: AppColors.outlineVariant),
+                          ? AppColors.onSurface
+                          : AppColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -875,10 +1966,10 @@ class _ManualExpenseFormState extends ConsumerState<_ManualExpenseForm> {
                         Text(
                           cat.name,
                           style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                             color: selected
-                                ? AppColors.onSecondaryContainer
+                                ? Colors.white
                                 : AppColors.onSurfaceVariant,
                           ),
                         ),
@@ -890,9 +1981,9 @@ class _ManualExpenseFormState extends ConsumerState<_ManualExpenseForm> {
             ),
             const SizedBox(height: 16),
 
-            // Not alanı
+            // Not
             const Text(
-              'Açıklama (Opsiyonel)',
+              'Not (opsiyonel)',
               style: TextStyle(
                 fontSize: 13,
                 color: AppColors.onSurfaceVariant,
@@ -902,52 +1993,51 @@ class _ManualExpenseFormState extends ConsumerState<_ManualExpenseForm> {
             const SizedBox(height: 6),
             TextField(
               controller: _noteCtrl,
-              style: const TextStyle(color: AppColors.onSurface, fontSize: 14),
+              style: const TextStyle(
+                  color: AppColors.onSurface, fontSize: 14),
               decoration: InputDecoration(
-                hintText: 'Bir not ekle...',
-                hintStyle:
-                    const TextStyle(color: AppColors.onSurfaceVariant),
+                hintText: 'Açıklama ekle...',
+                hintStyle: const TextStyle(color: AppColors.outlineVariant),
+                prefixIcon: const Icon(Icons.note_outlined,
+                    color: AppColors.onSurfaceVariant, size: 18),
                 filled: true,
                 fillColor: AppColors.surfaceContainerLow,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.outlineVariant),
+                  borderSide: BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.outlineVariant),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: AppColors.secondary,
-                    width: 2,
-                  ),
+                  borderSide: const BorderSide(color: AppColors.surfaceVariant),
                 ),
               ),
             ),
             const SizedBox(height: 24),
 
-            // Kaydet butonu
+            // Kaydet Butonu
             SizedBox(
               width: double.infinity,
-              height: 52,
-              child: FilledButton(
+              child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor:
-                      _isIncome ? AppColors.secondary : AppColors.error,
+                  backgroundColor: _isIncome ? AppColors.secondary : AppColors.onSurface,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                onPressed: _onSave,
-                child: Text(
-                  _isIncome ? 'Geliri Kaydet' : 'Gideri Kaydet',
+                icon: Icon(
+                  _isIncome ? Icons.add_circle_outline : Icons.remove_circle_outline,
+                  size: 20,
+                ),
+                label: Text(
+                  _isIncome ? 'Gelir Ekle' : 'Gider Ekle',
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                onPressed: _onSave,
               ),
             ),
           ],
@@ -957,52 +2047,41 @@ class _ManualExpenseFormState extends ConsumerState<_ManualExpenseForm> {
   }
 
   void _onSave() {
-    final raw = _amountCtrl.text.replaceAll(',', '.');
-    final amount = double.tryParse(raw);
-    if (amount == null || amount <= 0) {
+    final val = double.tryParse(_amountCtrl.text.replaceAll(',', '.'));
+    if (val == null || val <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Lütfen geçerli bir tutar girin.')),
       );
       return;
     }
 
-    final notifier = ref.read(capitalProvider.notifier);
-
     if (_isIncome) {
-      notifier.addCapitalInflow(amount);
-      final messenger = ScaffoldMessenger.of(context);
-      Navigator.pop(context);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            '+ ${CalculationUtils.formatCurrency(amount)} gelir eklendi!',
-          ),
-          backgroundColor: AppColors.secondary,
-        ),
-      );
+      ref.read(capitalProvider.notifier).addCapitalInflow(val);
     } else {
-      notifier.addManualExpense(
-        category: _selectedCategory,
-        amount: amount,
-        note: _noteCtrl.text.isEmpty ? null : _noteCtrl.text,
-      );
-      final option = _optionFor(_selectedCategory);
-      final messenger = ScaffoldMessenger.of(context);
-      Navigator.pop(context);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            '${option.emoji} $_selectedCategory – '
-            '${CalculationUtils.formatCurrency(amount)} eklendi!',
-          ),
-          backgroundColor: AppColors.error,
-        ),
-      );
+      ref.read(capitalProvider.notifier).addManualExpense(
+            category: _selectedCategory,
+            amount: val,
+            note: _noteCtrl.text.isEmpty ? null : _noteCtrl.text,
+          );
     }
+
+    Navigator.pop(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _isIncome
+              ? '+${CalculationUtils.formatCurrency(val)} gelir eklendi!'
+              : '-${CalculationUtils.formatCurrency(val)} $_selectedCategory eklendi!',
+        ),
+        backgroundColor:
+            _isIncome ? AppColors.secondary : AppColors.onSurface,
+      ),
+    );
   }
 }
 
-// Toggle butonu
+// ── Toggle Buton ──────────────────────────────────────────────────────────────
+
 class _ToggleBtn extends StatelessWidget {
   final String label;
   final bool active;
@@ -1021,7 +2100,7 @@ class _ToggleBtn extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
           color: active ? activeColor : Colors.transparent,
@@ -1035,263 +2114,6 @@ class _ToggleBtn extends StatelessWidget {
             color: active ? Colors.white : AppColors.onSurfaceVariant,
           ),
         ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════
-//  FİŞ OKUT – OCR SİMÜLASYON
-// ═══════════════════════════════════════════════════════════
-class _OcrSimulationSheet extends ConsumerStatefulWidget {
-  const _OcrSimulationSheet();
-
-  @override
-  ConsumerState<_OcrSimulationSheet> createState() =>
-      _OcrSimulationSheetState();
-}
-
-class _OcrSimulationSheetState extends ConsumerState<_OcrSimulationSheet>
-    with SingleTickerProviderStateMixin {
-  bool _scanning = true;
-
-  static const double _ocrAmount = 485.50;
-  static const String _ocrCategory = 'Alışveriş';
-  static const String _ocrStore = 'Migros';
-
-  late AnimationController _pulseCtrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _pulseCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..repeat(reverse: true);
-
-    Future.delayed(const Duration(milliseconds: 2500), () {
-      if (mounted) setState(() => _scanning = false);
-    });
-  }
-
-  @override
-  void dispose() {
-    _pulseCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.outlineVariant,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Fiş Tarama (OCR)',
-              style: TextStyle(
-                color: AppColors.onSurface,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            if (_scanning) ...[
-              FadeTransition(
-                opacity: _pulseCtrl,
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: AppColors.secondaryContainer.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: const Icon(
-                    Icons.document_scanner,
-                    size: 36,
-                    color: AppColors.secondary,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Fiş taranıyor…',
-                style: TextStyle(
-                  color: AppColors.onSurfaceVariant,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const SizedBox(
-                width: 120,
-                child: LinearProgressIndicator(
-                  color: AppColors.secondary,
-                  backgroundColor: AppColors.surfaceContainer,
-                ),
-              ),
-              const SizedBox(height: 24),
-            ] else ...[
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.secondary.withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: AppColors.secondary.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.check_circle_outline,
-                            color: AppColors.secondary,
-                            size: 18,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'Fiş Başarıyla Okundu',
-                          style: TextStyle(
-                            color: AppColors.secondary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Divider(color: AppColors.outlineVariant, height: 24),
-                    _ocrRow('Mağaza', _ocrStore),
-                    const SizedBox(height: 10),
-                    _ocrRow('Kategori',
-                        '${_optionFor(_ocrCategory).emoji} $_ocrCategory'),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Toplam Tutar',
-                          style: TextStyle(
-                            color: AppColors.onSurfaceVariant,
-                            fontSize: 13,
-                          ),
-                        ),
-                        Text(
-                          CalculationUtils.formatCurrency(_ocrAmount),
-                          style: const TextStyle(
-                            color: AppColors.onSurface,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: const BorderSide(color: AppColors.outlineVariant),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('İptal'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.secondary,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      icon: const Icon(Icons.check, size: 18),
-                      label: const Text(
-                        'Onayla ve Ekle',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      onPressed: _onConfirmOcr,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _ocrRow(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.onSurfaceVariant,
-            fontSize: 13,
-          ),
-        ),
-        Text(
-          value,
-          style: const TextStyle(
-            color: AppColors.onSurface,
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _onConfirmOcr() {
-    ref.read(capitalProvider.notifier).addManualExpense(
-          category: _ocrCategory,
-          amount: _ocrAmount,
-          note: 'OCR ile tarandı – $_ocrStore',
-        );
-
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.pop(context);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          '${_optionFor(_ocrCategory).emoji} $_ocrCategory – '
-          '${CalculationUtils.formatCurrency(_ocrAmount)} eklendi!',
-        ),
-        backgroundColor: AppColors.secondary,
       ),
     );
   }

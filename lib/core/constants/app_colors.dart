@@ -38,6 +38,9 @@ class AppColors {
   static const Color outline = Color(0xFF76777D);
   static const Color outlineVariant = Color(0xFFC6C6CD);
 
+  // ── Surface Container Highest ────────────────────────
+  static const Color surfaceContainerHighest = Color(0xFFE0E3E5);
+
   // ── Legacy (dark mode widgets — eski ekranlar için korundu) ──
   static const Color backgroundDark = Color(0xFF0D0D0D);
   static const Color surfaceDark = Color(0xFF1A1A2E);

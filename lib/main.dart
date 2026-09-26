@@ -6,6 +6,7 @@ import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/transactions/presentation/transactions_screen.dart';
 import 'features/analytics/presentation/analytics_screen.dart';
 import 'features/settings/presentation/settings_screen.dart';
+import 'features/subscriptions/presentation/subscriptions_screen.dart';
 import 'data/database/app_database.dart';
 
 /// Global veritabanı provider'ı
@@ -36,7 +37,7 @@ class LeitaWalletApp extends StatelessWidget {
   }
 }
 
-/// Ana navigasyon ekranı — 4 tab (Home / Insights / Wallet / Settings)
+/// Ana navigasyon ekranı — 5 tab (Cüzdan / Abonelik / Ana Sayfa / Analiz / Ayarlar)
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
 
@@ -45,35 +46,42 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _currentIndex = 0;
+  // Varsayılan sekme: Ana Sayfa (index 2)
+  int _currentIndex = 2;
 
   final List<Widget> _screens = const [
-    DashboardScreen(),    // 0 — Home
-    AnalyticsScreen(),    // 1 — Insights
-    TransactionsScreen(), // 2 — Wallet
-    SettingsScreen(),     // 3 — Settings
+    TransactionsScreen(),    // 0 — Cüzdan
+    SubscriptionsScreen(),   // 1 — Abonelik
+    DashboardScreen(),       // 2 — Ana Sayfa (Home)
+    AnalyticsScreen(),       // 3 — Analiz
+    SettingsScreen(),        // 4 — Ayarlar
   ];
 
   final List<NavigationDestination> _destinations = const [
     NavigationDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home),
-      label: 'Home',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.insights_outlined),
-      selectedIcon: Icon(Icons.insights),
-      label: 'Insights',
-    ),
-    NavigationDestination(
       icon: Icon(Icons.account_balance_wallet_outlined),
       selectedIcon: Icon(Icons.account_balance_wallet),
-      label: 'Wallet',
+      label: 'Cüzdan',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.autorenew_outlined),
+      selectedIcon: Icon(Icons.autorenew),
+      label: 'Abonelik',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.home_outlined),
+      selectedIcon: Icon(Icons.home),
+      label: 'Ana Sayfa',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.bar_chart_outlined),
+      selectedIcon: Icon(Icons.bar_chart),
+      label: 'Analiz',
     ),
     NavigationDestination(
       icon: Icon(Icons.settings_outlined),
       selectedIcon: Icon(Icons.settings),
-      label: 'Settings',
+      label: 'Ayarlar',
     ),
   ];
 

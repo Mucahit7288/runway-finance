@@ -6,9 +6,9 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
 
-// ─────────────────────────────────────────────────────────
-//  Settings Screen — Ayarlar (Stitch Design)
-// ─────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════
+//  AYARLAR EKRANI — HTML Tasarımına Uygun (Light Theme)
+// ═══════════════════════════════════════════════════════════
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -17,7 +17,9 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  bool _biometricEnabled = false;
+  bool _biometricEnabled = true;
+  bool _notificationsEnabled = true;
+  bool _isSigningOut = false;
 
   @override
   Widget build(BuildContext context) {
@@ -28,32 +30,130 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       appBar: _buildAppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── 1. Veri Güvenliği Kartı ─────────────────
-              _SecurityStatusCard(),
-              const SizedBox(height: 24),
+              // 1. Profil Kartı
+              _ProfileCard(),
+              const SizedBox(height: 12),
 
-              // ── 2. Güvenlik Bölümü ──────────────────────
-              _SectionLabel(label: 'GÜVENLİK'),
+              // 2. Güvenlik Durum Banner
+              _SecurityBanner(),
+              const SizedBox(height: 16),
+
+              // 3. Güvenlik ve Giriş Bölümü
+              _SectionHeader(label: 'Güvenlik ve Giriş'),
               const SizedBox(height: 8),
-              _SecuritySection(
-                biometricEnabled: _biometricEnabled,
-                onBiometricChanged: (v) =>
-                    setState(() => _biometricEnabled = v),
+              _SettingsGroup(
+                children: [
+                  _ToggleRow(
+                    icon: Icons.fingerprint,
+                    title: 'Biyometrik Giriş',
+                    subtitle: 'Face ID / Dokunmatik Kimlik',
+                    value: _biometricEnabled,
+                    onChanged: (v) {
+                      HapticFeedback.lightImpact();
+                      setState(() => _biometricEnabled = v);
+                    },
+                  ),
+                  _Divider(),
+                  _NavRow(
+                    icon: Icons.pin_outlined,
+                    title: 'PIN Kodu Değiştir',
+                    subtitle: 'Son değişim: 2 ay önce',
+                    onTap: () => _showPinDialog(context),
+                  ),
+                  _Divider(),
+                  _NavRow(
+                    icon: Icons.phonelink_lock_outlined,
+                    title: 'İki Adımlı Doğrulama',
+                    subtitleWidget: const Text(
+                      'Aktif (Authenticator Uygulaması)',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.secondary,
+                      ),
+                    ),
+                    onTap: () {},
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // 4. Tercihler Bölümü
+              _SectionHeader(label: 'Tercihler'),
+              const SizedBox(height: 8),
+              _SettingsGroup(
+                children: [
+                  _NavRow(
+                    icon: Icons.payments_outlined,
+                    title: 'Para Birimi',
+                    trailing: 'TRY (₺)',
+                    onTap: () => _showCurrencySheet(context),
+                  ),
+                  _Divider(),
+                  _NavRow(
+                    icon: Icons.translate_outlined,
+                    title: 'Dil',
+                    trailing: 'Türkçe',
+                    onTap: () {},
+                  ),
+                  _Divider(),
+                  _ToggleRow(
+                    icon: Icons.notifications_outlined,
+                    title: 'Bildirimler',
+                    subtitle: 'Limitler ve ödeme uyarıları',
+                    value: _notificationsEnabled,
+                    onChanged: (v) {
+                      HapticFeedback.lightImpact();
+                      setState(() => _notificationsEnabled = v);
+                    },
+                  ),
+                  _Divider(),
+                  _NavRow(
+                    icon: Icons.contrast_outlined,
+                    title: 'Tema',
+                    trailing: 'Açık / Minimalist',
+                    onTap: () => _showThemeSheet(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // 5. Veri ve Yedekleme Bölümü
+              _SectionHeader(label: 'Veri ve Yedekleme'),
+              const SizedBox(height: 8),
+              _SettingsGroup(
+                children: [
+                  _NavRow(
+                    icon: Icons.file_download_outlined,
+                    title: 'Çevrimdışı Verileri Dışa Aktar',
+                    subtitle: 'CSV ve JSON formatında ham defter',
+                    onTap: () => _exportData(context, state),
+                  ),
+                  _Divider(),
+                  _NavRow(
+                    icon: Icons.enhanced_encryption_outlined,
+                    title: 'Şifreli Yerel Yedekleme',
+                    subtitle: 'AES-256 cihaz içi arşiv anahtarı',
+                    onTap: () => _showBackupSheet(context, state),
+                  ),
+                ],
               ),
               const SizedBox(height: 24),
 
-              // ── 3. Veri Yönetimi ────────────────────────
-              _SectionLabel(label: 'VERİ YÖNETİMİ'),
-              const SizedBox(height: 8),
-              _DataManagementSection(state: state),
-              const SizedBox(height: 32),
+              // 6. Çıkış Butonu
+              _SignOutButton(
+                isLoading: _isSigningOut,
+                onTap: () => _handleSignOut(context),
+              ),
+              const SizedBox(height: 20),
 
-              // ── 4. Uygulama Bilgisi ─────────────────────
-              _AppInfoSection(),
+              // 7. Versiyon Bilgisi
+              const _VersionInfo(),
             ],
           ),
         ),
@@ -63,237 +163,38 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: AppColors.surface.withValues(alpha: 0.95),
+      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
       elevation: 0,
       scrolledUnderElevation: 1,
       shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
       titleSpacing: 20,
-      title: Row(
-        children: [
-          // Avatar — baş harfler
-          Container(
+      title: const Text(
+        'Ayarlar',
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: AppColors.onSurface,
+        ),
+      ),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: Container(
             width: 32,
             height: 32,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              color: Color(0xFF131B2E), // primary-container
+              color: AppColors.onSurface,
             ),
-            child: const Center(
-              child: Text(
-                'UP',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF7C839B), // on-primary-container
-                ),
-              ),
-            ),
+            child: const Icon(Icons.person, size: 18, color: Colors.white),
           ),
-          const SizedBox(width: 8),
-          const Text(
-            'Ayarlar',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primary,
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.notifications_outlined),
-          color: AppColors.onSurfaceVariant,
-          onPressed: () {},
         ),
       ],
     );
   }
-}
 
-// ─────────────────────────────────────────────────────────
-//  Bölüm Başlığı
-// ─────────────────────────────────────────────────────────
-class _SectionLabel extends StatelessWidget {
-  final String label;
-  const _SectionLabel({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 1.2,
-          color: AppColors.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────
-//  1. Veri Güvenliği Durumu Kartı
-// ─────────────────────────────────────────────────────────
-class _SecurityStatusCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceVariant),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Yeşil onay ikonu
-          Container(
-            width: 64,
-            height: 64,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.secondaryContainer,
-            ),
-            child: const Icon(
-              Icons.check_circle,
-              size: 36,
-              color: AppColors.onSecondaryContainer,
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Text(
-            'Tüm veriler cihazınızda şifrelendi',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primary,
-              height: 1.3,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Verileriniz yalnızca bu cihazda tutulur ve yüksek güvenlik standartlarıyla korunur.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.onSurfaceVariant,
-              height: 1.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────
-//  2. Güvenlik Bölümü
-// ─────────────────────────────────────────────────────────
-class _SecuritySection extends StatelessWidget {
-  final bool biometricEnabled;
-  final ValueChanged<bool> onBiometricChanged;
-
-  const _SecuritySection({
-    required this.biometricEnabled,
-    required this.onBiometricChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceVariant),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.hardEdge,
-      child: Column(
-        children: [
-          // Biyometrik toggle
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.fingerprint,
-                  size: 22,
-                  color: AppColors.outline,
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    'Biyometrik Kimlik Doğrulama',
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: AppColors.onSurface,
-                    ),
-                  ),
-                ),
-                Switch(
-                  value: biometricEnabled,
-                  onChanged: onBiometricChanged,
-                  activeThumbColor: AppColors.surfaceContainerLowest,
-                  activeTrackColor: AppColors.secondary,
-                  inactiveThumbColor: AppColors.surfaceContainerLowest,
-                  inactiveTrackColor: AppColors.surfaceVariant,
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: AppColors.surfaceVariant),
-
-          // PIN Kilidi
-          InkWell(
-            onTap: () => _showPinDialog(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              child: Row(
-                children: const [
-                  Icon(Icons.pin_outlined, size: 22, color: AppColors.outline),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'PIN Kilidi Ayarları',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: AppColors.onSurface,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right,
-                    color: AppColors.outline,
-                    size: 22,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // ── Aksiyonlar ─────────────────────────────────────────────
 
   void _showPinDialog(BuildContext context) {
     showDialog(
@@ -301,11 +202,15 @@ class _SecuritySection extends StatelessWidget {
       builder: (_) => AlertDialog(
         backgroundColor: AppColors.surfaceContainerLowest,
         title: const Text(
-          'PIN Kilidi',
-          style: TextStyle(color: AppColors.onSurface, fontWeight: FontWeight.w700),
+          'PIN Kodu Değiştir',
+          style: TextStyle(
+            color: AppColors.onSurface,
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+          ),
         ),
         content: const Text(
-          'PIN kilidi özelliği yakında eklenecek.',
+          'PIN kodu değiştirme özelliği yakında eklenecek.',
           style: TextStyle(color: AppColors.onSurfaceVariant),
         ),
         actions: [
@@ -317,59 +222,30 @@ class _SecuritySection extends StatelessWidget {
       ),
     );
   }
-}
 
-// ─────────────────────────────────────────────────────────
-//  3. Veri Yönetimi
-// ─────────────────────────────────────────────────────────
-class _DataManagementSection extends StatelessWidget {
-  final CapitalState state;
-
-  const _DataManagementSection({required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        // Yerel Yedek Oluştur
-        _ActionButton(
-          icon: Icons.save_outlined,
-          label: 'Yerel Yedek Oluştur',
-          backgroundColor: AppColors.primary,
-          textColor: Colors.white,
-          iconColor: Colors.white,
-          borderColor: AppColors.primary,
-          onTap: () => _showBackupSheet(context),
-        ),
-        const SizedBox(height: 10),
-
-        // CSV Dışa Aktar
-        _ActionButton(
-          icon: Icons.download_outlined,
-          label: 'Verileri CSV Olarak Dışa Aktar',
-          backgroundColor: AppColors.surfaceContainerLowest,
-          textColor: AppColors.primary,
-          iconColor: AppColors.primary,
-          borderColor: AppColors.outlineVariant,
-          onTap: () => _exportCsv(context),
-        ),
-      ],
-    );
-  }
-
-  void _showBackupSheet(BuildContext context) {
+  void _showCurrencySheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surfaceContainerLowest,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => _BackupSheet(state: state),
+      builder: (_) => _CurrencySheet(),
     );
   }
 
-  void _exportCsv(BuildContext context) {
-    // Tüm işlemleri CSV formatına çevir
+  void _showThemeSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _ThemeSheet(),
+    );
+  }
+
+  void _exportData(BuildContext context, CapitalState state) {
     final rows = <String>['Tarih,Kategori,Tutar,Not'];
     for (final t in state.recentTransactions) {
       final date =
@@ -377,35 +253,398 @@ class _DataManagementSection extends StatelessWidget {
       final note = (t.note ?? '').replaceAll(',', ';');
       rows.add('$date,${t.category},${t.amount.toStringAsFixed(2)},$note');
     }
-    final csv = rows.join('\n');
-
-    // Panoya kopyala (gerçek export için share_plus/path_provider gerekir)
-    Clipboard.setData(ClipboardData(text: csv));
+    Clipboard.setData(ClipboardData(text: rows.join('\n')));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('CSV verisi panoya kopyalandı! (Yakında dosyaya aktarılacak)'),
+        content: Text('CSV verisi panoya kopyalandı!'),
         backgroundColor: AppColors.secondary,
+      ),
+    );
+  }
+
+  void _showBackupSheet(BuildContext context, CapitalState state) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _BackupSheet(state: state),
+    );
+  }
+
+  void _handleSignOut(BuildContext context) async {
+    setState(() => _isSigningOut = true);
+    await Future.delayed(const Duration(milliseconds: 1200));
+    if (mounted) setState(() => _isSigningOut = false);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Oturum güvenle kapatıldı.')),
+      );
+    }
+  }
+}
+
+// ── Profil Kartı ──────────────────────────────────────────────────────────────
+
+class _ProfileCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          // Avatar
+          Stack(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.surfaceContainerHigh,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.person,
+                  size: 28,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              // Yeşil nokta
+              Positioned(
+                bottom: 0,
+                right: 0,
+                child: Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.secondary,
+                    border: Border.all(
+                      color: AppColors.surfaceContainerLowest,
+                      width: 2,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(width: 16),
+
+          // İsim + badge
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Alex Mercer',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.secondaryFixed,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'Premium Hesap',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text('•',
+                        style: TextStyle(color: AppColors.outlineVariant)),
+                    const SizedBox(width: 6),
+                    GestureDetector(
+                      onTap: () {},
+                      child: const Text(
+                        'Profili Düzenle',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // Chevron
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surfaceContainerLow,
+            ),
+            child: const Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
+// ── Güvenlik Banner ───────────────────────────────────────────────────────────
+
+class _SecurityBanner extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.secondaryFixed.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.verified_user,
+              size: 22,
+              color: AppColors.secondary,
+            ),
+          ),
+          const SizedBox(width: 14),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Güvenlik Seviyesi: Yüksek',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                Text(
+                  'Tüm kritik kimlik korumaları devrede',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Text(
+              '%100',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.secondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Bölüm Başlığı ─────────────────────────────────────────────────────────────
+
+class _SectionHeader extends StatelessWidget {
   final String label;
-  final Color backgroundColor;
-  final Color textColor;
-  final Color iconColor;
-  final Color borderColor;
+  const _SectionHeader({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 2),
+      child: Text(
+        label.toUpperCase(),
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.8,
+          color: AppColors.outline,
+        ),
+      ),
+    );
+  }
+}
+
+// ── Ayarlar Grubu (kart) ──────────────────────────────────────────────────────
+
+class _SettingsGroup extends StatelessWidget {
+  final List<Widget> children;
+  const _SettingsGroup({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.hardEdge,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: children,
+      ),
+    );
+  }
+}
+
+class _Divider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 1,
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      color: AppColors.surfaceContainerLow,
+    );
+  }
+}
+
+// ── Toggle Satırı ─────────────────────────────────────────────────────────────
+
+class _ToggleRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _ToggleRow({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          // İkon kutusu
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainer,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, size: 18, color: AppColors.onSurface),
+          ),
+          const SizedBox(width: 14),
+
+          // Metin
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          // Custom Toggle
+          _CustomSwitch(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Navigasyon Satırı ─────────────────────────────────────────────────────────
+
+class _NavRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget? subtitleWidget;
+  final String? trailing;
   final VoidCallback onTap;
 
-  const _ActionButton({
+  const _NavRow({
     required this.icon,
-    required this.label,
-    required this.backgroundColor,
-    required this.textColor,
-    required this.iconColor,
-    required this.borderColor,
+    required this.title,
+    this.subtitle,
+    this.subtitleWidget,
+    this.trailing,
     required this.onTap,
   });
 
@@ -413,36 +652,62 @@ class _ActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: borderColor),
-          boxShadow: backgroundColor == AppColors.primary
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 20, color: iconColor),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: textColor,
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainer,
+                borderRadius: BorderRadius.circular(8),
               ),
+              child: Icon(icon, size: 18, color: AppColors.onSurface),
+            ),
+            const SizedBox(width: 14),
+
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                  if (subtitleWidget != null)
+                    subtitleWidget!
+                  else if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
+            if (trailing != null) ...[
+              Text(
+                trailing!,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
+            const Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: AppColors.onSurfaceVariant,
             ),
           ],
         ),
@@ -451,12 +716,347 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────
-//  Yedek Bottom Sheet
-// ─────────────────────────────────────────────────────────
+// ── Custom Toggle Switch (HTML ile birebir görünüm) ───────────────────────────
+
+class _CustomSwitch extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _CustomSwitch({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => onChanged(!value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: 44,
+        height: 24,
+        decoration: BoxDecoration(
+          color: value ? AppColors.onSurface : AppColors.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: AnimatedAlign(
+          duration: const Duration(milliseconds: 200),
+          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+          child: Container(
+            margin: const EdgeInsets.all(2),
+            width: 20,
+            height: 20,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surfaceContainerLowest,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black26,
+                  blurRadius: 4,
+                  offset: Offset(0, 1),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Çıkış Butonu ──────────────────────────────────────────────────────────────
+
+class _SignOutButton extends StatelessWidget {
+  final bool isLoading;
+  final VoidCallback onTap;
+
+  const _SignOutButton({required this.isLoading, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: isLoading ? null : onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (isLoading) ...[
+                SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.error,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  'Güvenli Oturum Kapatılıyor...',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.error,
+                  ),
+                ),
+              ] else ...[
+                const Icon(Icons.logout, size: 20, color: AppColors.error),
+                const SizedBox(width: 8),
+                const Text(
+                  'Çıkış Yap',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.error,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Versiyon Bilgisi ──────────────────────────────────────────────────────────
+
+class _VersionInfo extends StatelessWidget {
+  const _VersionInfo();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.secondary,
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Text(
+              'KINETIC LEDGER v2.5',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+                color: AppColors.outline,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Minimalist Edition • Gizlilik Odaklı Defter',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 12,
+            color: AppColors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Para Birimi Bottom Sheet ──────────────────────────────────────────────────
+
+class _CurrencySheet extends StatelessWidget {
+  final List<Map<String, String>> _currencies = const [
+    {'code': 'TRY', 'symbol': '₺', 'name': 'Türk Lirası'},
+    {'code': 'USD', 'symbol': '\$', 'name': 'Amerikan Doları'},
+    {'code': 'EUR', 'symbol': '€', 'name': 'Euro'},
+    {'code': 'GBP', 'symbol': '£', 'name': 'İngiliz Sterlini'},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Handle
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Para Birimi Seç',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ..._currencies.map((c) {
+              final isSelected = c['code'] == 'TRY';
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.surfaceContainer,
+                  ),
+                  child: Center(
+                    child: Text(
+                      c['symbol']!,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                  ),
+                ),
+                title: Text(
+                  c['name']!,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                subtitle: Text(
+                  c['code']!,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                trailing: isSelected
+                    ? const Icon(Icons.check_circle,
+                        color: AppColors.secondary, size: 22)
+                    : null,
+                onTap: () => Navigator.pop(context),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Tema Bottom Sheet ─────────────────────────────────────────────────────────
+
+class _ThemeSheet extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Tema Seç',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _ThemeOption(
+              label: 'Açık / Minimalist',
+              icon: Icons.light_mode_outlined,
+              isSelected: true,
+            ),
+            _ThemeOption(
+              label: 'Koyu',
+              icon: Icons.dark_mode_outlined,
+              isSelected: false,
+            ),
+            _ThemeOption(
+              label: 'Sistem Varsayılanı',
+              icon: Icons.contrast_outlined,
+              isSelected: false,
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeOption extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool isSelected;
+
+  const _ThemeOption({
+    required this.label,
+    required this.icon,
+    required this.isSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon, color: AppColors.onSurface),
+      title: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          color: AppColors.onSurface,
+        ),
+      ),
+      trailing: isSelected
+          ? const Icon(Icons.check_circle, color: AppColors.secondary, size: 22)
+          : null,
+      onTap: () => Navigator.pop(context),
+    );
+  }
+}
+
+// ── Yedek Bottom Sheet ────────────────────────────────────────────────────────
+
 class _BackupSheet extends StatelessWidget {
   final CapitalState state;
-
   const _BackupSheet({required this.state});
 
   @override
@@ -472,21 +1072,31 @@ class _BackupSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.outlineVariant,
-                borderRadius: BorderRadius.circular(2),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
             const SizedBox(height: 20),
-            const Icon(
-              Icons.check_circle_outline,
-              size: 48,
-              color: AppColors.secondary,
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.secondaryFixed,
+              ),
+              child: const Icon(
+                Icons.check_circle_outline,
+                size: 32,
+                color: AppColors.secondary,
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             const Text(
               'Yedek Hazır',
               style: TextStyle(
@@ -495,7 +1105,7 @@ class _BackupSheet extends StatelessWidget {
                 color: AppColors.onSurface,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Text(
               '$dateStr tarihinde oluşturuldu',
               style: const TextStyle(
@@ -504,25 +1114,29 @@ class _BackupSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            // Özet
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: AppColors.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.surfaceVariant),
               ),
               child: Column(
                 children: [
-                  _backupRow('Toplam Sermaye',
-                      CalculationUtils.formatCurrency(state.totalCapital)),
+                  _BackupRow(
+                    'Toplam Sermaye',
+                    CalculationUtils.formatCurrency(state.totalCapital),
+                  ),
                   const SizedBox(height: 8),
-                  _backupRow('İşlem Sayısı',
-                      '${state.recentTransactions.length} kayıt'),
+                  _BackupRow(
+                    'İşlem Sayısı',
+                    '${state.recentTransactions.length} kayıt',
+                  ),
                   const SizedBox(height: 8),
-                  _backupRow('Kalan Sermaye',
-                      CalculationUtils.formatCurrency(state.remainingCapital)),
+                  _BackupRow(
+                    'Kalan Sermaye',
+                    CalculationUtils.formatCurrency(state.remainingCapital),
+                  ),
                 ],
               ),
             ),
@@ -531,7 +1145,7 @@ class _BackupSheet extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.secondary,
+                  backgroundColor: AppColors.onSurface,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -549,17 +1163,21 @@ class _BackupSheet extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _backupRow(String label, String value) {
+class _BackupRow extends StatelessWidget {
+  final String label;
+  final String value;
+  const _BackupRow(this.label, this.value);
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 13,
-            color: AppColors.onSurfaceVariant,
-          ),
+          style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
         ),
         Text(
           value,
@@ -570,83 +1188,6 @@ class _BackupSheet extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────
-//  4. Uygulama Bilgisi
-// ─────────────────────────────────────────────────────────
-class _AppInfoSection extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const Text(
-          'Versiyon 2.1.0 (Offline-First)',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.8,
-            color: AppColors.outline,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _LinkText(
-              label: 'Kullanım Şartları',
-              onTap: () {},
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                '•',
-                style: TextStyle(color: AppColors.outlineVariant),
-              ),
-            ),
-            _LinkText(
-              label: 'Gizlilik Politikası',
-              onTap: () {},
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Bu uygulama sıfır bulut depolama prensibiyle çalışır.\nVerileriniz asla sunucularımıza gönderilmez.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.onSurfaceVariant,
-            height: 1.5,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LinkText extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-
-  const _LinkText({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-          color: AppColors.primary,
-          decoration: TextDecoration.underline,
-          decorationColor: AppColors.outlineVariant,
-        ),
-      ),
     );
   }
 }

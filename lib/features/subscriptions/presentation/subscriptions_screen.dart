@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../../core/utils/notification_service.dart';
-import '../../../widgets/common_widgets.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../providers/subscriptions_provider.dart';
 
 // ─────────────────────────────────────────────────────────
-//  Kategori seçenekleri (Abonelik Ekleme/Düzenleme formu için)
+//  Kategori seçenekleri
 // ─────────────────────────────────────────────────────────
 class _SubCategory {
   final String name;
@@ -33,162 +33,341 @@ String _emojiForCat(String category) {
   return '📦';
 }
 
+IconData _iconForSubscription(String name) {
+  final n = name.toLowerCase();
+  if (n.contains('netflix')) return Icons.movie_outlined;
+  if (n.contains('spotify')) return Icons.graphic_eq;
+  if (n.contains('youtube')) return Icons.play_circle_outline;
+  if (n.contains('icloud') || n.contains('cloud')) return Icons.cloud_outlined;
+  if (n.contains('spor') || n.contains('macfit') || n.contains('gym')) {
+    return Icons.fitness_center_outlined;
+  }
+  if (n.contains('kira') || n.contains('konut')) return Icons.home_outlined;
+  if (n.contains('telefon') || n.contains('internet')) return Icons.wifi_outlined;
+  if (n.contains('fatura') || n.contains('elektrik') || n.contains('su')) {
+    return Icons.bolt_outlined;
+  }
+  return Icons.subscriptions_outlined;
+}
+
 // ═══════════════════════════════════════════════════════════
 //  ANA EKRAN
 // ═══════════════════════════════════════════════════════════
-/// Abonelikler ve sabit giderler yönetim ekranı.
 class SubscriptionsScreen extends ConsumerWidget {
   const SubscriptionsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(subscriptionsProvider);
-    final items = state.items.where((s) => s.isActive).toList()
+    final activeItems = state.items.where((s) => s.isActive).toList()
+      ..sort((a, b) => a.paymentDay.compareTo(b.paymentDay));
+    final allItems = state.items.toList()
       ..sort((a, b) => a.paymentDay.compareTo(b.paymentDay));
 
+    // Yaklaşan ödemeler (7 gün içinde)
+    final upcomingCount =
+        activeItems.where((s) => s.daysUntilPayment <= 7).length;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Abonelikler'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline),
-            tooltip: 'Sabit Gider Ekle',
-            onPressed: () => _showAddSheet(context),
-          ),
-        ],
-      ),
+      backgroundColor: AppColors.background,
+      appBar: _buildAppBar(),
       body: SafeArea(
-        child: items.isEmpty
-            ? _buildEmptyState(context)
-            : Column(
-                children: [
-                  // ── Özet paneli ───────────────────────
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                    child: _buildSummaryPanel(context, state),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // ── Liste Başlığı & Ekle Butonu ───────
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Aboneliklerim & Giderler',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            elevation: 0,
-                          ),
-                          icon: const Icon(Icons.add, size: 18),
-                          label: const Text(
-                            'Abonelik Ekle',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          onPressed: () => _showAddSheet(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
-                  // ── Abonelik listesi ──────────────────
-                  Expanded(
-                    child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      itemCount: items.length,
-                      itemBuilder: (context, index) =>
-                          _buildSubscriptionCard(context, ref, items[index]),
-                    ),
-                  ),
-                ],
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Özet Kartı
+              _SummaryCard(
+                state: state,
+                upcomingCount: upcomingCount,
               ),
+              const SizedBox(height: 16),
+
+              // 2. Yeni Abonelik Ekle Butonu
+              _AddButton(onTap: () => _showAddSheet(context)),
+              const SizedBox(height: 20),
+
+              // 3. Bölüm başlığı
+              _SectionHeader(activeCount: state.activeCount),
+              const SizedBox(height: 10),
+
+              // 4. Abonelik Listesi
+              if (allItems.isEmpty)
+                _EmptyState(onAdd: () => _showAddSheet(context))
+              else
+                _SubscriptionList(
+                  items: allItems,
+                  onEdit: (item) => _showAddSheet(context, itemToEdit: item),
+                ),
+              const SizedBox(height: 16),
+
+              // 5. Tasarruf İpucu Kartı
+              _InsightCard(state: state),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  // ─────────────────────────────────────────────────────────
-  //  ÖZET PANELİ
-  // ─────────────────────────────────────────────────────────
-  Widget _buildSummaryPanel(BuildContext context, SubscriptionsState state) {
-    return GlassCard(
+  PreferredSizeWidget _buildAppBar() {
+    return AppBar(
+      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
+      elevation: 0,
+      scrolledUnderElevation: 1,
+      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      titleSpacing: 20,
+      title: const Text(
+        'Abonelik',
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: AppColors.onSurface,
+        ),
+      ),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.onSurface,
+            ),
+            child: const Icon(Icons.person, size: 18, color: Colors.white),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showAddSheet(BuildContext context, {SubscriptionItem? itemToEdit}) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _AddSubscriptionForm(itemToEdit: itemToEdit),
+    );
+  }
+}
+
+// ── Özet Kartı ────────────────────────────────────────────────────────────────
+
+class _SummaryCard extends StatelessWidget {
+  final SubscriptionsState state;
+  final int upcomingCount;
+
+  const _SummaryCard({required this.state, required this.upcomingCount});
+
+  @override
+  Widget build(BuildContext context) {
+    final total = state.totalMonthly;
+    final paid = state.paidThisMonth;
+    final remaining = state.remainingThisMonth;
+    final active = state.activeCount;
+    final all = state.items.length;
+
+    // Dağılım oranları
+    final paidRatio = total > 0 ? (paid / total).clamp(0.0, 1.0) : 0.0;
+    final remainRatio = total > 0 ? (remaining / total).clamp(0.0, 1.0) : 0.0;
+    final inactiveRatio = all > 0
+        ? ((all - active) / all.clamp(1, 99)).clamp(0.0, 1.0)
+        : 0.0;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Başlık + Takvim ikonu
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Aylık Toplam Sabit Gider',
-                style: TextStyle(color: Colors.white60, fontSize: 13),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'AYLIK TOPLAM ABONELİK',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.8,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        CalculationUtils.formatCurrency(total),
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 32,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.8,
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Text(
+                        '/ ay',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
+                  shape: BoxShape.circle,
+                  color: AppColors.surfaceContainerLow,
                 ),
-                child: Text(
-                  '${state.activeCount} aktif',
-                  style: const TextStyle(
-                    color: AppColors.primaryLight,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: const Icon(
+                  Icons.calendar_month_outlined,
+                  size: 20,
+                  color: AppColors.onSurface,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            CalculationUtils.formatCurrency(state.totalMonthly),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-            ),
+          const SizedBox(height: 14),
+
+          // Yaklaşan ödeme uyarısı + aktif sayı
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Yeşil uyarı pill
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.secondary,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      upcomingCount > 0
+                          ? 'Bu hafta $upcomingCount yaklaşan ödeme'
+                          : 'Bu hafta yaklaşan ödeme yok',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '$active Aktif',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 14),
+
+          // Dağılım bar (paid / remaining / inactive)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              height: 6,
+              child: Row(
+                children: [
+                  Flexible(
+                    flex: (paidRatio * 100).round().clamp(0, 100),
+                    child: Container(color: AppColors.onSurface),
+                  ),
+                  Flexible(
+                    flex: (remainRatio * 100).round().clamp(0, 100),
+                    child: Container(color: AppColors.onSurfaceVariant),
+                  ),
+                  Flexible(
+                    flex: (inactiveRatio * 100).round().clamp(0, 100),
+                    child: Container(color: AppColors.outlineVariant),
+                  ),
+                  // Doldurucu
+                  Flexible(
+                    flex: (100 -
+                            (paidRatio * 100).round() -
+                            (remainRatio * 100).round() -
+                            (inactiveRatio * 100).round())
+                        .clamp(0, 100),
+                    child: Container(color: AppColors.surfaceContainer),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Ödenen / Kalan mini istatistikler
           Row(
             children: [
               Expanded(
-                child: _summaryMini(
+                child: _MiniStat(
                   icon: Icons.check_circle_outline,
-                  iconColor: AppColors.success,
+                  iconColor: AppColors.secondary,
                   label: 'Bu Ay Ödenen',
-                  value: state.paidThisMonth,
-                  valueColor: AppColors.success,
+                  value: CalculationUtils.formatCurrency(paid),
+                  valueColor: AppColors.secondary,
                 ),
               ),
-              Container(height: 36, width: 1, color: Colors.white10),
+              Container(
+                height: 32,
+                width: 1,
+                color: AppColors.surfaceVariant,
+              ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(left: 14),
-                  child: _summaryMini(
-                    icon: Icons.schedule,
+                  child: _MiniStat(
+                    icon: Icons.schedule_outlined,
                     iconColor: AppColors.warning,
                     label: 'Kalan Ödeme',
-                    value: state.remainingThisMonth,
-                    valueColor: AppColors.warning,
+                    value: CalculationUtils.formatCurrency(remaining),
+                    valueColor: remaining > 0
+                        ? AppColors.warning
+                        : AppColors.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -198,31 +377,45 @@ class SubscriptionsScreen extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Widget _summaryMini({
-    required IconData icon,
-    required Color iconColor,
-    required String label,
-    required double value,
-    required Color valueColor,
-  }) {
+class _MiniStat extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final String value;
+  final Color valueColor;
+
+  const _MiniStat({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.value,
+    required this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, color: iconColor, size: 16),
+        Icon(icon, size: 16, color: iconColor),
         const SizedBox(width: 6),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               label,
-              style: const TextStyle(color: Colors.white38, fontSize: 11),
+              style: const TextStyle(
+                fontSize: 10,
+                color: AppColors.onSurfaceVariant,
+              ),
             ),
             Text(
-              CalculationUtils.formatCurrency(value),
+              value,
               style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
                 color: valueColor,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
               ),
             ),
           ],
@@ -230,237 +423,389 @@ class SubscriptionsScreen extends ConsumerWidget {
       ],
     );
   }
+}
 
-  // ─────────────────────────────────────────────────────────
-  //  ABONELİK KARTI
-  // ─────────────────────────────────────────────────────────
-  Widget _buildSubscriptionCard(
-    BuildContext context,
-    WidgetRef ref,
-    SubscriptionItem item,
-  ) {
-    final days = item.daysUntilPayment;
-    final isPaid = item.isPaidThisMonth;
+// ── Yeni Abonelik Ekle Butonu ─────────────────────────────────────────────────
 
-    Color statusColor;
-    String statusLabel;
-    if (isPaid) {
-      statusColor = AppColors.success;
-      statusLabel = 'Bu Ay Ödendi ✓';
-    } else if (days == 0) {
-      statusColor = AppColors.danger;
-      statusLabel = 'Bugün! ⚠️';
-    } else if (days <= 2) {
-      statusColor = AppColors.warning;
-      statusLabel = 'Yaklaşıyor · $days gün kaldı ⚠️';
-    } else {
-      statusColor = Colors.white54;
-      statusLabel = '$days gün var';
-    }
+class _AddButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _AddButton({required this.onTap});
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.cardDark.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isPaid
-              ? AppColors.success.withValues(alpha: 0.15)
-              : (days <= 2
-                  ? statusColor.withValues(alpha: 0.25)
-                  : Colors.white.withValues(alpha: 0.08)),
-        ),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              // Emoji dairesi
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                alignment: Alignment.center,
-                child: Text(item.emoji, style: const TextStyle(fontSize: 22)),
-              ),
-              const SizedBox(width: 12),
-
-              // Ad + tutar + gün
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Text(
-                          CalculationUtils.formatCurrency(item.amount),
-                          style: const TextStyle(
-                            color: AppColors.primaryLight,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          "Her ayın ${item.paymentDay}'${_daySuffix(item.paymentDay)}",
-                          style: const TextStyle(
-                            color: Colors.white38,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              // Düzenle Butonu
-              IconButton(
-                icon: const Icon(
-                  Icons.edit_outlined,
-                  size: 20,
-                  color: AppColors.primaryLight,
-                ),
-                tooltip: 'Aboneliği Düzenle',
-                onPressed: () => _showAddSheet(context, itemToEdit: item),
-                visualDensity: VisualDensity.compact,
-              ),
-
-              // Hatırlatıcı Zili (Gerçek Bildirim Gönderir)
-              IconButton(
-                icon: Icon(
-                  item.reminderEnabled
-                      ? Icons.notifications_active
-                      : Icons.notifications_off_outlined,
-                  size: 20,
-                  color: item.reminderEnabled
-                      ? AppColors.primary
-                      : Colors.white24,
-                ),
-                tooltip: item.reminderEnabled
-                    ? 'Hatırlatıcı Aktif (Bildirim Gönderir)'
-                    : 'Hatırlatıcı Kapalı',
-                onPressed: () async {
-                  final newStatus = !item.reminderEnabled;
-                  ref
-                      .read(subscriptionsProvider.notifier)
-                      .toggleReminder(item.id);
-
-                  if (newStatus) {
-                    final intId = int.tryParse(item.id) ?? 1;
-                    await NotificationService.scheduleSubscriptionReminder(
-                      id: intId,
-                      subscriptionName: item.name,
-                      amount: item.amount,
-                      paymentDay: item.paymentDay,
-                    );
-                  }
-
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        newStatus
-                            ? '🔔 ${item.name} için bildirim hatırlatıcısı aktifleşti ve cihazda kuruldu!'
-                            : '🔕 ${item.name} hatırlatıcısı kapatıldı.',
-                      ),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                },
-                visualDensity: VisualDensity.compact,
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.onSurface,
+      borderRadius: BorderRadius.circular(50),
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(50),
+        child: Container(
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(50),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-
-          // Alt satır: Durum rozeti + Ödendi butonu
-          Row(
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  statusLabel,
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Icon(Icons.add, size: 20, color: Colors.white),
+              SizedBox(width: 8),
+              Text(
+                'Yeni Abonelik Ekle',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
                 ),
               ),
-              const Spacer(),
-              if (!isPaid)
-                _actionChip(
-                  label: 'Ödendi İşaretle',
-                  icon: Icons.check,
-                  color: AppColors.success,
-                  onTap: () => _markAsPaid(context, ref, item),
-                )
-              else
-                _actionChip(
-                  label: 'Geri Al',
-                  icon: Icons.undo,
-                  color: Colors.white38,
-                  onTap: () {
-                    ref
-                        .read(subscriptionsProvider.notifier)
-                        .togglePaid(item.id);
-                  },
-                ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Bölüm Başlığı ─────────────────────────────────────────────────────────────
+
+class _SectionHeader extends StatelessWidget {
+  final int activeCount;
+  const _SectionHeader({required this.activeCount});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Text(
+            'Aktif Abonelikler',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: AppColors.onSurface,
+            ),
+          ),
+          const Text(
+            'Otomatik Yenileme',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.onSurfaceVariant,
+            ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _actionChip({
-    required String label,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+// ── Abonelik Listesi ──────────────────────────────────────────────────────────
+
+class _SubscriptionList extends ConsumerWidget {
+  final List<SubscriptionItem> items;
+  final void Function(SubscriptionItem) onEdit;
+
+  const _SubscriptionList({required this.items, required this.onEdit});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      children: items
+          .map((item) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _SubscriptionCard(
+                  item: item,
+                  onEdit: () => onEdit(item),
+                  ref: ref,
+                  context: context,
+                ),
+              ))
+          .toList(),
+    );
+  }
+}
+
+// ── Abonelik Kartı ────────────────────────────────────────────────────────────
+
+class _SubscriptionCard extends StatelessWidget {
+  final SubscriptionItem item;
+  final VoidCallback onEdit;
+  final WidgetRef ref;
+  final BuildContext context;
+
+  const _SubscriptionCard({
+    required this.item,
+    required this.onEdit,
+    required this.ref,
+    required this.context,
+  });
+
+  String _renewalLabel() {
+    final now = DateTime.now();
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    final effectiveDay =
+        item.paymentDay > daysInMonth ? daysInMonth : item.paymentDay;
+
+    // Ayın ödeme gününü bul
+    DateTime nextPayment;
+    if (effectiveDay >= now.day) {
+      nextPayment = DateTime(now.year, now.month, effectiveDay);
+    } else {
+      final nextMonth = now.month + 1;
+      final nextYear = nextMonth > 12 ? now.year + 1 : now.year;
+      final nextMonthNorm = nextMonth > 12 ? 1 : nextMonth;
+      final daysInNext = DateTime(nextYear, nextMonthNorm + 1, 0).day;
+      final nextEffective =
+          item.paymentDay > daysInNext ? daysInNext : item.paymentDay;
+      nextPayment = DateTime(nextYear, nextMonthNorm, nextEffective);
+    }
+
+    const months = [
+      '', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+      'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+    ];
+    return '${nextPayment.day} ${months[nextPayment.month]}\'da yenilenir';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final days = item.daysUntilPayment;
+    final isUpcoming = days <= 7 && !item.isPaidThisMonth;
+    final isPaid = item.isPaidThisMonth;
+
+    return GestureDetector(
+      onLongPress: onEdit,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: item.isActive ? 1.0 : 0.5,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isPaid
+                  ? AppColors.secondary.withValues(alpha: 0.25)
+                  : (isUpcoming
+                      ? AppColors.warning.withValues(alpha: 0.3)
+                      : AppColors.surfaceVariant),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              // İkon
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  _iconForSubscription(item.name),
+                  size: 22,
+                  color: AppColors.onSurface,
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              // Abonelik bilgileri
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            item.name,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.onSurface,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        // Yaklaşan ödeme noktası
+                        if (isUpcoming)
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: AppColors.secondary,
+                            ),
+                          ),
+                        // Ödendi rozeti
+                        if (isPaid)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: AppColors.secondaryFixed,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text(
+                              'Ödendi',
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.onSurface,
+                              ),
+                            ),
+                          ),
+                        // Kategori etiketi
+                        if (item.category.isNotEmpty && !isPaid) ...[
+                          const SizedBox(width: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 5, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              item.category.toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.5,
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _renewalLabel(),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+
+              // Tutar + Toggle
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    CalculationUtils.formatCurrency(item.amount),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                  const Text(
+                    'aylık',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 10),
+
+              // Toggle Switch
+              _SubscriptionToggle(item: item),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Toggle Switch ─────────────────────────────────────────────────────────────
+
+class _SubscriptionToggle extends ConsumerWidget {
+  final SubscriptionItem item;
+  const _SubscriptionToggle({required this.item});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        // isPaidThisMonth toggle olarak kullan (ödendi işareti)
+        ref.read(subscriptionsProvider.notifier).togglePaid(item.id);
+
+        if (!item.isPaidThisMonth) {
+          // Ödendi olarak işaretlenince sermayeden düş
+          ref.read(capitalProvider.notifier).addManualExpense(
+                category: item.category,
+                amount: item.amount,
+                note: '${item.emoji} ${item.name} – Aylık abonelik',
+              );
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                '${item.name} ödendi olarak işaretlendi '
+                '(${CalculationUtils.formatCurrency(item.amount)})',
+              ),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: 40,
+        height: 24,
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withValues(alpha: 0.25)),
+          borderRadius: BorderRadius.circular(12),
+          color: item.isPaidThisMonth
+              ? AppColors.onSurface
+              : AppColors.surfaceContainerHigh,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+        child: Stack(
           children: [
-            Icon(icon, size: 14, color: color),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeInOut,
+              left: item.isPaidThisMonth ? 18 : 2,
+              top: 2,
+              child: Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.15),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -468,124 +813,181 @@ class SubscriptionsScreen extends ConsumerWidget {
       ),
     );
   }
+}
 
-  void _markAsPaid(
-    BuildContext context,
-    WidgetRef ref,
-    SubscriptionItem item,
-  ) {
-    ref.read(subscriptionsProvider.notifier).togglePaid(item.id);
+// ── Boş Durum ────────────────────────────────────────────────────────────────
 
-    ref.read(capitalProvider.notifier).addManualExpense(
-          category: item.category,
-          amount: item.amount,
-          note: '${item.emoji} ${item.name} – Aylık sabit gider',
-        );
+class _EmptyState extends StatelessWidget {
+  final VoidCallback onAdd;
+  const _EmptyState({required this.onAdd});
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '${item.emoji} ${item.name} ödendi olarak işaretlendi '
-          '(${CalculationUtils.formatCurrency(item.amount)})',
-        ),
-        duration: const Duration(seconds: 2),
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 48),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Icon(
+              Icons.subscriptions_outlined,
+              size: 36,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Henüz abonelik eklenmedi',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: AppColors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Netflix, Spotify veya kira gibi\nsabit giderlerini ekleyebilirsin.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.onSurfaceVariant,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.onSurface,
+              foregroundColor: Colors.white,
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(50),
+              ),
+            ),
+            onPressed: onAdd,
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text(
+              'İlk Aboneliğini Ekle',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
       ),
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────
-  //  BOŞ DURUM
-  // ─────────────────────────────────────────────────────────
-  Widget _buildEmptyState(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: const Icon(
-                Icons.subscriptions_outlined,
-                size: 42,
-                color: AppColors.primaryLight,
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Henüz sabit gider eklenmedi',
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'Kira, abonelik (Spotify, Netflix) ve fatura\n'
-              'gibi sabit giderlerini ekleyebilirsin.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white38,
-                fontSize: 13,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 14,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              icon: const Icon(Icons.add, size: 20),
-              label: const Text(
-                'İlk Aboneliğini Ekle',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-              ),
-              onPressed: () => _showAddSheet(context),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────
-  //  YENİ SABİT GİDER EKLEME / DÜZENLEME BOTTOM SHEET
-  // ─────────────────────────────────────────────────────────
-  void _showAddSheet(BuildContext context, {SubscriptionItem? itemToEdit}) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceDark,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => _AddSubscriptionForm(itemToEdit: itemToEdit),
     );
   }
 }
 
-String _daySuffix(int day) {
-  if (day == 1 || day == 5 || day == 15 || day == 25) return 'i';
-  return 'i';
+// ── Tasarruf İpucu Kartı ──────────────────────────────────────────────────────
+
+class _InsightCard extends StatelessWidget {
+  final SubscriptionsState state;
+  const _InsightCard({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final unpaidActive = state.items
+        .where((s) => s.isActive && !s.isPaidThisMonth)
+        .length;
+    final potentialSaving =
+        state.items.where((s) => s.isActive).fold(0.0, (sum, s) => sum + s.amount);
+
+    String tipBody;
+    if (unpaidActive > 0) {
+      final savingAmount = (potentialSaving * 0.1).roundToDouble();
+      tipBody =
+          'Kullanmadığınız $unpaidActive aboneliği iptal ederek yılda '
+          '${CalculationUtils.formatCurrency(savingAmount * 12)} tasarruf edebilirsiniz.';
+    } else {
+      tipBody =
+          'Tüm abonelikleriniz ödendi. Aylık toplam '
+          '${CalculationUtils.formatCurrency(potentialSaving)} sabit giderinizi takip edin.';
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surfaceContainer,
+            ),
+            child: const Icon(
+              Icons.lightbulb_outline,
+              size: 18,
+              color: AppColors.onSurface,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Text(
+                      'ABONELİK İPUCU',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Tasarruf',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.secondary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  tipBody,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.onSurfaceVariant,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-// ═══════════════════════════════════════════════════════════
-//  ABONELİK EKLEME / DÜZENLEME FORMU
-// ═══════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
+//  ABONELİK EKLEME / DÜZENLEME BOTTOM SHEET
+// ════════════════════════════════════════════════════════════
+
 class _AddSubscriptionForm extends ConsumerStatefulWidget {
   final SubscriptionItem? itemToEdit;
   const _AddSubscriptionForm({this.itemToEdit});
@@ -631,19 +1033,20 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
         left: 20,
         right: 20,
         top: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Handle
             Center(
               child: Container(
-                width: 40,
+                width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: AppColors.surfaceVariant,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -651,66 +1054,55 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
             const SizedBox(height: 16),
             Center(
               child: Text(
-                isEditing ? 'Aboneliği Düzenle' : 'Sabit Gider Ekle',
+                isEditing ? 'Aboneliği Düzenle' : 'Yeni Abonelik Ekle',
                 style: const TextStyle(
-                  color: Colors.white,
                   fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.onSurface,
                 ),
               ),
             ),
             const SizedBox(height: 24),
 
-            // ── Gider Adı ───────────────────────────────
-            const Text(
-              'Gider Adı',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
-            ),
+            // Gider Adı
+            _FormLabel('Abonelik Adı'),
             const SizedBox(height: 6),
-            _inputField(
+            _InputField(
               controller: _nameCtrl,
               hint: 'Örn: Netflix, Kira, Spor…',
             ),
             const SizedBox(height: 18),
 
-            // ── Tutar ───────────────────────────────────
-            const Text(
-              'Aylık Tutar (₺)',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
-            ),
+            // Tutar
+            _FormLabel('Aylık Tutar (₺)'),
             const SizedBox(height: 6),
-            _inputField(
+            _InputField(
               controller: _amountCtrl,
-              hint: '0.00',
+              hint: '0,00',
               prefixText: '₺ ',
               keyboard: const TextInputType.numberWithOptions(decimal: true),
               isBold: true,
             ),
             const SizedBox(height: 18),
 
-            // ── Ödeme Günü (Slider) ─────────────────────
+            // Ödeme Günü
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Ödeme Günü',
-                  style: TextStyle(color: Colors.white70, fontSize: 13),
-                ),
+                _FormLabel('Ödeme Günü'),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.15),
+                    color: AppColors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     "Her ayın $_paymentDay'i",
                     style: const TextStyle(
-                      color: AppColors.primaryLight,
                       fontSize: 13,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurface,
                     ),
                   ),
                 ),
@@ -719,11 +1111,12 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
             const SizedBox(height: 4),
             SliderTheme(
               data: SliderThemeData(
-                activeTrackColor: AppColors.primary,
-                inactiveTrackColor: Colors.white12,
-                thumbColor: AppColors.primaryLight,
-                overlayColor: AppColors.primary.withValues(alpha: 0.15),
-                valueIndicatorColor: AppColors.primary,
+                activeTrackColor: AppColors.onSurface,
+                inactiveTrackColor: AppColors.surfaceContainerHigh,
+                thumbColor: AppColors.onSurface,
+                overlayColor:
+                    AppColors.onSurface.withValues(alpha: 0.08),
+                valueIndicatorColor: AppColors.onSurface,
                 valueIndicatorTextStyle: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -735,16 +1128,14 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
                 max: 31,
                 divisions: 30,
                 label: '$_paymentDay',
-                onChanged: (v) => setState(() => _paymentDay = v.toInt()),
+                onChanged: (v) =>
+                    setState(() => _paymentDay = v.toInt()),
               ),
             ),
             const SizedBox(height: 14),
 
-            // ── Kategori ────────────────────────────────
-            const Text(
-              'Kategori',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
-            ),
+            // Kategori
+            _FormLabel('Kategori'),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -752,22 +1143,21 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
               children: _subCategories.map((cat) {
                 final selected = _selectedCategory == cat.name;
                 return GestureDetector(
-                  onTap: () => setState(() => _selectedCategory = cat.name),
+                  onTap: () =>
+                      setState(() => _selectedCategory = cat.name),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
+                    duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
+                        horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: selected
-                          ? AppColors.primary.withValues(alpha: 0.25)
-                          : AppColors.cardDark,
+                          ? AppColors.onSurface
+                          : AppColors.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: selected
-                            ? AppColors.primary
-                            : Colors.white.withValues(alpha: 0.1),
+                            ? AppColors.onSurface
+                            : AppColors.surfaceVariant,
                         width: selected ? 1.5 : 1,
                       ),
                     ),
@@ -775,11 +1165,12 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
                       '${cat.emoji} ${cat.name}',
                       style: TextStyle(
                         color: selected
-                            ? AppColors.primaryLight
-                            : Colors.white70,
+                            ? Colors.white
+                            : AppColors.onSurfaceVariant,
                         fontSize: 13,
-                        fontWeight:
-                            selected ? FontWeight.bold : FontWeight.normal,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.normal,
                       ),
                     ),
                   ),
@@ -788,57 +1179,61 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
             ),
             const SizedBox(height: 18),
 
-            // ── Hatırlatıcı ─────────────────────────────
+            // Hatırlatıcı
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: AppColors.cardDark,
+                color: AppColors.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
-                ),
+                border: Border.all(color: AppColors.surfaceVariant),
               ),
               child: Row(
                 children: [
                   Icon(
                     _reminderEnabled
-                        ? Icons.notifications_active
+                        ? Icons.notifications_active_outlined
                         : Icons.notifications_off_outlined,
                     color: _reminderEnabled
-                        ? AppColors.primary
-                        : Colors.white30,
+                        ? AppColors.onSurface
+                        : AppColors.onSurfaceVariant,
                     size: 20,
                   ),
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
                       '2 gün önce bildirim gönder',
-                      style: TextStyle(color: Colors.white70, fontSize: 13),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.onSurface,
+                      ),
                     ),
                   ),
                   Switch(
                     value: _reminderEnabled,
-                    onChanged: (v) => setState(() => _reminderEnabled = v),
-                    activeThumbColor: AppColors.primary,
+                    onChanged: (v) =>
+                        setState(() => _reminderEnabled = v),
+                    activeColor: AppColors.onSurface,
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
 
-            // ── Kaydet / Güncelle & Sil Butonları ───────
+            // Kaydet / Sil Butonları
             Row(
               children: [
                 if (isEditing) ...[
                   Expanded(
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.expense,
-                        side: const BorderSide(color: AppColors.expense),
+                        foregroundColor: AppColors.error,
+                        side: const BorderSide(color: AppColors.error),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding:
+                            const EdgeInsets.symmetric(vertical: 14),
                       ),
                       icon: const Icon(Icons.delete_outline, size: 18),
                       label: const Text('Sil'),
@@ -849,21 +1244,22 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
                 ],
                 Expanded(
                   flex: 2,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.onSurface,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      padding:
+                          const EdgeInsets.symmetric(vertical: 14),
                     ),
                     icon: const Icon(Icons.check_circle_outline, size: 20),
                     label: Text(
                       isEditing ? 'Güncelle' : 'Kaydet',
                       style: const TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     onPressed: _onSave,
@@ -877,57 +1273,14 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
     );
   }
 
-  Widget _inputField({
-    required TextEditingController controller,
-    required String hint,
-    String? prefixText,
-    TextInputType? keyboard,
-    bool isBold = false,
-  }) {
-    return TextField(
-      controller: controller,
-      keyboardType: keyboard,
-      style: TextStyle(
-        color: Colors.white,
-        fontSize: isBold ? 22 : 15,
-        fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-      ),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.2)),
-        prefixText: prefixText,
-        prefixStyle: const TextStyle(
-          color: AppColors.primaryLight,
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-        ),
-        filled: true,
-        fillColor: AppColors.cardDark,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: Colors.white.withValues(alpha: 0.1),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primary),
-        ),
-      ),
-    );
-  }
-
   Future<void> _onSave() async {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      _showError('Lütfen gider adını girin.');
+      _showError('Lütfen abonelik adını girin.');
       return;
     }
-    final amount = double.tryParse(_amountCtrl.text.replaceAll(',', '.'));
+    final amount =
+        double.tryParse(_amountCtrl.text.replaceAll(',', '.'));
     if (amount == null || amount <= 0) {
       _showError('Lütfen geçerli bir tutar girin.');
       return;
@@ -957,11 +1310,14 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
         paymentDay: _paymentDay,
         reminderEnabled: _reminderEnabled,
       );
-      await ref.read(subscriptionsProvider.notifier).addSubscription(newItem);
+      await ref
+          .read(subscriptionsProvider.notifier)
+          .addSubscription(newItem);
     }
 
     if (_reminderEnabled) {
-      final intId = int.tryParse(widget.itemToEdit?.id ?? '') ?? 1;
+      final intId =
+          int.tryParse(widget.itemToEdit?.id ?? '') ?? 1;
       await NotificationService.scheduleSubscriptionReminder(
         id: intId,
         subscriptionName: name,
@@ -1004,8 +1360,83 @@ class _AddSubscriptionFormState extends ConsumerState<_AddSubscriptionForm> {
   }
 
   void _showError(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg)),
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(msg)));
+  }
+}
+
+// ── Yardımcı Widgetler ────────────────────────────────────────────────────────
+
+class _FormLabel extends StatelessWidget {
+  final String text;
+  const _FormLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: AppColors.onSurfaceVariant,
+      ),
     );
   }
 }
+
+class _InputField extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  final String? prefixText;
+  final TextInputType? keyboard;
+  final bool isBold;
+
+  const _InputField({
+    required this.controller,
+    required this.hint,
+    this.prefixText,
+    this.keyboard,
+    this.isBold = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      keyboardType: keyboard,
+      style: TextStyle(
+        color: AppColors.onSurface,
+        fontSize: isBold ? 22 : 15,
+        fontWeight: isBold ? FontWeight.w700 : FontWeight.normal,
+      ),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: AppColors.outlineVariant),
+        prefixText: prefixText,
+        prefixStyle: const TextStyle(
+          color: AppColors.onSurface,
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+        ),
+        filled: true,
+        fillColor: AppColors.surfaceContainerLow,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.surfaceVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+              color: AppColors.onSurface, width: 1.5),
+        ),
+      ),
+    );
+  }
+}
+
+
+

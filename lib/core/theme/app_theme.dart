@@ -50,13 +50,15 @@ class AppTheme {
         margin: EdgeInsets.zero,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.secondaryContainer,
+        backgroundColor: AppColors.surfaceContainerLowest,
+        // Indicator tamamen şeffaf — HTML tasarımında seçim göstergesi yok
+        indicatorColor: Colors.transparent,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: AppColors.onSecondaryContainer);
+            // Seçili: siyah
+            return const IconThemeData(color: AppColors.onSurface, size: 22);
           }
-          return const IconThemeData(color: AppColors.onSurfaceVariant);
+          return const IconThemeData(color: AppColors.onSurfaceVariant, size: 22);
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
@@ -64,17 +66,19 @@ class AppTheme {
               fontFamily: 'Inter',
               fontSize: 10,
               fontWeight: FontWeight.w600,
-              color: AppColors.onSecondaryContainer,
+              color: AppColors.onSurface,
             );
           }
           return const TextStyle(
             fontFamily: 'Inter',
             fontSize: 10,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w400,
             color: AppColors.onSurfaceVariant,
           );
         }),
         elevation: 0,
+        shadowColor: Color(0x0A000000),
+        surfaceTintColor: Colors.transparent,
         height: 64,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       ),
