@@ -9,6 +9,7 @@ import '../../dashboard/providers/capital_provider.dart';
 import '../../subscriptions/providers/subscriptions_provider.dart';
 import 'add_transaction_screen.dart';
 import 'transaction_detail_screen.dart';
+import '../../debts/presentation/loan_detail_screen.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Kategori verileri (İşlem geçmişi için korundu)
@@ -694,6 +695,25 @@ class _DebtsSection extends StatelessWidget {
           leftLabel: 'Ödenen: ₺215.000',
           rightLabel: 'Aylık: ₺12.500,00',
           rightLabelBold: true,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => LoanDetailScreen(
+                loan: LoanInfo(
+                  bankName: 'Garanti BBVA',
+                  loanType: 'Konut Kredisi',
+                  icon: Icons.home_outlined,
+                  originalAmount: 600000,
+                  remainingAmount: 420500,
+                  monthlyPayment: 18240,
+                  monthlyInterestRate: 2.89,
+                  totalInstallments: 60,
+                  paidInstallments: 32,
+                  dueDayOfMonth: 15,
+                  startDate: DateTime(2022, 3, 15),
+                ),
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 10),
 
@@ -710,6 +730,25 @@ class _DebtsSection extends StatelessWidget {
           leftLabel: 'Asgari: ₺1.690,00',
           rightLabel: '₺8.450,00',
           rightLabelBold: true,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => LoanDetailScreen(
+                loan: LoanInfo(
+                  bankName: 'Garanti BBVA',
+                  loanType: 'Platin Kart Ekstresi',
+                  icon: Icons.credit_card_outlined,
+                  originalAmount: 25000,
+                  remainingAmount: 8450,
+                  monthlyPayment: 1690,
+                  monthlyInterestRate: 4.50,
+                  totalInstallments: 12,
+                  paidInstallments: 8,
+                  dueDayOfMonth: 28,
+                  startDate: DateTime(2024, 1, 28),
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -728,6 +767,7 @@ class _DebtCard extends StatelessWidget {
   final String leftLabel;
   final String rightLabel;
   final bool rightLabelBold;
+  final VoidCallback? onTap;
 
   const _DebtCard({
     required this.icon,
@@ -741,22 +781,32 @@ class _DebtCard extends StatelessWidget {
     required this.leftLabel,
     required this.rightLabel,
     required this.rightLabelBold,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Material(
+      color: AppColors.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap != null ? () {
+          HapticFeedback.selectionClick();
+          onTap!();
+        } : null,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
+        boxShadow: onTap == null ? [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
-        ],
+        ] : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -848,7 +898,9 @@ class _DebtCard extends StatelessWidget {
           ),
         ],
       ),
-    );
+        ), // Container
+      ), // InkWell
+    ); // Material
   }
 }
 
