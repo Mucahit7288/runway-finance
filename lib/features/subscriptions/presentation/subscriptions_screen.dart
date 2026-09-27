@@ -7,6 +7,7 @@ import '../../../core/utils/calculation_utils.dart';
 import '../../../core/utils/notification_service.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../providers/subscriptions_provider.dart';
+import 'add_subscription_screen.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Kategori seçenekleri
@@ -146,14 +147,11 @@ class SubscriptionsScreen extends ConsumerWidget {
   }
 
   void _showAddSheet(BuildContext context, {SubscriptionItem? itemToEdit}) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AddSubscriptionScreen(itemToEdit: itemToEdit),
+        fullscreenDialog: true,
       ),
-      builder: (_) => _AddSubscriptionForm(itemToEdit: itemToEdit),
     );
   }
 }
