@@ -7,6 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../providers/capital_provider.dart';
 import '../../transactions/presentation/add_transaction_screen.dart';
+import '../../transactions/presentation/transaction_detail_screen.dart';
 
 // ── Balance visibility provider ───────────────────────────────────────────────
 final _balanceVisibleProvider = StateProvider<bool>((ref) => true);
@@ -1336,7 +1337,14 @@ class _TransactionTile extends StatelessWidget {
     return Column(
       children: [
         InkWell(
-          onTap: () {},
+          onTap: () {
+            HapticFeedback.selectionClick();
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => TransactionDetailScreen(transaction: tx),
+              ),
+            );
+          },
           borderRadius: isLast
               ? const BorderRadius.only(
                   bottomLeft: Radius.circular(12),

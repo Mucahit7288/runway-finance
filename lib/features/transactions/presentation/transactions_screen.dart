@@ -8,6 +8,7 @@ import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../../subscriptions/providers/subscriptions_provider.dart';
 import 'add_transaction_screen.dart';
+import 'transaction_detail_screen.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Kategori verileri (İşlem geçmişi için korundu)
@@ -1661,13 +1662,11 @@ class _TransactionTile extends StatelessWidget {
   }
 
   void _showDetail(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    HapticFeedback.selectionClick();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TransactionDetailScreen(transaction: tx),
       ),
-      builder: (_) => _TxDetailSheet(tx: tx),
     );
   }
 }
