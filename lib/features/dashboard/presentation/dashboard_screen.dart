@@ -8,6 +8,8 @@ import '../../../core/utils/calculation_utils.dart';
 import '../providers/capital_provider.dart';
 import '../../transactions/presentation/add_transaction_screen.dart';
 import '../../transactions/presentation/transaction_detail_screen.dart';
+import 'notifications_screen.dart';
+import '../../settings/presentation/profile_security_screen.dart';
 
 // ── Balance visibility provider ───────────────────────────────────────────────
 final _balanceVisibleProvider = StateProvider<bool>((ref) => true);
@@ -100,19 +102,32 @@ class DashboardScreen extends ConsumerWidget {
         IconButton(
           icon: const Icon(Icons.notifications_outlined, size: 22),
           color: AppColors.onSurfaceVariant,
-          onPressed: () {},
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+            );
+          },
         ),
         // Profil avatarı
         Padding(
           padding: const EdgeInsets.only(right: 16),
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.onSurface,
+          child: GestureDetector(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ProfileSecurityScreen()),
+              );
+            },
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.onSurface,
+              ),
+              child: const Icon(Icons.person, size: 18, color: Colors.white),
             ),
-            child: const Icon(Icons.person, size: 18, color: Colors.white),
           ),
         ),
       ],
