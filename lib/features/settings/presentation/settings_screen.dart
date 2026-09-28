@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import 'profile_security_screen.dart';
+import 'two_factor_setup_screen.dart';
 
 // ═══════════════════════════════════════════════════════════
 //  AYARLAR EKRANI — HTML Tasarımına Uygun (Light Theme)
@@ -78,7 +79,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         color: AppColors.secondary,
                       ),
                     ),
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const TwoFactorSetupScreen(isCurrentlyEnabled: true),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
