@@ -11,7 +11,7 @@ import '../../transactions/presentation/transaction_detail_screen.dart';
 import '../../ai_advisor/presentation/ai_advisor_screen.dart';
 import 'notifications_screen.dart';
 import '../../settings/presentation/profile_security_screen.dart';
-import '../../../main.dart' show currentTabProvider;
+import '../../../main.dart' show currentTabProvider, walletInitialSubTabProvider;
 
 // ── Balance visibility provider ───────────────────────────────────────────────
 final _balanceVisibleProvider = StateProvider<bool>((ref) => true);
@@ -1232,6 +1232,7 @@ class _RecentTransactionsSection extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               onPressed: () {
+                ref.read(walletInitialSubTabProvider.notifier).state = 1;
                 ref.read(currentTabProvider.notifier).state = 0;
               },
               child: Row(

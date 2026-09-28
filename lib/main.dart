@@ -19,6 +19,9 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 /// Global sekme geçiş provider'ı — herhangi bir ekrandan tab değişimi
 final currentTabProvider = StateProvider<int>((ref) => 2);
 
+/// Cüzdan ekranı alt sekme provider'ı (0: Genel Bakış, 1: İşlem Geçmişi)
+final walletInitialSubTabProvider = StateProvider<int>((ref) => 0);
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const ProviderScope(child: LeitaWalletApp()));

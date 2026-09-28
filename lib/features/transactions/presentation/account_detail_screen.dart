@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
+import 'add_transaction_screen.dart';
 
 // ═══════════════════════════════════════════════════════════
 //  Hesap Veri Modeli
@@ -64,9 +65,12 @@ class AccountDetailScreen extends StatefulWidget {
 class _AccountDetailScreenState extends State<AccountDetailScreen> {
   late double _currentBalance;
   late final TextEditingController _balanceController;
+  late final ScrollController _scrollController;
+  final GlobalKey _adjustmentSectionKey = GlobalKey();
   String _selectedReason = 'Manuel Düzeltme';
   bool _autoLedger = true;
   bool _hasSaved = false;
+  bool _isCardLocked = false;
 
   // Toast
   OverlayEntry? _toastOverlay;
@@ -78,11 +82,13 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
     _balanceController = TextEditingController(
       text: _formatInput(_currentBalance),
     );
+    _scrollController = ScrollController();
   }
 
   @override
   void dispose() {
     _balanceController.dispose();
+    _scrollController.dispose();
     _toastOverlay?.remove();
     super.dispose();
   }
@@ -286,6 +292,184 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
     );
   }
 
+  void _showAccountStatementSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Aylık Hesap Özeti',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${widget.account.bankName} - ${widget.account.accountType}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Nisan 2026',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                children: [
+                  _SummaryRow(
+                    label: 'Toplam Gelir Akışı',
+                    value: '+₺65.000,00',
+                    color: AppColors.secondary,
+                  ),
+                  const Divider(height: 20, color: AppColors.surfaceContainer),
+                  _SummaryRow(
+                    label: 'Toplam Harcama & Çıkış',
+                    value: '-₺1.025,50',
+                    color: AppColors.error,
+                  ),
+                  const Divider(height: 20, color: AppColors.surfaceContainer),
+                  _SummaryRow(
+                    label: 'Dönem Sonu Bakiye',
+                    value: CalculationUtils.formatCurrency(_currentBalance),
+                    color: AppColors.onSurface,
+                    isBold: true,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: Material(
+                color: AppColors.onSurface,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  onTap: () {
+                    Navigator.pop(context);
+                    _showToast('PDF özeti cihazınıza indirildi.');
+                  },
+                  borderRadius: BorderRadius.circular(14),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.download, size: 20, color: Colors.white),
+                        SizedBox(width: 8),
+                        Text(
+                          'PDF Ekstreyi İndir / Paylaş',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _toggleCardLock() async {
+    HapticFeedback.lightImpact();
+    if (!_isCardLocked) {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+          backgroundColor: AppColors.surfaceContainerLowest,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text(
+            'Kartı / Hesabı Kilitle',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+          ),
+          content: const Text(
+            'Hesabınızı geçici olarak kilitlemek istediğinize emin misiniz? Otomatik ödemeler ve kart işlemleri durdurulacaktır.',
+            style: TextStyle(
+                fontSize: 14, color: AppColors.onSurfaceVariant, height: 1.4),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Vazgeç',
+                  style: TextStyle(color: AppColors.onSurface)),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+              child: const Text('Kilitle'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirm == true) {
+        setState(() => _isCardLocked = true);
+        _showToast('Kartınız geçici olarak kilitlendi.');
+      }
+    } else {
+      setState(() => _isCardLocked = false);
+      _showToast('Kart kilidi başarıyla kaldırıldı.');
+    }
+  }
+
   // ─────────────────────────────────────────────────────────
   //  BUILD
   // ─────────────────────────────────────────────────────────
@@ -296,6 +480,7 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
       appBar: _buildAppBar(context),
       body: SafeArea(
         child: SingleChildScrollView(
+          controller: _scrollController,
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           child: Column(
@@ -309,7 +494,10 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
               const SizedBox(height: 12),
 
               // 3. Bakiye Eşitleme Formu
-              _buildAdjustmentCard(),
+              KeyedSubtree(
+                key: _adjustmentSectionKey,
+                child: _buildAdjustmentCard(),
+              ),
               const SizedBox(height: 12),
 
               // 4. Hesap Hareketleri
@@ -487,11 +675,13 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
               ),
               GestureDetector(
                 onTap: () {
-                  Scrollable.ensureVisible(
-                    context,
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeInOut,
-                  );
+                  if (_adjustmentSectionKey.currentContext != null) {
+                    Scrollable.ensureVisible(
+                      _adjustmentSectionKey.currentContext!,
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeInOut,
+                    );
+                  }
                 },
                 child: Container(
                   padding:
@@ -644,22 +834,39 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
       _QuickAction(
         icon: Icons.send_outlined,
         label: 'Para Gönder',
-        onTap: () => _showToast('Para gönderme özelliği yakında!'),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const AddTransactionScreen(
+                initialType: TxType.transfer,
+              ),
+              fullscreenDialog: true,
+            ),
+          );
+        },
       ),
       _QuickAction(
         icon: Icons.tune,
         label: 'Bakiye Eşitle',
-        onTap: () {},
+        onTap: () {
+          if (_adjustmentSectionKey.currentContext != null) {
+            Scrollable.ensureVisible(
+              _adjustmentSectionKey.currentContext!,
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeInOut,
+            );
+          }
+        },
       ),
       _QuickAction(
         icon: Icons.receipt_long_outlined,
         label: 'Hesap Özeti',
-        onTap: () => _showToast('PDF hesap özeti hazırlanıyor...'),
+        onTap: () => _showAccountStatementSheet(context),
       ),
       _QuickAction(
-        icon: Icons.lock_reset_outlined,
-        label: 'Kartı Kilitle',
-        onTap: () => _showToast('Kart kilitlendi.'),
+        icon: _isCardLocked ? Icons.lock_open_outlined : Icons.lock_reset_outlined,
+        label: _isCardLocked ? 'Kilidi Aç' : 'Kartı Kilitle',
+        onTap: _toggleCardLock,
       ),
     ];
 
@@ -1275,4 +1482,44 @@ class _QuickAction {
     required this.label,
     required this.onTap,
   });
+}
+
+class _SummaryRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+  final bool isBold;
+
+  const _SummaryRow({
+    required this.label,
+    required this.value,
+    required this.color,
+    this.isBold = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            color: AppColors.onSurfaceVariant,
+            fontWeight: isBold ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14,
+            fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
 }

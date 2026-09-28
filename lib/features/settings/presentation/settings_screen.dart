@@ -22,6 +22,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _biometricEnabled = true;
   bool _notificationsEnabled = true;
   bool _isSigningOut = false;
+  String _selectedLanguage = 'Türkçe';
+  String _selectedCurrency = 'TRY (₺)';
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +67,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     icon: Icons.pin_outlined,
                     title: 'PIN Kodu Değiştir',
                     subtitle: 'Son değişim: 2 ay önce',
-                    onTap: () => _showPinDialog(context),
+                    onTap: () => _showPinChangeSheet(context),
                   ),
                   _Divider(),
                   _NavRow(
@@ -99,15 +101,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   _NavRow(
                     icon: Icons.payments_outlined,
                     title: 'Para Birimi',
-                    trailing: 'TRY (₺)',
+                    trailing: _selectedCurrency,
                     onTap: () => _showCurrencySheet(context),
                   ),
                   _Divider(),
                   _NavRow(
                     icon: Icons.translate_outlined,
                     title: 'Dil',
-                    trailing: 'Türkçe',
-                    onTap: () {},
+                    trailing: _selectedLanguage,
+                    onTap: () => _showLanguageSheet(context),
                   ),
                   _Divider(),
                   _ToggleRow(
@@ -204,30 +206,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   // ── Aksiyonlar ─────────────────────────────────────────────
 
-  void _showPinDialog(BuildContext context) {
-    showDialog(
+  void _showPinChangeSheet(BuildContext context) {
+    showModalBottomSheet(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
-        title: const Text(
-          'PIN Kodu Değiştir',
-          style: TextStyle(
-            color: AppColors.onSurface,
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-          ),
-        ),
-        content: const Text(
-          'PIN kodu değiştirme özelliği yakında eklenecek.',
-          style: TextStyle(color: AppColors.onSurfaceVariant),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Tamam'),
-          ),
-        ],
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
+      builder: (_) => const _PinChangeSheet(),
     );
   }
 
@@ -238,7 +225,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => _CurrencySheet(),
+      builder: (_) => _CurrencySheet(
+        currentCode: _selectedCurrency.split(' ').first,
+        onSelected: (code, sym) {
+          setState(() => _selectedCurrency = '$code ($sym)');
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Para birimi $code ($sym) olarak ayarlandı.'),
+              backgroundColor: AppColors.secondary,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showLanguageSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _LanguageSheet(
+        currentLanguage: _selectedLanguage,
+        onSelected: (lang) {
+          setState(() => _selectedLanguage = lang);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Uygulama dili $lang olarak güncellendi.'),
+              backgroundColor: AppColors.secondary,
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -897,11 +917,21 @@ class _VersionInfo extends StatelessWidget {
 // ── Para Birimi Bottom Sheet ──────────────────────────────────────────────────
 
 class _CurrencySheet extends StatelessWidget {
+  final String currentCode;
+  final void Function(String code, String symbol) onSelected;
+
+  const _CurrencySheet({
+    required this.currentCode,
+    required this.onSelected,
+  });
+
   final List<Map<String, String>> _currencies = const [
     {'code': 'TRY', 'symbol': '₺', 'name': 'Türk Lirası'},
     {'code': 'USD', 'symbol': '\$', 'name': 'Amerikan Doları'},
     {'code': 'EUR', 'symbol': '€', 'name': 'Euro'},
     {'code': 'GBP', 'symbol': '£', 'name': 'İngiliz Sterlini'},
+    {'code': 'JPY', 'symbol': '¥', 'name': 'Japon Yeni'},
+    {'code': 'CHF', 'symbol': 'Fr.', 'name': 'İsviçre Frangı'},
   ];
 
   @override
@@ -912,7 +942,6 @@ class _CurrencySheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Handle
             Center(
               child: Container(
                 width: 36,
@@ -934,7 +963,7 @@ class _CurrencySheet extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             ..._currencies.map((c) {
-              final isSelected = c['code'] == 'TRY';
+              final isSelected = c['code'] == currentCode;
               return ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Container(
@@ -974,10 +1003,352 @@ class _CurrencySheet extends StatelessWidget {
                     ? const Icon(Icons.check_circle,
                         color: AppColors.secondary, size: 22)
                     : null,
-                onTap: () => Navigator.pop(context),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onSelected(c['code']!, c['symbol']!);
+                  Navigator.pop(context);
+                },
               );
             }),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LanguageSheet extends StatelessWidget {
+  final String currentLanguage;
+  final ValueChanged<String> onSelected;
+
+  const _LanguageSheet({
+    required this.currentLanguage,
+    required this.onSelected,
+  });
+
+  final List<Map<String, String>> _languages = const [
+    {'name': 'Türkçe', 'locale': 'tr_TR', 'flag': '🇹🇷'},
+    {'name': 'English', 'locale': 'en_US', 'flag': '🇺🇸'},
+    {'name': 'Deutsch', 'locale': 'de_DE', 'flag': '🇩🇪'},
+    {'name': 'Français', 'locale': 'fr_FR', 'flag': '🇫🇷'},
+    {'name': 'Español', 'locale': 'es_ES', 'flag': '🇪🇸'},
+    {'name': 'العربية', 'locale': 'ar_SA', 'flag': '🇸🇦'},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Uygulama Dilini Seçin',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ..._languages.map((l) {
+              final isSelected = l['name'] == currentLanguage;
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.surfaceContainerLow,
+                  ),
+                  child: Center(
+                    child: Text(
+                      l['flag']!,
+                      style: const TextStyle(fontSize: 22),
+                    ),
+                  ),
+                ),
+                title: Text(
+                  l['name']!,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                subtitle: Text(
+                  l['locale']!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                trailing: isSelected
+                    ? const Icon(Icons.check_circle,
+                        color: AppColors.secondary, size: 22)
+                    : null,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  onSelected(l['name']!);
+                  Navigator.pop(context);
+                },
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PinChangeSheet extends StatefulWidget {
+  const _PinChangeSheet();
+
+  @override
+  State<_PinChangeSheet> createState() => _PinChangeSheetState();
+}
+
+class _PinChangeSheetState extends State<_PinChangeSheet> {
+  int _step = 0; // 0: Eski PIN, 1: Yeni PIN, 2: Tekrar PIN
+  String _pin = '';
+  String _newPin = '';
+  String? _error;
+
+  void _onDigit(String d) {
+    if (_pin.length >= 4) return;
+    HapticFeedback.lightImpact();
+    setState(() {
+      _pin += d;
+      _error = null;
+    });
+
+    if (_pin.length == 4) {
+      _handleStepComplete();
+    }
+  }
+
+  void _onDelete() {
+    if (_pin.isEmpty) return;
+    HapticFeedback.lightImpact();
+    setState(() {
+      _pin = _pin.substring(0, _pin.length - 1);
+      _error = null;
+    });
+  }
+
+  Future<void> _handleStepComplete() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (!mounted) return;
+
+    if (_step == 0) {
+      // Demo: Herhangi bir 4 haneli PIN kabul et
+      setState(() {
+        _step = 1;
+        _pin = '';
+      });
+    } else if (_step == 1) {
+      setState(() {
+        _newPin = _pin;
+        _step = 2;
+        _pin = '';
+      });
+    } else if (_step == 2) {
+      if (_pin == _newPin) {
+        HapticFeedback.mediumImpact();
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('PIN kodunuz başarıyla güncellendi!'),
+            backgroundColor: AppColors.secondary,
+          ),
+        );
+      } else {
+        HapticFeedback.heavyImpact();
+        setState(() {
+          _error = 'Girdiğiniz PIN kodları eşleşmiyor.';
+          _pin = '';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final title = _step == 0
+        ? 'Mevcut PIN Kodu'
+        : _step == 1
+            ? 'Yeni PIN Kodu'
+            : 'Yeni PIN Kodunu Doğrula';
+    final subtitle = _step == 0
+        ? 'Devam etmek için mevcut 4 haneli PIN kodunuzu girin.'
+        : _step == 1
+            ? '4 haneli yeni güvenlik PIN kodunuzu belirleyin.'
+            : 'Lütfen yeni PIN kodunuzu tekrar girin.';
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLow,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.lock_outline,
+                  size: 26, color: AppColors.onSurface),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // PIN Noktaları (4 dots)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(4, (i) {
+                final filled = i < _pin.length;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  margin: const EdgeInsets.symmetric(horizontal: 10),
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: filled
+                        ? AppColors.onSurface
+                        : AppColors.surfaceContainerHigh,
+                    border: Border.all(
+                      color: filled
+                          ? AppColors.onSurface
+                          : AppColors.outlineVariant,
+                      width: 1.5,
+                    ),
+                  ),
+                );
+              }),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.error,
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
+
+            // Sanal Numpad
+            _buildNumpad(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNumpad() {
+    return Column(
+      children: [
+        for (int row = 0; row < 3; row++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                for (int col = 1; col <= 3; col++)
+                  _numpadBtn('${row * 3 + col}'),
+              ],
+            ),
+          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            const SizedBox(width: 64, height: 64),
+            _numpadBtn('0'),
+            GestureDetector(
+              onTap: _onDelete,
+              child: Container(
+                width: 64,
+                height: 64,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.backspace_outlined,
+                    size: 22, color: AppColors.onSurface),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _numpadBtn(String digit) {
+    return Material(
+      color: AppColors.surfaceContainerLow,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: () => _onDigit(digit),
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 64,
+          height: 64,
+          child: Center(
+            child: Text(
+              digit,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w600,
+                color: AppColors.onSurface,
+              ),
+            ),
+          ),
         ),
       ),
     );

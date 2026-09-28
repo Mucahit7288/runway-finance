@@ -10,7 +10,9 @@ import '../../subscriptions/providers/subscriptions_provider.dart';
 import 'add_transaction_screen.dart';
 import 'transaction_detail_screen.dart';
 import '../../debts/presentation/loan_detail_screen.dart';
+import '../../debts/presentation/debts_screen.dart';
 import 'account_detail_screen.dart';
+import '../../../main.dart' show walletInitialSubTabProvider;
 
 // ─────────────────────────────────────────────────────────
 //  Kategori verileri (İşlem geçmişi için korundu)
@@ -63,7 +65,18 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    final initialIndex = ref.read(walletInitialSubTabProvider);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: (initialIndex >= 0 && initialIndex < 2) ? initialIndex : 0,
+    );
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging) {
+        ref.read(walletInitialSubTabProvider.notifier).state =
+            _tabController.index;
+      }
+    });
   }
 
   @override
@@ -74,6 +87,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(walletInitialSubTabProvider, (prev, next) {
+      if (_tabController.index != next) {
+        _tabController.animateTo(next);
+      }
+    });
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: _buildAppBar(),
@@ -338,13 +357,28 @@ class _NetWorthCard extends ConsumerWidget {
                   label: 'Kart Ekle',
                   icon: Icons.credit_card,
                   isPrimary: true,
-                  onTap: () {},
+                  onTap: () => _showAddCardSheet(context, capitalNotifier),
                 ),
               ),
             ],
           ),
         ],
       ),
+    );
+  }
+
+  void _showAddCardSheet(
+    BuildContext context,
+    CapitalNotifier capitalNotifier,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _AddCardSheet(capitalNotifier: capitalNotifier),
     );
   }
 
@@ -386,6 +420,264 @@ class _NetWorthCard extends ConsumerWidget {
               }
             },
             child: const Text('Yükle'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddCardSheet extends StatefulWidget {
+  final CapitalNotifier capitalNotifier;
+  const _AddCardSheet({required this.capitalNotifier});
+
+  @override
+  State<_AddCardSheet> createState() => _AddCardSheetState();
+}
+
+class _AddCardSheetState extends State<_AddCardSheet> {
+  String _selectedType = 'Vadesiz Mevduat';
+  String _selectedBank = 'Garanti BBVA';
+  final _titleCtrl = TextEditingController(text: 'Maaş Hesabım');
+  final _noCtrl = TextEditingController(text: 'TR82 •••• 4012');
+  final _balanceCtrl = TextEditingController(text: '10.000,00');
+
+  final List<String> _accountTypes = [
+    'Vadesiz Mevduat',
+    'Kredi Kartı',
+    'Vadeli Birikim',
+    'Yatırım Portföyü',
+  ];
+
+  final List<String> _banks = [
+    'Garanti BBVA',
+    'İş Bankası',
+    'Yapı Kredi',
+    'Akbank',
+    'QNB Finansbank',
+    'Papara',
+    'Ziraat Bankası',
+  ];
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _noCtrl.dispose();
+    _balanceCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    HapticFeedback.mediumImpact();
+    final title = _titleCtrl.text.trim();
+    final balance = double.tryParse(
+          _balanceCtrl.text.replaceAll('.', '').replaceAll(',', '.'),
+        ) ??
+        0.0;
+
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Lütfen bir hesap adı girin.')),
+      );
+      return;
+    }
+
+    if (balance > 0 && _selectedType == 'Vadesiz Mevduat') {
+      widget.capitalNotifier.addCapitalInflow(balance);
+    }
+
+    Navigator.pop(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$_selectedBank - $title başarıyla eklendi!'),
+        backgroundColor: AppColors.secondary,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Yeni Kart veya Hesap Ekle',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Banka hesabı, kredi kartı veya birikim cüzdanı tanımlayın.',
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Tür Seçimi
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: _accountTypes.map((type) {
+                final isSelected = _selectedType == type;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(type),
+                    selected: isSelected,
+                    onSelected: (val) {
+                      if (val) setState(() => _selectedType = type);
+                    },
+                    selectedColor: AppColors.onSurface,
+                    backgroundColor: AppColors.surfaceContainerLow,
+                    labelStyle: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: isSelected ? Colors.white : AppColors.onSurface,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide.none,
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 14),
+          // Banka Seçimi
+          DropdownButtonFormField<String>(
+            value: _selectedBank,
+            decoration: InputDecoration(
+              labelText: 'Banka / Kurum',
+              labelStyle: const TextStyle(
+                  fontSize: 13, color: AppColors.onSurfaceVariant),
+              filled: true,
+              fillColor: AppColors.surfaceContainerLow,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
+            items: _banks
+                .map((b) => DropdownMenuItem(
+                    value: b,
+                    child: Text(b, style: const TextStyle(fontSize: 14))))
+                .toList(),
+            onChanged: (v) {
+              if (v != null) setState(() => _selectedBank = v);
+            },
+          ),
+          const SizedBox(height: 10),
+          // Hesap Adı
+          TextField(
+            controller: _titleCtrl,
+            decoration: InputDecoration(
+              labelText: 'Hesap / Kart Etiketi',
+              hintText: 'Örn: Maaş Hesabım',
+              labelStyle: const TextStyle(
+                  fontSize: 13, color: AppColors.onSurfaceVariant),
+              filled: true,
+              fillColor: AppColors.surfaceContainerLow,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
+          ),
+          const SizedBox(height: 10),
+          // IBAN / Kart No
+          TextField(
+            controller: _noCtrl,
+            decoration: InputDecoration(
+              labelText: 'IBAN veya Kartın Son 4 Hanesi',
+              hintText: 'Örn: TR82 ... 4012 veya •••• 1234',
+              labelStyle: const TextStyle(
+                  fontSize: 13, color: AppColors.onSurfaceVariant),
+              filled: true,
+              fillColor: AppColors.surfaceContainerLow,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
+          ),
+          const SizedBox(height: 10),
+          // Bakiye / Limit
+          TextField(
+            controller: _balanceCtrl,
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: _selectedType == 'Kredi Kartı'
+                  ? 'Kredi Limiti (₺)'
+                  : 'Mevcut Bakiye (₺)',
+              prefixText: '₺ ',
+              labelStyle: const TextStyle(
+                  fontSize: 13, color: AppColors.onSurfaceVariant),
+              filled: true,
+              fillColor: AppColors.surfaceContainerLow,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
+          ),
+          const SizedBox(height: 20),
+          // Ekle butonu
+          SizedBox(
+            width: double.infinity,
+            child: Material(
+              color: AppColors.onSurface,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                onTap: _submit,
+                borderRadius: BorderRadius.circular(14),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: Text(
+                      'Hesabı Ekle',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -716,12 +1008,55 @@ class _DebtsSection extends StatelessWidget {
                   color: AppColors.onSurface,
                 ),
               ),
-              Text(
-                'Toplam: ${CalculationUtils.formatCurrency(remaining)}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.onSurfaceVariant,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Toplam: ${CalculationUtils.formatCurrency(remaining)}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const DebtsScreen(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          Text(
+                            'Yönet',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                          SizedBox(width: 2),
+                          Icon(
+                            Icons.chevron_right,
+                            size: 14,
+                            color: AppColors.onSurface,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
