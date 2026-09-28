@@ -10,6 +10,7 @@ import '../../subscriptions/providers/subscriptions_provider.dart';
 import 'add_transaction_screen.dart';
 import 'transaction_detail_screen.dart';
 import '../../debts/presentation/loan_detail_screen.dart';
+import 'account_detail_screen.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Kategori verileri (İşlem geçmişi için korundu)
@@ -564,13 +565,58 @@ class _AccountTile extends StatelessWidget {
     return Column(
       children: [
         InkWell(
-          onTap: () {},
+          onTap: () {
+            HapticFeedback.selectionClick();
+            // Her hesap için AccountInfo oluştur
+            final accountInfo = AccountInfo(
+              bankName: 'Garanti BBVA',
+              accountType: title,
+              iban: 'TR32 0006 2000 0012 4012',
+              branch: '402 - Maslak',
+              accountNo: '6294012',
+              balance: amount,
+              icon: icon,
+              isActive: true,
+              recentTransactions: const [
+                AccountTransaction(
+                  merchant: 'Starbucks',
+                  subtitle: 'Kahve & İçecek · Dün 14:32',
+                  amount: 185,
+                  isIncome: false,
+                  icon: Icons.local_cafe_outlined,
+                  paymentMethod: 'Temassız',
+                ),
+                AccountTransaction(
+                  merchant: 'Maaş Ödemesi',
+                  subtitle: 'Gelir · 1 Nis 09:00',
+                  amount: 65000,
+                  isIncome: true,
+                  icon: Icons.work_outline,
+                  paymentMethod: 'EFT',
+                ),
+                AccountTransaction(
+                  merchant: 'Migros',
+                  subtitle: 'Market · 31 Mar 19:11',
+                  amount: 840.50,
+                  isIncome: false,
+                  icon: Icons.shopping_cart_outlined,
+                  paymentMethod: 'Kart',
+                ),
+              ],
+            );
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => AccountDetailScreen(account: accountInfo),
+              ),
+            );
+          },
           borderRadius: isLast
               ? const BorderRadius.only(
                   bottomLeft: Radius.circular(12),
                   bottomRight: Radius.circular(12),
                 )
               : BorderRadius.zero,
+
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(

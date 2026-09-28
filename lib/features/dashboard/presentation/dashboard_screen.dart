@@ -8,8 +8,10 @@ import '../../../core/utils/calculation_utils.dart';
 import '../providers/capital_provider.dart';
 import '../../transactions/presentation/add_transaction_screen.dart';
 import '../../transactions/presentation/transaction_detail_screen.dart';
+import '../../ai_advisor/presentation/ai_advisor_screen.dart';
 import 'notifications_screen.dart';
 import '../../settings/presentation/profile_security_screen.dart';
+import '../../../main.dart' show currentTabProvider;
 
 // ── Balance visibility provider ───────────────────────────────────────────────
 final _balanceVisibleProvider = StateProvider<bool>((ref) => true);
@@ -67,8 +69,18 @@ class DashboardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
 
-              // 8. Akıllı İçgörü / Tasarruf Önerisi
-              _InsightCard(capitalState: capitalState),
+              // 8. Akıllı İçgörü / Tasarruf Önerisi — tap → AiAdvisorScreen
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AiAdvisorScreen(),
+                    ),
+                  );
+                },
+                child: _InsightCard(capitalState: capitalState),
+              ),
               const SizedBox(height: 8),
             ],
           ),
@@ -1219,7 +1231,9 @@ class _RecentTransactionsSection extends StatelessWidget {
                 minimumSize: const Size(0, 0),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              onPressed: () {},
+              onPressed: () {
+                ref.read(currentTabProvider.notifier).state = 0;
+              },
               child: Row(
                 children: const [
                   Text(

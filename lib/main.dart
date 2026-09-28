@@ -16,6 +16,9 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
+/// Global sekme geçiş provider'ı — herhangi bir ekrandan tab değişimi
+final currentTabProvider = StateProvider<int>((ref) => 2);
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const ProviderScope(child: LeitaWalletApp()));
@@ -38,17 +41,16 @@ class LeitaWalletApp extends StatelessWidget {
 }
 
 /// Ana navigasyon ekranı — 5 tab (Cüzdan / Abonelik / Ana Sayfa / Analiz / Ayarlar)
-class MainNavigationScreen extends StatefulWidget {
+class MainNavigationScreen extends ConsumerStatefulWidget {
   const MainNavigationScreen({super.key});
 
   @override
-  State<MainNavigationScreen> createState() => _MainNavigationScreenState();
+  ConsumerState<MainNavigationScreen> createState() =>
+      _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  // Varsayılan sekme: Ana Sayfa (index 2)
-  int _currentIndex = 2;
-
+class _MainNavigationScreenState
+    extends ConsumerState<MainNavigationScreen> {
   final List<Widget> _screens = const [
     TransactionsScreen(),    // 0 — Cüzdan
     SubscriptionsScreen(),   // 1 — Abonelik
@@ -87,6 +89,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // currentTabProvider'ı dinle — herhangi bir ekrandan tab değiştirilebilir
+    final currentIndex = ref.watch(currentTabProvider);
+
     return Scaffold(
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 200),
@@ -95,13 +100,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         transitionBuilder: (child, animation) =>
             FadeTransition(opacity: animation, child: child),
         child: KeyedSubtree(
-          key: ValueKey<int>(_currentIndex),
-          child: _screens[_currentIndex],
+          key: ValueKey<int>(currentIndex),
+          child: _screens[currentIndex],
         ),
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (i) => setState(() => _currentIndex = i),
+        selectedIndex: currentIndex,
+        onDestinationSelected: (i) =>
+            ref.read(currentTabProvider.notifier).state = i,
         destinations: _destinations,
       ),
     );

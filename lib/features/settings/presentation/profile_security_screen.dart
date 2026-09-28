@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_colors.dart';
+import 'two_factor_setup_screen.dart';
 
 // ═══════════════════════════════════════════════════════════
 //  PROFİL DÜZENLEME VE GÜVENLİK DOĞRULAMA EKRANI
@@ -1151,9 +1152,65 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
               Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  onTap: () {
+                  onTap: () async {
                     HapticFeedback.lightImpact();
-                    setState(() => _twoFactorEnabled = !_twoFactorEnabled);
+                    // 2FA aktifse devre dışı bırakma onayı göster
+                    if (_twoFactorEnabled) {
+                      final confirm = await showDialog<bool>(
+                        context: context,
+                        builder: (_) => AlertDialog(
+                          backgroundColor: AppColors.surfaceContainerLowest,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16)),
+                          title: const Text(
+                            '2FA\'yı Devre Dışı Bırak',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                          content: const Text(
+                            'İki adımlı doğrulamayı devre dışı bırakmak hesap güvenliğinizi zayıflatacaktır. Devam etmek istiyor musunuz?',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: AppColors.onSurfaceVariant,
+                              height: 1.5,
+                            ),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text('Vazgeç',
+                                  style: TextStyle(color: AppColors.onSurface)),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              child: const Text('Devre Dışı Bırak',
+                                  style: TextStyle(color: AppColors.error)),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirm == true) {
+                        setState(() => _twoFactorEnabled = false);
+                      }
+                    } else {
+                      // 2FA kurulum sihirbazına yönlendir
+                      final result = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => TwoFactorSetupScreen(
+                            isCurrentlyEnabled: _twoFactorEnabled,
+                            onStatusChanged: (enabled) {
+                              setState(() => _twoFactorEnabled = enabled);
+                            },
+                          ),
+                        ),
+                      );
+                      if (result == true) {
+                        setState(() => _twoFactorEnabled = true);
+                      }
+                    }
                   },
                   child: Padding(
                     padding: const EdgeInsets.all(16),
