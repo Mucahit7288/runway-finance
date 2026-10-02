@@ -6,37 +6,39 @@ import '../../../core/constants/app_colors.dart';
 import '../../dashboard/providers/capital_provider.dart';
 
 // ─────────────────────────────────────────────────────────
-//  Kategori verisi
+//  Kategori Modeli
 // ─────────────────────────────────────────────────────────
 class _Category {
   final String name;
   final String shortLabel;
   final IconData icon;
-  const _Category(this.name, this.shortLabel, this.icon);
+  final bool isCustom;
+
+  const _Category(
+    this.name,
+    this.shortLabel,
+    this.icon, {
+    this.isCustom = false,
+  });
+
+  factory _Category.custom(String name, IconData icon) {
+    final trimmed = name.trim();
+    final short =
+        trimmed.length > 12 ? '${trimmed.substring(0, 11)}…' : trimmed;
+    return _Category(trimmed, short, icon, isCustom: true);
+  }
 }
 
-const _allCategories = [
-  _Category('Market & Gıda', 'Market', Icons.shopping_bag_outlined),
-  _Category('Ulaşım & Yakıt', 'Ulaşım', Icons.directions_car_outlined),
-  _Category('Fatura & Hizmet', 'Fatura', Icons.receipt_long_outlined),
-  _Category('Eğlence & Sosyal', 'Eğlence', Icons.sports_esports_outlined),
-  _Category('Sağlık & Bakım', 'Sağlık', Icons.medical_services_outlined),
-  _Category('Eğitim & Gelişim', 'Eğitim', Icons.school_outlined),
-  _Category('Kira', 'Kira', Icons.home_outlined),
-  _Category('Maaş', 'Maaş', Icons.payments_outlined),
-  _Category('Diğer', 'Diğer', Icons.more_horiz),
-];
-
 // ─────────────────────────────────────────────────────────
-//  İşlem tipi
+//  İşlem Tipi
 // ─────────────────────────────────────────────────────────
 enum TxType { expense, income, transfer }
 
 // ═══════════════════════════════════════════════════════════
-//  YENİ İŞLEM EKRANI — Tam sayfa modal/stack
+//  YENİ İŞLEM EKRANI — Kompakt, Taşmayan ve Akıllı Sıralamalı
 // ═══════════════════════════════════════════════════════════
 class AddTransactionScreen extends ConsumerStatefulWidget {
-  /// Başlangıç tipi (ana sayfadan gelir/gider seçimini geçebilirsiniz)
+  /// Başlangıç tipi (ana sayfadan gelir/gider/transfer seçimi geçilebilir)
   final TxType initialType;
 
   const AddTransactionScreen({
@@ -51,25 +53,115 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
 
 class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
     with SingleTickerProviderStateMixin {
+  // ── Statik Kategori Listeleri (MRU Oturumu Boyunca Korunur) ──
+  static final List<_Category> _expenseCategories = [
+    const _Category('Market & Gıda', 'Market', Icons.shopping_bag_outlined),
+    const _Category('Ulaşım & Yakıt', 'Ulaşım', Icons.directions_car_outlined),
+    const _Category('Fatura & Hizmet', 'Fatura', Icons.receipt_long_outlined),
+    const _Category('Eğlence & Sosyal', 'Eğlence', Icons.sports_esports_outlined),
+    const _Category('Sağlık & Bakım', 'Sağlık', Icons.medical_services_outlined),
+    const _Category('Eğitim & Gelişim', 'Eğitim', Icons.school_outlined),
+    const _Category('Kira & Aidat', 'Kira', Icons.home_outlined),
+    const _Category('Giyim & Moda', 'Giyim', Icons.checkroom_outlined),
+    const _Category('Diğer', 'Diğer', Icons.more_horiz),
+  ];
+
+  static final List<_Category> _transferCategories = [
+    const _Category('Kendi Hesabıma', 'Kendi Hesabım', Icons.sync_alt_outlined),
+    const _Category('Kredi Kartı Ödemesi', 'Kredi Kartı', Icons.credit_card_outlined),
+    const _Category('Kira Transferi', 'Kira', Icons.home_outlined),
+    const _Category('Arkadaş / Aile', 'Arkadaş / Aile', Icons.people_outline),
+    const _Category('Yatırım Hesabı', 'Yatırım', Icons.trending_up_outlined),
+    const _Category('Borç / Alacak', 'Borç Ödeme', Icons.handshake_outlined),
+    const _Category('Diğer', 'Diğer', Icons.more_horiz),
+  ];
+
+  static final List<_Category> _incomeCategories = [
+    const _Category('Maaş', 'Maaş', Icons.payments_outlined),
+    const _Category('Serbest Çalışma', 'Freelance', Icons.work_outline),
+    const _Category('Yatırım Geliri', 'Yatırım', Icons.trending_up),
+    const _Category('Kira Geliri', 'Kira Geliri', Icons.real_estate_agent_outlined),
+    const _Category('Hediye & Prim', 'Hediye', Icons.card_giftcard_outlined),
+    const _Category('Diğer', 'Diğer', Icons.more_horiz),
+  ];
+
   // ── State ─────────────────────────────────────────────
   late TxType _type;
   int _rawCents = 0; // Kuruş cinsinden tam sayı
-  String _selectedCategory = 'Market & Gıda';
+  late String _selectedCategory;
   final _noteCtrl = TextEditingController();
   DateTime _date = DateTime.now();
   bool _isSaving = false;
   bool _saved = false;
 
+  List<_Category> get _currentCategories {
+    return switch (_type) {
+      TxType.expense => _expenseCategories,
+      TxType.transfer => _transferCategories,
+      TxType.income => _incomeCategories,
+    };
+  }
+
   @override
   void initState() {
     super.initState();
     _type = widget.initialType;
+    final cats = _currentCategories;
+    _selectedCategory = cats.isNotEmpty ? cats.first.name : 'Diğer';
   }
 
   @override
   void dispose() {
     _noteCtrl.dispose();
     super.dispose();
+  }
+
+  // ── Kategori & MRU (En Son Kullanılan En Başa) ────────
+  void _onCategoryTap(_Category cat) {
+    if (cat.name == 'Diğer') {
+      _showAddCategorySheet();
+      return;
+    }
+    _selectCategory(cat);
+  }
+
+  void _selectCategory(_Category cat) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _selectedCategory = cat.name;
+      final list = _currentCategories;
+
+      if (cat.name == 'Diğer') {
+        return;
+      }
+
+      // Seçilen kategoriyi listeden çıkar ve en başa (0. indekse) ekle
+      list.removeWhere((c) => c.name == cat.name);
+
+      // 'Diğer' butonunun daima listenin sonunda kalmasını garanti et
+      final otherIdx = list.indexWhere((c) => c.name == 'Diğer');
+      _Category? otherCat;
+      if (otherIdx != -1) {
+        otherCat = list.removeAt(otherIdx);
+      }
+
+      list.insert(0, cat);
+
+      if (otherCat != null) {
+        list.add(otherCat);
+      }
+    });
+  }
+
+  void _onTypeChanged(TxType newType) {
+    if (_type == newType) return;
+    setState(() {
+      _type = newType;
+      final cats = _currentCategories;
+      if (cats.isNotEmpty) {
+        _selectedCategory = cats.first.name;
+      }
+    });
   }
 
   // ── Hesaplama ─────────────────────────────────────────
@@ -96,7 +188,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
     };
   }
 
-  // ── Tuş takımı ────────────────────────────────────────
+  // ── Tuş Takımı ────────────────────────────────────────
   void _keypadPress(String val) {
     HapticFeedback.selectionClick();
     if (val == ',') return;
@@ -140,13 +232,15 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
       );
     } else if (_type == TxType.transfer) {
       notifier.addManualExpense(
-        category: 'Transfer',
+        category: _selectedCategory,
         amount: _amount,
-        note: _noteCtrl.text.isEmpty ? 'Hesaplar Arası Transfer' : _noteCtrl.text,
+        note: _noteCtrl.text.isEmpty
+            ? 'Transfer ($_selectedCategory)'
+            : _noteCtrl.text,
       );
     }
 
-    await Future.delayed(const Duration(milliseconds: 900));
+    await Future.delayed(const Duration(milliseconds: 700));
     if (!mounted) return;
 
     setState(() {
@@ -154,11 +248,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
       _saved = true;
     });
 
-    await Future.delayed(const Duration(milliseconds: 600));
+    await Future.delayed(const Duration(milliseconds: 500));
     if (mounted) Navigator.of(context).pop();
   }
 
-  // ── Tarih seçici ──────────────────────────────────────
+  // ── Tarih Seçici ──────────────────────────────────────
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
@@ -167,7 +261,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
       lastDate: DateTime.now(),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: ColorScheme.light(
+          colorScheme: const ColorScheme.light(
             primary: AppColors.onSurface,
             onPrimary: Colors.white,
             surface: AppColors.surfaceContainerLowest,
@@ -179,6 +273,287 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
     if (picked != null) setState(() => _date = picked);
   }
 
+  // ── Özel Kategori Ekleme Alt Sayfası (Sheet) ──────────
+  void _showAddCategorySheet() {
+    final typeName = switch (_type) {
+      TxType.expense => 'Gider',
+      TxType.income => 'Gelir',
+      TxType.transfer => 'Transfer',
+    };
+
+    final textCtrl = TextEditingController();
+    IconData selectedIcon = Icons.category_outlined;
+
+    const availableIcons = [
+      Icons.shopping_bag_outlined,
+      Icons.shopping_cart_outlined,
+      Icons.restaurant_outlined,
+      Icons.local_cafe_outlined,
+      Icons.fastfood_outlined,
+      Icons.directions_car_outlined,
+      Icons.local_gas_station_outlined,
+      Icons.flight_outlined,
+      Icons.fitness_center_outlined,
+      Icons.sports_esports_outlined,
+      Icons.movie_outlined,
+      Icons.music_note_outlined,
+      Icons.pets_outlined,
+      Icons.home_outlined,
+      Icons.build_outlined,
+      Icons.devices_outlined,
+      Icons.school_outlined,
+      Icons.medical_services_outlined,
+      Icons.favorite_border_outlined,
+      Icons.savings_outlined,
+      Icons.credit_card_outlined,
+      Icons.sync_alt_outlined,
+      Icons.card_giftcard_outlined,
+      Icons.work_outline,
+      Icons.brush_outlined,
+      Icons.checkroom_outlined,
+      Icons.child_care_outlined,
+      Icons.eco_outlined,
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              padding: EdgeInsets.only(bottom: bottomInset),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Tutamaç
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Başlık & Kapat
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Yeni $typeName Kategorisi',
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
+                              'Kategori adını yazın ve bir simge seçin',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close,
+                              size: 20, color: AppColors.outline),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Kategori Adı Girişi
+                    const Text(
+                      'KATEGORİ ADI',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.6,
+                        color: AppColors.outline,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: textCtrl,
+                      autofocus: false,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: const TextStyle(
+                          fontSize: 14, color: AppColors.onSurface),
+                      decoration: InputDecoration(
+                        hintText: 'Örn: Kahve, Spor, Araç Bakımı, Netflix...',
+                        hintStyle: const TextStyle(
+                            fontSize: 13, color: AppColors.outline),
+                        prefixIcon: Icon(selectedIcon,
+                            color: AppColors.onSurface, size: 20),
+                        filled: true,
+                        fillColor: AppColors.surfaceContainerLow,
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      onChanged: (_) => setSheetState(() {}),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // İkon Seçimi Başlığı
+                    const Text(
+                      'SİMGE SEÇİN',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.6,
+                        color: AppColors.outline,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    // İkon Izgarası
+                    SizedBox(
+                      height: 140,
+                      child: GridView.builder(
+                        physics: const BouncingScrollPhysics(),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 7,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                        ),
+                        itemCount: availableIcons.length,
+                        itemBuilder: (_, i) {
+                          final ic = availableIcons[i];
+                          final isSelected = ic == selectedIcon;
+                          return InkWell(
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setSheetState(() => selectedIcon = ic);
+                            },
+                            borderRadius: BorderRadius.circular(10),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? AppColors.onSurface
+                                    : AppColors.surfaceContainerLow,
+                                borderRadius: BorderRadius.circular(10),
+                                border: isSelected
+                                    ? Border.all(
+                                        color: AppColors.onSurface, width: 1.5)
+                                    : null,
+                              ),
+                              child: Icon(
+                                ic,
+                                size: 20,
+                                color: isSelected
+                                    ? Colors.white
+                                    : AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Kategori Oluştur Butonu
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.onSurface,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 0,
+                        ),
+                        onPressed: () {
+                          final name = textCtrl.text.trim();
+                          if (name.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content:
+                                    Text('Lütfen kategori için bir isim yazın.'),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                            return;
+                          }
+                          final newCat = _Category.custom(name, selectedIcon);
+                          Navigator.pop(ctx);
+                          _selectCategory(newCat);
+                        },
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.add, size: 18),
+                            SizedBox(width: 6),
+                            Text(
+                              'Kategoriyi Ekle ve Seç',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    // "Diğer" Olarak Devam Et
+                    Center(
+                      child: TextButton(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _selectCategory(const _Category(
+                              'Diğer', 'Diğer', Icons.more_horiz));
+                        },
+                        child: const Text(
+                          'Veya "Diğer" kategorisi olarak kullan',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -186,49 +561,49 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
       appBar: _buildAppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          physics: const ClampingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 1. Tip Seçici (Gider / Gelir / Transfer)
               _TypeSelector(
                 selected: _type,
-                onChanged: (t) => setState(() => _type = t),
+                onChanged: _onTypeChanged,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
 
-              // 2. Tutar Görüntüleme
+              // 2. Tutar Görüntüleme (Kompakt ve Şık)
               _AmountDisplay(
                 formattedAmount: _formattedAmount,
                 onQuickAdd: _addQuick,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
 
-              // 3. Kategori Bandı
+              // 3. Kategori Bandı (MRU & Özel Kategori Ekleme)
               _CategoryBand(
                 selected: _selectedCategory,
-                onSelected: (c) => setState(() => _selectedCategory = c),
-                txType: _type,
+                categories: _currentCategories,
+                onCategoryTap: _onCategoryTap,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
 
-              // 4. Hesap / Tarih / Fiş / Not
+              // 4. Hesap / Tarih / Fiş / Not Kartı
               _ConfigCard(
                 date: _date,
                 noteCtrl: _noteCtrl,
                 onPickDate: _pickDate,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
 
-              // 5. Sayısal Tuş Takımı
+              // 5. Sayısal Tuş Takımı (Taşmayan Oranlı)
               _NumericKeypad(
                 onPress: _keypadPress,
                 onBackspace: _keypadBackspace,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
 
-              // 6. Kaydet Butonu
+              // 6. Kaydet / Onayla Butonu (Ekrana Tam Sığan)
               _SaveButton(
                 label: _buttonLabel,
                 isLoading: _isSaving,
@@ -249,8 +624,9 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
       elevation: 0,
       scrolledUnderElevation: 1,
       shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      toolbarHeight: 46,
       leading: IconButton(
-        icon: const Icon(Icons.close, size: 24, color: AppColors.onSurface),
+        icon: const Icon(Icons.close, size: 22, color: AppColors.onSurface),
         onPressed: () => Navigator.of(context).pop(),
         tooltip: 'Kapat',
       ),
@@ -258,7 +634,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
         'Yeni İşlem',
         style: TextStyle(
           fontFamily: 'Inter',
-          fontSize: 20,
+          fontSize: 18,
           fontWeight: FontWeight.w600,
           color: AppColors.onSurface,
         ),
@@ -266,15 +642,15 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
       centerTitle: true,
       actions: [
         Padding(
-          padding: const EdgeInsets.only(right: 16),
+          padding: const EdgeInsets.only(right: 14),
           child: Container(
-            width: 32,
-            height: 32,
+            width: 28,
+            height: 28,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
               color: AppColors.onSurface,
             ),
-            child: const Icon(Icons.person, size: 18, color: Colors.white),
+            child: const Icon(Icons.person, size: 16, color: Colors.white),
           ),
         ),
       ],
@@ -282,7 +658,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
   }
 }
 
-// ── 1. Tip Seçici ─────────────────────────────────────────────────────────────
+// ── 1. Tip Seçici (Gider / Gelir / Transfer) ───────────────────────────────────
 
 class _TypeSelector extends StatelessWidget {
   final TxType selected;
@@ -294,7 +670,7 @@ class _TypeSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           color: AppColors.surfaceContainer,
           borderRadius: BorderRadius.circular(50),
@@ -352,7 +728,7 @@ class _TypePill extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected ? AppColors.onSurface : Colors.transparent,
           borderRadius: BorderRadius.circular(50),
@@ -360,7 +736,7 @@ class _TypePill extends StatelessWidget {
               ? [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.12),
-                    blurRadius: 8,
+                    blurRadius: 6,
                     offset: const Offset(0, 2),
                   )
                 ]
@@ -371,7 +747,7 @@ class _TypePill extends StatelessWidget {
           children: [
             Icon(
               icon,
-              size: 15,
+              size: 14,
               color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
             ),
             const SizedBox(width: 5),
@@ -380,7 +756,7 @@ class _TypePill extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                letterSpacing: 0.3,
+                letterSpacing: 0.2,
                 color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
               ),
             ),
@@ -391,7 +767,7 @@ class _TypePill extends StatelessWidget {
   }
 }
 
-// ── 2. Tutar Gösterimi ────────────────────────────────────────────────────────
+// ── 2. Tutar Gösterimi (Kompakt Tasarım) ──────────────────────────────────────
 
 class _AmountDisplay extends StatelessWidget {
   final String formattedAmount;
@@ -406,15 +782,15 @@ class _AmountDisplay extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -424,15 +800,15 @@ class _AmountDisplay extends StatelessWidget {
           const Text(
             'TUTAR BELİRLEYİN',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 10,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.8,
               color: AppColors.outline,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
 
-          // Büyük tutar
+          // Tutar Rakamı
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -441,7 +817,7 @@ class _AmountDisplay extends StatelessWidget {
               const Text(
                 '₺',
                 style: TextStyle(
-                  fontSize: 24,
+                  fontSize: 20,
                   fontWeight: FontWeight.w600,
                   color: AppColors.outline,
                 ),
@@ -451,23 +827,23 @@ class _AmountDisplay extends StatelessWidget {
                 formattedAmount,
                 style: const TextStyle(
                   fontFamily: 'Inter',
-                  fontSize: 42,
+                  fontSize: 34,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: -1.0,
+                  letterSpacing: -0.8,
                   color: AppColors.onSurface,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
 
-          // Hızlı preset butonları
+          // Hızlı Preset Butonları
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [50, 100, 250, 500].map((v) {
                 return Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.only(right: 6),
                   child: _QuickPreset(
                     label: '+₺$v',
                     onTap: () => onQuickAdd(v),
@@ -492,16 +868,16 @@ class _QuickPreset extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           child: Text(
             label,
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.w600,
               color: AppColors.onSurface,
             ),
@@ -512,74 +888,92 @@ class _QuickPreset extends StatelessWidget {
   }
 }
 
-// ── 3. Kategori Bandı ─────────────────────────────────────────────────────────
+// ── 3. Kategori Bandı (MRU Sıralamalı & Otomatik Kaydırmalı) ─────────────────
 
-class _CategoryBand extends StatelessWidget {
+class _CategoryBand extends StatefulWidget {
   final String selected;
-  final ValueChanged<String> onSelected;
-  final TxType txType;
+  final List<_Category> categories;
+  final ValueChanged<_Category> onCategoryTap;
 
   const _CategoryBand({
     required this.selected,
-    required this.onSelected,
-    required this.txType,
+    required this.categories,
+    required this.onCategoryTap,
   });
 
   @override
-  Widget build(BuildContext context) {
-    // Gelir tipinde farklı kategoriler
-    final cats = txType == TxType.income
-        ? [
-            const _Category('Maaş', 'Maaş', Icons.payments_outlined),
-            const _Category('Serbest Çalışma', 'Serbest', Icons.work_outline),
-            const _Category('Yatırım Geliri', 'Yatırım', Icons.trending_up),
-            const _Category('Diğer Gelir', 'Diğer', Icons.more_horiz),
-          ]
-        : _allCategories;
+  State<_CategoryBand> createState() => _CategoryBandState();
+}
 
+class _CategoryBandState extends State<_CategoryBand> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void didUpdateWidget(covariant _CategoryBand oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Yeni bir kategori seçildiğinde başa (0. indekse) yumuşak kaydır
+    if (widget.selected != oldWidget.selected &&
+        _scrollController.hasClients) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Başlık
+        // Başlık Satırı
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text(
               'KATEGORİ',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 10,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.8,
                 color: AppColors.onSurfaceVariant,
               ),
             ),
             Text(
-              selected,
+              widget.selected,
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: AppColors.secondary,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
 
-        // Yatay kaydırmalı pill listesi
+        // Yatay Kategori Listesi
         SizedBox(
-          height: 48,
+          height: 38,
           child: ListView.separated(
+            controller: _scrollController,
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.zero,
-            itemCount: cats.length,
+            itemCount: widget.categories.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (_, i) {
-              final cat = cats[i];
-              final isSelected = cat.name == selected;
+              final cat = widget.categories[i];
+              final isSelected = cat.name == widget.selected;
               return _CategoryPill(
                 category: cat,
                 isSelected: isSelected,
-                onTap: () => onSelected(cat.name),
+                onTap: () => widget.onCategoryTap(cat),
               );
             },
           ),
@@ -602,6 +996,8 @@ class _CategoryPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDiger = category.name == 'Diğer';
+
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -609,14 +1005,24 @@ class _CategoryPill extends StatelessWidget {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.onSurface : AppColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(12),
+          color: isSelected
+              ? AppColors.onSurface
+              : (isDiger
+                  ? AppColors.surfaceContainerHigh
+                  : AppColors.surfaceContainerLowest),
+          borderRadius: BorderRadius.circular(10),
+          border: isDiger && !isSelected
+              ? Border.all(
+                  color: AppColors.outlineVariant.withValues(alpha: 0.8),
+                  width: 1,
+                )
+              : null,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isSelected ? 0.1 : 0.04),
-              blurRadius: isSelected ? 8 : 4,
+              color: Colors.black.withValues(alpha: isSelected ? 0.08 : 0.02),
+              blurRadius: isSelected ? 6 : 3,
               offset: const Offset(0, 2),
             ),
           ],
@@ -625,18 +1031,23 @@ class _CategoryPill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              category.icon,
-              size: 18,
-              color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
+              isDiger ? Icons.add_circle_outline : category.icon,
+              size: 15,
+              color: isSelected
+                  ? Colors.white
+                  : (isDiger ? AppColors.secondary : AppColors.onSurfaceVariant),
             ),
             const SizedBox(width: 6),
             Text(
-              category.shortLabel,
+              isDiger ? 'Diğer (+)' : category.shortLabel,
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: isSelected ? Colors.white : AppColors.onSurface,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -671,95 +1082,99 @@ class _ConfigCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 12,
+            blurRadius: 10,
             offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Column(
         children: [
-          // Hesap seçici
+          // Hesap Satırı
           _ConfigRow(
             leading: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
+              width: 28,
+              height: 28,
+              decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColors.surfaceContainerHigh,
               ),
               child: const Icon(
                 Icons.account_balance_outlined,
-                size: 20,
+                size: 16,
                 color: AppColors.onSurface,
               ),
             ),
-            title: 'ÖDEME HESABI',
+            title: 'HESAP',
             subtitle: 'Vadesiz TL (•••• 4012)',
-            trailing: Row(
+            trailing: const Row(
               mainAxisSize: MainAxisSize.min,
-              children: const [
+              children: [
                 Text(
                   '₺18.420',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
                     color: AppColors.onSurfaceVariant,
                   ),
                 ),
                 SizedBox(width: 2),
-                Icon(Icons.expand_more, size: 20, color: AppColors.outline),
+                Icon(Icons.expand_more, size: 18, color: AppColors.outline),
               ],
             ),
             onTap: () {},
           ),
           _RowDivider(),
 
-          // İki sütun: Tarih + Fiş
+          // Tarih + Fiş Sütunları
           Row(
             children: [
               Expanded(
                 child: _ConfigRow(
                   leading: const Icon(
                     Icons.calendar_today_outlined,
-                    size: 20,
+                    size: 16,
                     color: AppColors.onSurfaceVariant,
                   ),
                   title: 'TARİH',
                   subtitle: _formatDate(date),
                   trailing: const Icon(
                     Icons.edit_calendar_outlined,
-                    size: 18,
+                    size: 16,
                     color: AppColors.outline,
                   ),
                   onTap: onPickDate,
                 ),
               ),
-              Container(width: 1, height: 48, color: AppColors.surfaceContainerLow),
+              Container(
+                width: 1,
+                height: 32,
+                color: AppColors.surfaceContainerLow,
+              ),
               Expanded(
                 child: _ConfigRow(
                   leading: const Icon(
                     Icons.receipt_outlined,
-                    size: 20,
+                    size: 16,
                     color: AppColors.onSurfaceVariant,
                   ),
                   title: 'FİŞ & BELGE',
                   subtitleWidget: const Text(
                     'Fotoğraf Ekle',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 11,
                       fontWeight: FontWeight.w500,
                       color: AppColors.secondary,
                     ),
                   ),
                   trailing: const Icon(
                     Icons.add_a_photo_outlined,
-                    size: 20,
+                    size: 16,
                     color: AppColors.secondary,
                   ),
                   onTap: () {},
@@ -769,31 +1184,31 @@ class _ConfigCard extends StatelessWidget {
           ),
           _RowDivider(),
 
-          // Not alanı
+          // Not Alanı
           Row(
             children: [
               const Icon(
                 Icons.edit_note_outlined,
-                size: 20,
+                size: 18,
                 color: AppColors.outline,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: TextField(
                   controller: noteCtrl,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 13,
                     color: AppColors.onSurface,
                   ),
                   decoration: const InputDecoration(
                     hintText: 'İşlem notu veya fiş açıklaması...',
                     hintStyle: TextStyle(
-                      fontSize: 14,
+                      fontSize: 12,
                       color: AppColors.outline,
                     ),
                     border: InputBorder.none,
                     isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 8),
+                    contentPadding: EdgeInsets.symmetric(vertical: 4),
                   ),
                 ),
               ),
@@ -828,11 +1243,11 @@ class _ConfigRow extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Row(
           children: [
             leading,
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -840,7 +1255,7 @@ class _ConfigRow extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 9,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.5,
                       color: AppColors.outline,
@@ -852,7 +1267,7 @@ class _ConfigRow extends StatelessWidget {
                     Text(
                       subtitle ?? '',
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.onSurface,
                       ),
@@ -878,13 +1293,13 @@ class _RowDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 1,
-      margin: const EdgeInsets.symmetric(vertical: 4),
+      margin: const EdgeInsets.symmetric(vertical: 2),
       color: AppColors.surfaceContainerLow,
     );
   }
 }
 
-// ── 5. Sayısal Tuş Takımı ─────────────────────────────────────────────────────
+// ── 5. Sayısal Tuş Takımı (Taşmayan, Ergonomik) ──────────────────────────────
 
 class _NumericKeypad extends StatelessWidget {
   final ValueChanged<String> onPress;
@@ -900,14 +1315,14 @@ class _NumericKeypad extends StatelessWidget {
     final keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'];
 
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 12,
+            blurRadius: 10,
             offset: const Offset(0, 2),
           ),
         ],
@@ -916,9 +1331,9 @@ class _NumericKeypad extends StatelessWidget {
         crossAxisCount: 3,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        childAspectRatio: 2.0,
+        mainAxisSpacing: 5,
+        crossAxisSpacing: 5,
+        childAspectRatio: 2.35,
         children: keys.map((k) {
           final isBackspace = k == '⌫';
           return _KeypadButton(
@@ -950,7 +1365,7 @@ class _KeypadButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.background,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: isBackspace ? onBackspace : onTap,
         onLongPress: isBackspace
@@ -959,19 +1374,19 @@ class _KeypadButton extends StatelessWidget {
                 onBackspace?.call();
               }
             : null,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         child: Center(
           child: isBackspace
               ? const Icon(
                   Icons.backspace_outlined,
-                  size: 22,
+                  size: 20,
                   color: AppColors.onSurface,
                 )
               : Text(
                   label,
                   style: const TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 22,
+                    fontSize: 20,
                     fontWeight: FontWeight.w500,
                     color: AppColors.onSurface,
                   ),
@@ -982,7 +1397,7 @@ class _KeypadButton extends StatelessWidget {
   }
 }
 
-// ── 6. Kaydet Butonu ──────────────────────────────────────────────────────────
+// ── 6. Kaydet / Onayla Butonu ────────────────────────────────────────────────
 
 class _SaveButton extends StatelessWidget {
   final String label;
@@ -1014,9 +1429,9 @@ class _SaveButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(50),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -1027,22 +1442,25 @@ class _SaveButton extends StatelessWidget {
           onTap: (isLoading || isSaved) ? null : onTap,
           borderRadius: BorderRadius.circular(50),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (isLoading)
                   const SizedBox(
-                    width: 20,
-                    height: 20,
+                    width: 18,
+                    height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
                       color: Colors.white,
                     ),
                   )
                 else
-                  const Icon(Icons.check_circle_outlined,
-                      size: 22, color: Colors.white),
+                  const Icon(
+                    Icons.check_circle_outlined,
+                    size: 20,
+                    color: Colors.white,
+                  ),
                 const SizedBox(width: 8),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 250),
@@ -1051,10 +1469,10 @@ class _SaveButton extends StatelessWidget {
                     key: ValueKey(label),
                     style: const TextStyle(
                       fontFamily: 'Inter',
-                      fontSize: 18,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
-                      letterSpacing: -0.3,
+                      letterSpacing: -0.2,
                     ),
                   ),
                 ),

@@ -4,35 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
-import '../../../core/utils/notification_service.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../providers/subscriptions_provider.dart';
 import 'add_subscription_screen.dart';
 
-// ─────────────────────────────────────────────────────────
-//  Kategori seçenekleri
-// ─────────────────────────────────────────────────────────
-class _SubCategory {
-  final String name;
-  final String emoji;
-  const _SubCategory(this.name, this.emoji);
-}
-
-const List<_SubCategory> _subCategories = [
-  _SubCategory('Konut', '🏠'),
-  _SubCategory('Fatura', '📄'),
-  _SubCategory('Eğlence', '🎵'),
-  _SubCategory('Sağlık', '🏋️'),
-  _SubCategory('Teknoloji', '📱'),
-  _SubCategory('Diğer', '📦'),
-];
-
-String _emojiForCat(String category) {
-  for (final c in _subCategories) {
-    if (c.name == category) return c.emoji;
-  }
-  return '📦';
-}
 
 IconData _iconForSubscription(String name) {
   final n = name.toLowerCase();
