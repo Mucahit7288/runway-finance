@@ -12,6 +12,7 @@ import 'transaction_detail_screen.dart';
 import '../../debts/presentation/loan_detail_screen.dart';
 import '../../debts/presentation/debts_screen.dart';
 import 'account_detail_screen.dart';
+import '../../settings/presentation/profile_security_screen.dart';
 import '../../../main.dart' show walletInitialSubTabProvider;
 
 // ─────────────────────────────────────────────────────────
@@ -161,14 +162,21 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 16),
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.onSurface,
+          child: GestureDetector(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ProfileSecurityScreen()),
+              );
+            },
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.onSurface,
+              ),
+              child: const Icon(Icons.person, size: 18, color: Colors.white),
             ),
-            child: const Icon(Icons.person, size: 18, color: Colors.white),
           ),
         ),
       ],

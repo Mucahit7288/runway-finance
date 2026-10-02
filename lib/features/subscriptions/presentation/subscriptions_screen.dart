@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../providers/subscriptions_provider.dart';
+import '../../settings/presentation/profile_security_screen.dart';
 import 'add_subscription_screen.dart';
 
 
@@ -46,7 +47,7 @@ class SubscriptionsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: _buildAppBar(),
+      appBar: _buildAppBar(context),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -88,7 +89,7 @@ class SubscriptionsScreen extends ConsumerWidget {
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
     return AppBar(
       backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
       elevation: 0,
@@ -107,14 +108,21 @@ class SubscriptionsScreen extends ConsumerWidget {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 16),
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.onSurface,
+          child: GestureDetector(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ProfileSecurityScreen()),
+              );
+            },
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.onSurface,
+              ),
+              child: const Icon(Icons.person, size: 18, color: Colors.white),
             ),
-            child: const Icon(Icons.person, size: 18, color: Colors.white),
           ),
         ),
       ],

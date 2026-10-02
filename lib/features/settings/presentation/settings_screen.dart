@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
+import '../../auth/presentation/login_screen.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import 'profile_security_screen.dart';
 import 'two_factor_setup_screen.dart';
@@ -190,14 +191,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 16),
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.onSurface,
+          child: GestureDetector(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ProfileSecurityScreen()),
+              );
+            },
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.onSurface,
+              ),
+              child: const Icon(Icons.person, size: 18, color: Colors.white),
             ),
-            child: const Icon(Icons.person, size: 18, color: Colors.white),
           ),
         ),
       ],
@@ -302,12 +310,56 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _handleSignOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppColors.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Oturumu Kapat',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: const Text(
+          'Oturumunuz kapatılacak ve giriş ekranına yönlendirileceksiniz. Devam etmek istiyor musunuz?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Vazgeç',
+                style: TextStyle(color: AppColors.onSurfaceVariant)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Çıkış Yap'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _isSigningOut = true);
-    await Future.delayed(const Duration(milliseconds: 1200));
-    if (mounted) setState(() => _isSigningOut = false);
+    await Future.delayed(const Duration(milliseconds: 600));
+    if (!mounted) return;
+    setState(() => _isSigningOut = false);
     messenger.showSnackBar(
-      const SnackBar(content: Text('Oturum güvenle kapatıldı.')),
+      const SnackBar(
+        content: Text('Oturum başarıyla kapatıldı.'),
+        backgroundColor: AppColors.secondary,
+      ),
+    );
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
     );
   }
 }

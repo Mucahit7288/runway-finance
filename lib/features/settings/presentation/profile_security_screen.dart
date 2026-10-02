@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../auth/presentation/login_screen.dart';
 import 'two_factor_setup_screen.dart';
 
 // ═══════════════════════════════════════════════════════════
-//  PROFİL DÜZENLEME VE GÜVENLİK DOĞRULAMA EKRANI
+//  PROFİL VE GİRİŞ DÜZENLEME EKRANI
 // ═══════════════════════════════════════════════════════════
 class ProfileSecurityScreen extends StatefulWidget {
   const ProfileSecurityScreen({super.key});
@@ -15,14 +16,24 @@ class ProfileSecurityScreen extends StatefulWidget {
 }
 
 class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
+  // ── Tab State: 0: Profil Bilgileri, 1: Giriş & Güvenlik ──
+  int _selectedTab = 0;
+
+  // ── Profil Alanları ──
   late final TextEditingController _nameController;
+  late final TextEditingController _usernameController;
   late final TextEditingController _emailController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _bioController;
+
   String _phoneNumber = '+90 (532) ••• •• 42';
   String _selectedCurrency = 'Türk Lirası (TRY)';
   String _currencySymbol = '₺';
 
+  // ── Giriş & Güvenlik Alanları ──
   bool _biometricEnabled = true;
   bool _twoFactorEnabled = true;
+  bool _loginAlertsEnabled = true;
 
   final List<_ActiveDevice> _devices = [
     const _ActiveDevice(
@@ -45,13 +56,20 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: 'Alex Mercer');
+    _usernameController = TextEditingController(text: 'alexmercer');
     _emailController = TextEditingController(text: 'alex.mercer@kinetic.io');
+    _phoneController = TextEditingController(text: '+90 532 555 4242');
+    _bioController =
+        TextEditingController(text: 'Kişisel birikim ve akıllı bütçe yönetimi');
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
+    _bioController.dispose();
     super.dispose();
   }
 
@@ -81,6 +99,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
             const Text(
               'Profil Fotoğrafını Değiştir',
               style: TextStyle(
+                fontFamily: 'Inter',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: AppColors.onSurface,
@@ -99,7 +118,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
             ),
             _SheetActionTile(
               icon: Icons.photo_camera_outlined,
-              label: 'Fotoğraf Çek',
+              label: 'Kamera ile Çek',
               onTap: () {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -115,7 +134,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
               onTap: () {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Fotoğraf kaldırıldı')),
+                  const SnackBar(content: Text('Profil fotoğrafı kaldırıldı')),
                 );
               },
             ),
@@ -125,17 +144,18 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
     );
   }
 
-  // ── Telefon Güncelleme Dialog ─────────────────────────────
-  void _showUpdatePhoneDialog() {
-    final phoneCtrl = TextEditingController(text: '+90 532 555 4242');
+  // ── E-posta Güncelleme Dialog ─────────────────────────────
+  void _showUpdateEmailDialog() {
+    final emailCtrl = TextEditingController(text: _emailController.text);
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: AppColors.surfaceContainerLowest,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text(
-          'Telefon Numarasını Güncelle',
+          'E-posta Adresini Güncelle',
           style: TextStyle(
+            fontFamily: 'Inter',
             fontSize: 18,
             fontWeight: FontWeight.w700,
             color: AppColors.onSurface,
@@ -146,7 +166,82 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Güvenlik doğrulamaları ve bildirimler için kullanılacaktır.',
+              'Yeni e-posta adresinize doğrulama bağlantısı gönderilecektir.',
+              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: AppColors.surfaceContainerLow,
+                prefixIcon: const Icon(Icons.mail_outline, size: 20),
+                hintText: 'yeni.eposta@ornek.com',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Vazgeç',
+                style: TextStyle(color: AppColors.onSurfaceVariant)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.onSurface,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () {
+              final newMail = emailCtrl.text.trim();
+              if (newMail.isNotEmpty) {
+                setState(() => _emailController.text = newMail);
+              }
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Doğrulama bağlantısı yeni e-postaya gönderildi.'),
+                  backgroundColor: AppColors.secondary,
+                ),
+              );
+            },
+            child: const Text('Güncelle'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Telefon Güncelleme Dialog ─────────────────────────────
+  void _showUpdatePhoneDialog() {
+    final phoneCtrl = TextEditingController(text: _phoneController.text);
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppColors.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Telefon Numarasını Güncelle',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.onSurface,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Güvenlik doğrulamaları ve SMS onayları için kullanılacaktır.',
               style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
@@ -168,24 +263,238 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Vazgeç', style: TextStyle(color: AppColors.onSurfaceVariant)),
+            child: const Text('Vazgeç',
+                style: TextStyle(color: AppColors.onSurfaceVariant)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.onSurface,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () {
-              setState(() {
-                _phoneNumber = '+90 (532) ••• •• 42';
-              });
+              final val = phoneCtrl.text.trim();
+              if (val.isNotEmpty) {
+                setState(() {
+                  _phoneController.text = val;
+                  _phoneNumber = val.length > 7
+                      ? '${val.substring(0, 4)} ••• •• ${val.substring(val.length - 2)}'
+                      : val;
+                });
+              }
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Doğrulama SMS kodu gönderildi.')),
+                const SnackBar(content: Text('SMS doğrulama kodu gönderildi.')),
               );
             },
             child: const Text('Güncelle'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Giriş Şifresi Değiştirme Dialog ───────────────────────
+  void _showPasswordChangeDialog() {
+    final currentPassCtrl = TextEditingController();
+    final newPassCtrl = TextEditingController();
+    final confirmPassCtrl = TextEditingController();
+    bool obscure = true;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surfaceContainerLowest,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text(
+            'Giriş Şifresini Değiştir',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.onSurface,
+            ),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Güçlü bir şifre için en az 8 karakter, büyük harf ve rakam kullanın.',
+                  style:
+                      TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: currentPassCtrl,
+                  obscureText: obscure,
+                  decoration: InputDecoration(
+                    labelText: 'Mevcut Şifre',
+                    filled: true,
+                    fillColor: AppColors.surfaceContainerLow,
+                    prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: newPassCtrl,
+                  obscureText: obscure,
+                  decoration: InputDecoration(
+                    labelText: 'Yeni Şifre',
+                    filled: true,
+                    fillColor: AppColors.surfaceContainerLow,
+                    prefixIcon: const Icon(Icons.key, size: 20),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: confirmPassCtrl,
+                  obscureText: obscure,
+                  decoration: InputDecoration(
+                    labelText: 'Yeni Şifre Tekrar',
+                    filled: true,
+                    fillColor: AppColors.surfaceContainerLow,
+                    prefixIcon: const Icon(Icons.check_circle_outline, size: 20),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Checkbox(
+                      value: !obscure,
+                      activeColor: AppColors.onSurface,
+                      onChanged: (v) =>
+                          setDialogState(() => obscure = !(v ?? false)),
+                    ),
+                    const Text('Şifreleri Göster',
+                        style: TextStyle(fontSize: 12)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Vazgeç',
+                  style: TextStyle(color: AppColors.onSurfaceVariant)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.onSurface,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () {
+                if (newPassCtrl.text.isEmpty ||
+                    newPassCtrl.text != confirmPassCtrl.text) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                        content: Text('Yeni şifreler eşleşmiyor veya boş.')),
+                  );
+                  return;
+                }
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Giriş şifresi başarıyla güncellendi.'),
+                    backgroundColor: AppColors.secondary,
+                  ),
+                );
+              },
+              child: const Text('Şifreyi Güncelle'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── PIN Güncelleme Dialog ──────────────────────────────────
+  void _showPinUpdateDialog() {
+    final pinCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppColors.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          '6 Haneli PIN Kodu Değiştir',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: AppColors.onSurface,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Uygulama açılışında ve para transferlerinde kullanılan güvenlik anahtarıdır.',
+              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: pinCtrl,
+              obscureText: true,
+              maxLength: 6,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: AppColors.surfaceContainerLow,
+                hintText: 'Yeni 6 Haneli PIN',
+                counterText: '',
+                prefixIcon: const Icon(Icons.pin, size: 20),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Vazgeç',
+                style: TextStyle(color: AppColors.onSurfaceVariant)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.onSurface,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('6 Haneli PIN kodu başarıyla güncellendi.'),
+                  backgroundColor: AppColors.secondary,
+                ),
+              );
+            },
+            child: const Text('Kaydet'),
           ),
         ],
       ),
@@ -227,6 +536,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
             const Text(
               'Varsayılan Para Birimi',
               style: TextStyle(
+                fontFamily: 'Inter',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: AppColors.onSurface,
@@ -274,65 +584,6 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
     );
   }
 
-  // ── PIN Güncelleme Dialog ──────────────────────────────────
-  void _showPinUpdateDialog() {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          '6 Haneli PIN Kodu Değiştir',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Text(
-              'Uygulama açılışında ve hassas finansal işlemlerinizde kullanılan güvenlik anahtarıdır.',
-              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
-            ),
-            SizedBox(height: 16),
-            TextField(
-              obscureText: true,
-              maxLength: 6,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                hintText: 'Yeni 6 Haneli PIN',
-                counterText: '',
-                prefixIcon: Icon(Icons.lock_outline, size: 20),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Vazgeç', style: TextStyle(color: AppColors.onSurfaceVariant)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.onSurface,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            onPressed: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('PIN kodu başarıyla güncellendi.')),
-              );
-            },
-            child: const Text('Kaydet'),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ── Cihazdan Çıkış Onayı ───────────────────────────────────
   void _confirmSignOutAllOtherDevices() {
     HapticFeedback.mediumImpact();
@@ -363,12 +614,14 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                 color: AppColors.errorContainer,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.no_accounts, size: 28, color: AppColors.error),
+              child:
+                  const Icon(Icons.no_accounts, size: 28, color: AppColors.error),
             ),
             const SizedBox(height: 16),
             const Text(
               'Tüm Diğer Oturumlardan Çıkış Yap',
               style: TextStyle(
+                fontFamily: 'Inter',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: AppColors.onSurface,
@@ -376,7 +629,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Bu cihaz dışındaki (MacBook Pro vb.) tüm aktif oturumlar sonlandırılacak. Tekrar giriş yapmaları gerekecektir.',
+              'Bu cihaz dışındaki tüm aktif oturumlar sonlandırılacak. Tekrar giriş yapmaları gerekecektir.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
@@ -393,9 +646,11 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       side: const BorderSide(color: AppColors.outlineVariant),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: const Text('Vazgeç', style: TextStyle(color: AppColors.onSurface)),
+                    child: const Text('Vazgeç',
+                        style: TextStyle(color: AppColors.onSurface)),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -404,7 +659,9 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                     onPressed: () {
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Diğer tüm cihazların oturumu kapatıldı.')),
+                        const SnackBar(
+                            content: Text(
+                                'Diğer tüm cihazların oturumu kapatıldı.')),
                       );
                     },
                     style: ElevatedButton.styleFrom(
@@ -412,9 +669,11 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: const Text('Oturumları Kapat', style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: const Text('Oturumları Kapat',
+                        style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ),
               ],
@@ -437,14 +696,15 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
             Icon(Icons.check_circle, color: Colors.white, size: 20),
             SizedBox(width: 8),
             Text(
-              'Profil ve güvenlik ayarları kaydedildi.',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+              'Profil ve giriş ayarları başarıyla kaydedildi.',
+              style:
+                  TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
             ),
           ],
         ),
       ),
     );
-    Future.delayed(const Duration(seconds: 1), () {
+    Future.delayed(const Duration(milliseconds: 700), () {
       if (mounted) Navigator.pop(context);
     });
   }
@@ -463,23 +723,26 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
           child: Column(
             children: [
-              // 1. Top Avatar & Identity Banner
+              // 1. Profil Avatar & Kimlik Banner
               _buildTopIdentityBanner(),
+              const SizedBox(height: 16),
+
+              // 2. Sekmeli Seçici (Profil Bilgileri / Giriş & Güvenlik)
+              _buildSegmentedTabSelector(),
+              const SizedBox(height: 20),
+
+              // 3. Seçili Sekmeye Göre İçerik
+              if (_selectedTab == 0) ...[
+                _buildPersonalInfoSection(),
+              ] else ...[
+                _buildSecuritySection(),
+                const SizedBox(height: 20),
+                _buildActiveSessionsSection(),
+              ],
+
               const SizedBox(height: 24),
 
-              // 2. Kişisel Bilgiler Section
-              _buildPersonalInfoSection(),
-              const SizedBox(height: 24),
-
-              // 3. Güvenlik ve Kimlik Doğrulama Section
-              _buildSecuritySection(),
-              const SizedBox(height: 24),
-
-              // 4. Aktif Oturumlar ve Cihazlar Section
-              _buildActiveSessionsSection(),
-              const SizedBox(height: 28),
-
-              // 5. Alt Aksiyonlar
+              // 4. Alt Aksiyonlar
               _buildBottomActions(),
             ],
           ),
@@ -490,7 +753,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return AppBar(
-      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.88),
+      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
       elevation: 0,
       scrolledUnderElevation: 1,
       shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
@@ -500,7 +763,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
         tooltip: 'Geri',
       ),
       title: const Text(
-        'Profil Düzenleme Ve Güvenlik Doğrulama',
+        'Profil ve Giriş Düzenleme',
         style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 18,
@@ -508,24 +771,17 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
           color: AppColors.onSurface,
         ),
       ),
-      centerTitle: false,
-      titleSpacing: 0,
+      centerTitle: true,
       actions: [
-        IconButton(
-          icon: const Icon(Icons.more_vert, size: 22, color: AppColors.onSurfaceVariant),
-          onPressed: () {},
-          tooltip: 'Diğer İşlemler',
-        ),
-        Padding(
-          padding: const EdgeInsets.only(right: 14),
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.onSurface,
+        TextButton(
+          onPressed: _saveChanges,
+          child: const Text(
+            'Kaydet',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppColors.secondary,
             ),
-            child: const Icon(Icons.person, size: 18, color: Colors.white),
           ),
         ),
       ],
@@ -536,14 +792,13 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
   Widget _buildTopIdentityBanner() {
     return Column(
       children: [
-        // Avatar Ring + Camera Action Button
         Center(
           child: Stack(
             clipBehavior: Clip.none,
             children: [
               Container(
-                width: 96,
-                height: 96,
+                width: 88,
+                height: 88,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.surfaceContainerHigh,
@@ -560,7 +815,8 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                     'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => const Center(
-                      child: Icon(Icons.person, size: 48, color: AppColors.onSurfaceVariant),
+                      child: Icon(Icons.person,
+                          size: 44, color: AppColors.onSurfaceVariant),
                     ),
                   ),
                 ),
@@ -571,8 +827,8 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                 child: GestureDetector(
                   onTap: _showChangePhotoSheet,
                   child: Container(
-                    width: 32,
-                    height: 32,
+                    width: 30,
+                    height: 30,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: AppColors.onSurface,
@@ -584,16 +840,15 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.photo_camera, size: 16, color: Colors.white),
+                    child: const Icon(Icons.photo_camera,
+                        size: 15, color: Colors.white),
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-
-        // İsim + Doğrulanmış rozet
+        const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -601,27 +856,28 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
               _nameController.text.isEmpty ? 'Kullanıcı' : _nameController.text,
               style: const TextStyle(
                 fontFamily: 'Inter',
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
                 color: AppColors.onSurface,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
                 color: AppColors.secondaryContainer,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Row(
+              child: const Row(
                 mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Icon(Icons.check_circle, size: 13, color: AppColors.secondary),
-                  SizedBox(width: 4),
+                children: [
+                  Icon(Icons.check_circle,
+                      size: 12, color: AppColors.secondary),
+                  SizedBox(width: 3),
                   Text(
-                    'Doğrulanmış',
+                    'Doğrulandı',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 10,
                       fontWeight: FontWeight.w700,
                       color: AppColors.secondary,
                     ),
@@ -631,13 +887,11 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 4),
-
-        // Üyelik & ID
-        const Text(
-          'Üyelik: Pro • ID: #KL-892401',
-          style: TextStyle(
-            fontSize: 13,
+        const SizedBox(height: 2),
+        Text(
+          '@${_usernameController.text} • Premium Üye',
+          style: const TextStyle(
+            fontSize: 12,
             color: AppColors.onSurfaceVariant,
           ),
         ),
@@ -645,301 +899,323 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
     );
   }
 
-  // ── 2. Kişisel Bilgiler ────────────────────────────────────
+  // ── 2. Sekmeli Seçici ─────────────────────────────────────
+  Widget _buildSegmentedTabSelector() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainer,
+        borderRadius: BorderRadius.circular(50),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _TabButton(
+              icon: Icons.person_outline,
+              label: 'Profil Bilgileri',
+              isSelected: _selectedTab == 0,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _selectedTab = 0);
+              },
+            ),
+          ),
+          Expanded(
+            child: _TabButton(
+              icon: Icons.shield_outlined,
+              label: 'Giriş & Güvenlik',
+              isSelected: _selectedTab == 1,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _selectedTab = 1);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── 3. Kişisel Bilgiler Sekmesi ────────────────────────────
   Widget _buildPersonalInfoSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: const [
-                Icon(Icons.person_outline, size: 18, color: AppColors.onSurfaceVariant),
-                SizedBox(width: 6),
-                Text(
-                  'KİŞİSEL BİLGİLER',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: AppColors.onSurfaceVariant,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Ad & Soyad
+          const Text(
+            'AD & SOYAD',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.6,
+              color: AppColors.outline,
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _nameController,
+            onChanged: (_) => setState(() {}),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: AppColors.surfaceContainerLow,
+              prefixIcon: const Icon(Icons.badge_outlined, size: 20),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Kullanıcı Adı
+          const Text(
+            'KULLANICI ADI',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.6,
+              color: AppColors.outline,
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _usernameController,
+            onChanged: (_) => setState(() {}),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: AppColors.surfaceContainerLow,
+              prefixIcon: const Icon(Icons.alternate_email, size: 18),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // E-posta Adresi
+          const Text(
+            'E-POSTA ADRESİ',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.6,
+              color: AppColors.outline,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                const Icon(Icons.mail_outline,
+                    size: 20, color: AppColors.onSurfaceVariant),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _emailController.text,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: _showUpdateEmailDialog,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      'Değiştir',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Text(
-                'Bireysel Hesap',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Ad & Soyad
-              const Text(
-                'Ad & Soyad',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _nameController,
-                        onChanged: (_) => setState(() {}),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.onSurface,
-                        ),
-                        decoration: const InputDecoration(
-                          border: InputBorder.none,
-                          isDense: true,
-                          contentPadding: EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
-                    ),
-                    if (_nameController.text.isNotEmpty)
-                      GestureDetector(
-                        onTap: () {
-                          _nameController.clear();
-                          setState(() {});
-                        },
-                        child: const Icon(Icons.cancel, size: 18, color: AppColors.onSurfaceVariant),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
+          const SizedBox(height: 14),
 
-              // E-posta Adresi
-              const Text(
-                'E-posta Adresi',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                child: Row(
-                  children: [
-                    const Icon(Icons.alternate_email, size: 18, color: AppColors.onSurfaceVariant),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _emailController.text,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.onSurface,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.secondaryContainer,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(Icons.check, size: 12, color: AppColors.secondary),
-                          SizedBox(width: 3),
-                          Text(
-                            'Doğrulandı',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.secondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Telefon Numarası
-              const Text(
-                'Telefon Numarası',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                child: Row(
-                  children: [
-                    const Icon(Icons.call_outlined, size: 18, color: AppColors.onSurfaceVariant),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _phoneNumber,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.5,
-                          color: AppColors.onSurface,
-                        ),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: _showUpdatePhoneDialog,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          'Güncelle',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.onSurface,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Varsayılan Para Birimi
-              const Text(
-                'Varsayılan Para Birimi',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Material(
-                color: AppColors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(10),
-                child: InkWell(
-                  onTap: _showCurrencySelector,
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerHighest,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            _currencySymbol,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _selectedCurrency,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.onSurface,
-                            ),
-                          ),
-                        ),
-                        const Icon(Icons.expand_more, size: 20, color: AppColors.onSurfaceVariant),
-                      ],
+          // Telefon Numarası
+          const Text(
+            'TELEFON NUMARASI',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.6,
+              color: AppColors.outline,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                const Icon(Icons.call_outlined,
+                    size: 19, color: AppColors.onSurfaceVariant),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _phoneNumber,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.onSurface,
                     ),
                   ),
                 ),
-              ),
-            ],
+                GestureDetector(
+                  onTap: _showUpdatePhoneDialog,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      'Güncelle',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: 14),
+
+          // Biyografi / Finans Notu
+          const Text(
+            'BİYOGRAFİ / FİNANSAL NOT',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.6,
+              color: AppColors.outline,
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _bioController,
+            maxLines: 2,
+            style: const TextStyle(fontSize: 13),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: AppColors.surfaceContainerLow,
+              hintText: 'Kendiniz veya finansal hedefleriniz hakkında kısa not...',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.all(12),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Varsayılan Para Birimi
+          const Text(
+            'VARSAYILAN PARA BİRİMİ',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.6,
+              color: AppColors.outline,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Material(
+            color: AppColors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              onTap: _showCurrencySelector,
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerHighest,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        _currencySymbol,
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _selectedCurrency,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                    ),
+                    const Icon(Icons.expand_more,
+                        size: 20, color: AppColors.onSurfaceVariant),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  // ── 3. Güvenlik ve Kimlik Doğrulama ───────────────────────
+  // ── 4. Giriş & Güvenlik Sekmesi ────────────────────────────
   Widget _buildSecuritySection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: const [
-            Icon(Icons.verified_user_outlined, size: 18, color: AppColors.onSurfaceVariant),
-            SizedBox(width: 6),
-            Text(
-              'GÜVENLİK VE KİMLİK DOĞRULAMA',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: AppColors.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-
         // Güvenlik Düzeyi Kartı
         Container(
           padding: const EdgeInsets.all(16),
@@ -948,7 +1224,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
+                color: Colors.black.withValues(alpha: 0.02),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -962,25 +1238,26 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                   Container(
                     width: 34,
                     height: 34,
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: AppColors.secondaryContainer,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.security, size: 18, color: AppColors.secondary),
+                    child: const Icon(Icons.security,
+                        size: 18, color: AppColors.secondary),
                   ),
                   const SizedBox(width: 10),
                   RichText(
                     text: const TextSpan(
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: AppColors.onSurface,
                       ),
                       children: [
-                        TextSpan(text: 'Güvenlik Düzeyi: '),
+                        TextSpan(text: 'Hesap Güvenlik Seviyesi: '),
                         TextSpan(
-                          text: 'Yüksek (%90)',
+                          text: '%95 (Yüksek)',
                           style: TextStyle(
                             color: AppColors.secondary,
                             fontWeight: FontWeight.w700,
@@ -991,34 +1268,36 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: 0.90,
-                  minHeight: 8,
+                child: const LinearProgressIndicator(
+                  value: 0.95,
+                  minHeight: 6,
                   backgroundColor: AppColors.surfaceContainerHigh,
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppColors.secondary),
+                  valueColor:
+                      AlwaysStoppedAnimation<Color>(AppColors.secondary),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               const Text(
-                'Biyometrik giriş ve 6 haneli PIN aktif.',
-                style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                'Biyometrik kilit, 6 haneli PIN ve 2FA koruması etkin.',
+                style:
+                    TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
 
-        // Güvenlik Checklist Kartı
+        // Giriş Seçenekleri & Parola Kartı
         Container(
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
+                color: Colors.black.withValues(alpha: 0.02),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -1026,65 +1305,58 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
           ),
           child: Column(
             children: [
-              // PIN Kodu
+              // 1. Giriş Şifresi / Parola Değiştir
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
                     Container(
-                      width: 40,
-                      height: 40,
+                      width: 38,
+                      height: 38,
                       decoration: BoxDecoration(
                         color: AppColors.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.pin, size: 22, color: AppColors.onSurface),
+                      child: const Icon(Icons.lock_outline,
+                          size: 20, color: AppColors.onSurface),
                     ),
                     const SizedBox(width: 12),
-                    Expanded(
+                    const Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Row(
-                            children: [
-                              Text(
-                                'Uygulama PIN Kodu',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.onSurface,
-                                ),
-                              ),
-                              SizedBox(width: 6),
-                              Text(
-                                '••••••',
-                                style: TextStyle(
-                                  letterSpacing: 2.0,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
+                        children: [
+                          Text(
+                            'Giriş Şifresi (Parola)',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.onSurface,
+                            ),
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Son değişiklik: 45 gün önce',
-                            style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
+                            '••••••••••••',
+                            style: TextStyle(
+                              letterSpacing: 1.5,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
                     ),
                     GestureDetector(
-                      onTap: _showPinUpdateDialog,
+                      onTap: _showPasswordChangeDialog,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: AppColors.surfaceContainerHigh,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: const Text(
-                          'PIN Güncelle',
+                          'Şifre Değiştir',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -1096,39 +1368,109 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                   ],
                 ),
               ),
-              const Divider(height: 1, indent: 64, color: AppColors.surfaceContainer),
+              const Divider(
+                  height: 1, indent: 64, color: AppColors.surfaceContainer),
 
-              // Biyometrik Doğrulama
+              // 2. PIN Kodu Değiştir
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
                     Container(
-                      width: 40,
-                      height: 40,
+                      width: 38,
+                      height: 38,
                       decoration: BoxDecoration(
                         color: AppColors.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.fingerprint, size: 22, color: AppColors.onSurface),
+                      child: const Icon(Icons.pin,
+                          size: 20, color: AppColors.onSurface),
                     ),
                     const SizedBox(width: 12),
-                    Expanded(
+                    const Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Text(
-                            'Biyometrik Doğrulama',
+                            '6 Haneli Uygulama PIN',
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: AppColors.onSurface,
                             ),
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Cüzdan açılışında ve para transferlerinde sor.',
-                            style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
+                            '••••••',
+                            style: TextStyle(
+                              letterSpacing: 2.0,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: _showPinUpdateDialog,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'PIN Değiştir',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.onSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(
+                  height: 1, indent: 64, color: AppColors.surfaceContainer),
+
+              // 3. Biyometrik Doğrulama Switch
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.fingerprint,
+                          size: 20, color: AppColors.onSurface),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Biyometrik Giriş (Face ID / Dokunmatik)',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Uygulama açılışında biyometrik sor',
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.onSurfaceVariant),
                           ),
                         ],
                       ),
@@ -1144,15 +1486,15 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                   ],
                 ),
               ),
-              const Divider(height: 1, indent: 64, color: AppColors.surfaceContainer),
+              const Divider(
+                  height: 1, indent: 64, color: AppColors.surfaceContainer),
 
-              // 2FA
+              // 4. İki Adımlı Doğrulama (2FA)
               Material(
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: () async {
                     HapticFeedback.lightImpact();
-                    // 2FA aktifse devre dışı bırakma onayı göster
                     if (_twoFactorEnabled) {
                       final confirm = await showDialog<bool>(
                         context: context,
@@ -1163,18 +1505,16 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                           title: const Text(
                             '2FA\'yı Devre Dışı Bırak',
                             style: TextStyle(
-                              fontSize: 17,
+                              fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: AppColors.onSurface,
                             ),
                           ),
                           content: const Text(
-                            'İki adımlı doğrulamayı devre dışı bırakmak hesap güvenliğinizi zayıflatacaktır. Devam etmek istiyor musunuz?',
+                            'İki adımlı doğrulamayı kapatmak hesap güvenliğinizi zayıflatacaktır. Devam etmek istiyor musunuz?',
                             style: TextStyle(
-                              fontSize: 14,
-                              color: AppColors.onSurfaceVariant,
-                              height: 1.5,
-                            ),
+                                fontSize: 13,
+                                color: AppColors.onSurfaceVariant),
                           ),
                           actions: [
                             TextButton(
@@ -1194,7 +1534,6 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                         setState(() => _twoFactorEnabled = false);
                       }
                     } else {
-                      // 2FA kurulum sihirbazına yönlendir
                       final result = await Navigator.of(context).push<bool>(
                         MaterialPageRoute(
                           builder: (_) => TwoFactorSetupScreen(
@@ -1211,17 +1550,18 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                     }
                   },
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
                         Container(
-                          width: 40,
-                          height: 40,
+                          width: 38,
+                          height: 38,
                           decoration: BoxDecoration(
                             color: AppColors.surfaceContainerLow,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.phonelink_lock, size: 22, color: AppColors.onSurface),
+                          child: const Icon(Icons.phonelink_lock,
+                              size: 20, color: AppColors.onSurface),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -1233,19 +1573,20 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                                   const Text(
                                     'İki Adımlı Doğrulama (2FA)',
                                     style: TextStyle(
-                                      fontSize: 14,
+                                      fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.onSurface,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 6),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
                                       color: _twoFactorEnabled
                                           ? AppColors.secondaryContainer
                                           : AppColors.surfaceContainerHigh,
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Text(
                                       _twoFactorEnabled ? 'Aktif' : 'Pasif',
@@ -1262,67 +1603,71 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                               ),
                               const SizedBox(height: 2),
                               const Text(
-                                'Google Authenticator ile eşleşti',
-                                style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
+                                'Google Authenticator ile güvenli giriş',
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.onSurfaceVariant),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right, size: 20, color: AppColors.onSurfaceVariant),
+                        const Icon(Icons.chevron_right,
+                            size: 20, color: AppColors.onSurfaceVariant),
                       ],
                     ),
                   ),
                 ),
               ),
-              const Divider(height: 1, indent: 64, color: AppColors.surfaceContainer),
+              const Divider(
+                  height: 1, indent: 64, color: AppColors.surfaceContainer),
 
-              // Yedekleme & Veri Anahtarı
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Yedekleme veri anahtarı panoya kopyalandı.')),
-                    );
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.key, size: 22, color: AppColors.onSurface),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
-                              Text(
-                                'Yedekleme & Veri Anahtarı',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.onSurface,
-                                ),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                'Offline-first şifrelenmiş yerel yedek',
-                                style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(Icons.chevron_right, size: 20, color: AppColors.onSurfaceVariant),
-                      ],
+              // 5. Giriş Güvenlik Bildirimleri Switch
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.notifications_active_outlined,
+                          size: 20, color: AppColors.onSurface),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Giriş Güvenlik Uyarıları',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Yeni cihazdan giriş olduğunda e-posta ve anlık bildirim gönder',
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: _loginAlertsEnabled,
+                      activeTrackColor: AppColors.secondary,
+                      onChanged: (v) {
+                        HapticFeedback.lightImpact();
+                        setState(() => _loginAlertsEnabled = v);
+                      },
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1332,7 +1677,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
     );
   }
 
-  // ── 4. Aktif Oturumlar ve Cihazlar ─────────────────────────
+  // ── 5. Aktif Oturumlar ve Cihazlar ─────────────────────────
   Widget _buildActiveSessionsSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1340,14 +1685,15 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: const [
-                Icon(Icons.devices, size: 18, color: AppColors.onSurfaceVariant),
+            const Row(
+              children: [
+                Icon(Icons.devices,
+                    size: 16, color: AppColors.onSurfaceVariant),
                 SizedBox(width: 6),
                 Text(
                   'AKTİF OTURUMLAR VE CİHAZLAR',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 10,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.6,
                     color: AppColors.onSurfaceVariant,
@@ -1357,11 +1703,12 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
             ),
             Text(
               '${_devices.length} Cihaz',
-              style: const TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
+              style: const TextStyle(
+                  fontSize: 11, color: AppColors.onSurfaceVariant),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
 
         Container(
           decoration: BoxDecoration(
@@ -1369,7 +1716,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
+                color: Colors.black.withValues(alpha: 0.02),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -1385,17 +1732,18 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                 return Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(14),
                       child: Row(
                         children: [
                           Container(
-                            width: 40,
-                            height: 40,
+                            width: 36,
+                            height: 36,
                             decoration: BoxDecoration(
                               color: AppColors.surfaceContainerLow,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Icon(dev.icon, size: 22, color: AppColors.onSurface),
+                            child: Icon(dev.icon,
+                                size: 20, color: AppColors.onSurface),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -1407,23 +1755,26 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                                     Text(
                                       dev.name,
                                       style: const TextStyle(
-                                        fontSize: 14,
+                                        fontSize: 13,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.onSurface,
                                       ),
                                     ),
                                     if (dev.isCurrentDevice) ...[
-                                      const SizedBox(width: 8),
+                                      const SizedBox(width: 6),
                                       Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 1),
                                         decoration: BoxDecoration(
-                                          color: AppColors.surfaceContainerHighest,
-                                          borderRadius: BorderRadius.circular(10),
+                                          color:
+                                              AppColors.surfaceContainerHighest,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
                                         ),
                                         child: const Text(
                                           'Bu Cihaz',
                                           style: TextStyle(
-                                            fontSize: 10,
+                                            fontSize: 9,
                                             fontWeight: FontWeight.w600,
                                             color: AppColors.onSurface,
                                           ),
@@ -1437,9 +1788,13 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                                   children: [
                                     Text(
                                       dev.location,
-                                      style: const TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
+                                      style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.onSurfaceVariant),
                                     ),
-                                    const Text(' • ', style: TextStyle(color: AppColors.onSurfaceVariant)),
+                                    const Text(' • ',
+                                        style: TextStyle(
+                                            color: AppColors.onSurfaceVariant)),
                                     if (dev.isCurrentDevice) ...[
                                       Container(
                                         width: 6,
@@ -1461,7 +1816,9 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                                     ] else
                                       Text(
                                         dev.statusText,
-                                        style: const TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
+                                        style: const TextStyle(
+                                            fontSize: 11,
+                                            color: AppColors.onSurfaceVariant),
                                       ),
                                   ],
                                 ),
@@ -1470,10 +1827,13 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                           ),
                           if (!dev.isCurrentDevice)
                             IconButton(
-                              icon: const Icon(Icons.logout, size: 20, color: AppColors.onSurfaceVariant),
+                              icon: const Icon(Icons.logout,
+                                  size: 18, color: AppColors.onSurfaceVariant),
                               onPressed: () {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('${dev.name} oturumu kapatıldı.')),
+                                  SnackBar(
+                                      content: Text(
+                                          '${dev.name} oturumu kapatıldı.')),
                                 );
                               },
                               tooltip: 'Oturumu Sonlandır',
@@ -1482,27 +1842,30 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                       ),
                     ),
                     if (!isLast)
-                      const Divider(height: 1, indent: 64, color: AppColors.surfaceContainer),
+                      const Divider(
+                          height: 1,
+                          indent: 64,
+                          color: AppColors.surfaceContainer),
                   ],
                 );
               }),
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
 
-        // Çıkış yap linki
+        // Çıkış Yap Linki
         Center(
           child: TextButton.icon(
             style: TextButton.styleFrom(
               foregroundColor: AppColors.error,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             ),
             onPressed: _confirmSignOutAllOtherDevices,
-            icon: const Icon(Icons.no_accounts, size: 18),
+            icon: const Icon(Icons.no_accounts, size: 16),
             label: const Text(
               'Tüm Diğer Oturumlardan Çıkış Yap',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
         ),
@@ -1510,10 +1873,11 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
     );
   }
 
-  // ── 5. Alt Aksiyonlar ──────────────────────────────────────
+  // ── 6. Alt Aksiyonlar ──────────────────────────────────────
   Widget _buildBottomActions() {
     return Column(
       children: [
+        // Kaydet Butonu
         Material(
           color: AppColors.onSurface,
           borderRadius: BorderRadius.circular(14),
@@ -1522,17 +1886,18 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
             borderRadius: BorderRadius.circular(14),
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              padding: const EdgeInsets.symmetric(vertical: 14),
               alignment: Alignment.center,
-              child: Row(
+              child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
-                  Icon(Icons.save_outlined, size: 20, color: Colors.white),
+                children: [
+                  Icon(Icons.save_outlined, size: 18, color: Colors.white),
                   SizedBox(width: 8),
                   Text(
                     'Değişiklikleri Kaydet',
                     style: TextStyle(
-                      fontSize: 16,
+                      fontFamily: 'Inter',
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),
@@ -1543,26 +1908,22 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        GestureDetector(
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Son 30 günlük güvenlik denetim kayıtları temiz.')),
+
+        // Oturumu Kapat / Giriş Ekranına Git
+        TextButton.icon(
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.onSurfaceVariant,
+          ),
+          onPressed: () {
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+              (route) => false,
             );
           },
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: const [
-              Icon(Icons.history, size: 16, color: AppColors.onSurfaceVariant),
-              SizedBox(width: 4),
-              Text(
-                'Güvenlik Günlüğünü İncele',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-            ],
+          icon: const Icon(Icons.logout, size: 16),
+          label: const Text(
+            'Oturumu Kapat ve Giriş Ekranına Git',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
           ),
         ),
       ],
@@ -1570,7 +1931,70 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
   }
 }
 
-// ── Yardımcı Model ──────────────────────────────────────────
+// ── Segmented Tab Butonu ─────────────────────────────────────
+class _TabButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _TabButton({
+    required this.icon,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.surfaceContainerLowest
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(40),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: isSelected ? AppColors.onSurface : AppColors.onSurfaceVariant,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color:
+                    isSelected ? AppColors.onSurface : AppColors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Model & Satır Bileşenleri ────────────────────────────────
 class _ActiveDevice {
   final String name;
   final String location;
@@ -1587,7 +2011,6 @@ class _ActiveDevice {
   });
 }
 
-// ── Sheet Satır Bileşeni ─────────────────────────────────────
 class _SheetActionTile extends StatelessWidget {
   final IconData icon;
   final String label;
