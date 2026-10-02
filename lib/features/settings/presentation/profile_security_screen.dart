@@ -23,7 +23,6 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
 
   bool _biometricEnabled = true;
   bool _twoFactorEnabled = true;
-  bool _hasSaved = false;
 
   final List<_ActiveDevice> _devices = [
     const _ActiveDevice(
@@ -429,7 +428,6 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
   // ── Kaydetme Aksiyonu ─────────────────────────────────────
   void _saveChanges() {
     HapticFeedback.lightImpact();
-    setState(() => _hasSaved = true);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         backgroundColor: AppColors.secondary,
@@ -561,7 +559,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                   child: Image.network(
                     'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Center(
+                    errorBuilder: (context, error, stackTrace) => const Center(
                       child: Icon(Icons.person, size: 48, color: AppColors.onSurfaceVariant),
                     ),
                   ),
@@ -1137,7 +1135,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                     ),
                     Switch(
                       value: _biometricEnabled,
-                      activeColor: AppColors.secondary,
+                      activeTrackColor: AppColors.secondary,
                       onChanged: (v) {
                         HapticFeedback.lightImpact();
                         setState(() => _biometricEnabled = v);

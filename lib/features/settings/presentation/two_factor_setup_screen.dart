@@ -56,8 +56,12 @@ class _TwoFactorSetupScreenState extends State<TwoFactorSetupScreen> {
   @override
   void dispose() {
     _timer?.cancel();
-    for (final c in _otpCtrls) c.dispose();
-    for (final f in _otpFoci) f.dispose();
+    for (final c in _otpCtrls) {
+      c.dispose();
+    }
+    for (final f in _otpFoci) {
+      f.dispose();
+    }
     _toastEntry?.remove();
     super.dispose();
   }
@@ -66,13 +70,18 @@ class _TwoFactorSetupScreenState extends State<TwoFactorSetupScreen> {
     _timer?.cancel();
     setState(() => _countdown = 30);
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) { t.cancel(); return; }
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
       setState(() {
         if (_countdown > 0) {
           _countdown--;
         } else {
           _countdown = 30;
-          for (final c in _otpCtrls) c.clear();
+          for (final c in _otpCtrls) {
+            c.clear();
+          }
           setState(() => _hasError = false);
         }
       });
@@ -924,9 +933,8 @@ class _PrimaryBtn extends StatelessWidget {
   final String label;
   final IconData? icon;
   final VoidCallback onTap;
-  final bool isLoading;
 
-  const _PrimaryBtn({required this.label, required this.onTap, this.icon, this.isLoading = false});
+  const _PrimaryBtn({required this.label, required this.onTap, this.icon});
 
   @override
   Widget build(BuildContext context) {
@@ -940,15 +948,13 @@ class _PrimaryBtn extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 16),
           alignment: Alignment.center,
-          child: isLoading
-              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (icon != null) ...[Icon(icon, size: 20, color: Colors.white), const SizedBox(width: 8)],
-                    Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
-                  ],
-                ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[Icon(icon, size: 20, color: Colors.white), const SizedBox(width: 8)],
+              Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+            ],
+          ),
         ),
       ),
     );

@@ -158,7 +158,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               // 6. Çıkış Butonu
               _SignOutButton(
                 isLoading: _isSigningOut,
-                onTap: () => _handleSignOut(context),
+                onTap: _handleSignOut,
               ),
               const SizedBox(height: 20),
 
@@ -301,15 +301,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  void _handleSignOut(BuildContext context) async {
+  void _handleSignOut() async {
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => _isSigningOut = true);
     await Future.delayed(const Duration(milliseconds: 1200));
     if (mounted) setState(() => _isSigningOut = false);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Oturum güvenle kapatıldı.')),
-      );
-    }
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Oturum güvenle kapatıldı.')),
+    );
   }
 }
 

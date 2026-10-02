@@ -381,50 +381,6 @@ class _NetWorthCard extends ConsumerWidget {
       builder: (_) => _AddCardSheet(capitalNotifier: capitalNotifier),
     );
   }
-
-  void _showAddIncomeDialog(
-    BuildContext context,
-    CapitalNotifier capitalNotifier,
-  ) {
-    final ctrl = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Gelir Yükle'),
-        content: TextField(
-          controller: ctrl,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            labelText: 'Tutar (₺)',
-            prefixIcon: Icon(Icons.attach_money),
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('İptal'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final val = double.tryParse(ctrl.text.replaceAll(',', '.'));
-              if (val != null && val > 0) {
-                capitalNotifier.addCapitalInflow(val);
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(
-                    '+${CalculationUtils.formatCurrency(val)} yüklendi!',
-                  ),
-                  backgroundColor: AppColors.secondary,
-                ));
-              }
-            },
-            child: const Text('Yükle'),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _AddCardSheet extends StatefulWidget {
@@ -569,7 +525,7 @@ class _AddCardSheetState extends State<_AddCardSheet> {
           const SizedBox(height: 14),
           // Banka Seçimi
           DropdownButtonFormField<String>(
-            value: _selectedBank,
+            initialValue: _selectedBank,
             decoration: InputDecoration(
               labelText: 'Banka / Kurum',
               labelStyle: const TextStyle(
@@ -817,7 +773,7 @@ class _AccountsSection extends StatelessWidget {
                 isLast: false,
               ),
               _AccountTile(
-                icon: Icons.monitoring_outlined,
+                icon: Icons.trending_up,
                 title: 'Yatırım Portföyü',
                 subtitle: 'BIST & Fon Sepeti',
                 amount: yatirim,
@@ -989,7 +945,6 @@ class _DebtsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final totalDebt = subsState.totalMonthly * 12; // Yıllık toplam abonelik
     final remaining = subsState.remainingThisMonth;
 
     return Column(
@@ -1701,7 +1656,6 @@ class _TransactionHistoryTabState
     extends ConsumerState<_TransactionHistoryTab> {
   String _activeFilter = 'Tümü';
   String _searchQuery = '';
-  bool _isSearching = false;
   final _searchCtrl = TextEditingController();
 
   @override
@@ -2099,130 +2053,6 @@ class _TransactionTile extends StatelessWidget {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => TransactionDetailScreen(transaction: tx),
-      ),
-    );
-  }
-}
-
-// ── İşlem Detay Sheet ─────────────────────────────────────────────────────────
-
-class _TxDetailSheet extends StatelessWidget {
-  final TransactionEntry tx;
-  const _TxDetailSheet({required this.tx});
-
-  bool get _isIncome =>
-      tx.category == 'Maaş' || (tx.note?.toLowerCase().contains('gelir') ?? false);
-
-  @override
-  Widget build(BuildContext context) {
-    final option = _optionFor(tx.category);
-    final isIncome = _isIncome;
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.outlineVariant,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: isIncome
-                    ? AppColors.secondaryFixed
-                    : AppColors.surfaceContainer,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                option.icon,
-                size: 30,
-                color: isIncome ? AppColors.secondary : AppColors.onSurface,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              tx.category,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              isIncome
-                  ? '+ ${CalculationUtils.formatCurrency(tx.amount)}'
-                  : '- ${CalculationUtils.formatCurrency(tx.amount)}',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                color: isIncome ? AppColors.secondary : AppColors.onSurface,
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Divider(color: AppColors.surfaceVariant),
-            const SizedBox(height: 12),
-            _detailRow(
-              'Tarih',
-              '${tx.date.day.toString().padLeft(2, '0')}.${tx.date.month.toString().padLeft(2, '0')}.${tx.date.year}',
-            ),
-            _detailRow(
-              'Saat',
-              '${tx.date.hour.toString().padLeft(2, '0')}:${tx.date.minute.toString().padLeft(2, '0')}',
-            ),
-            if (tx.note?.isNotEmpty == true) _detailRow('Not', tx.note!),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.onSurface,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Kapat'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _detailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppColors.onSurfaceVariant,
-            ),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: AppColors.onSurface,
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -69,7 +69,6 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
   final GlobalKey _adjustmentSectionKey = GlobalKey();
   String _selectedReason = 'Manuel Düzeltme';
   bool _autoLedger = true;
-  bool _hasSaved = false;
   bool _isCardLocked = false;
 
   // Toast
@@ -189,7 +188,6 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
     final newBal = _parsedBalance();
     setState(() {
       _currentBalance = newBal;
-      _hasSaved = true;
     });
     _showToast('Hesap bakiyesi başarıyla güncellendi');
     Future.delayed(const Duration(milliseconds: 800), () {

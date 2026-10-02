@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
 
 // ─────────────────────────────────────────────────────────
@@ -85,7 +84,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
             RegExp(r'\B(?=(\d{3})+(?!\d))'),
             (m) => '.',
           );
-    return '$liraStr,${cents.toString().padStart(2, '0')}';
+    return '$liraStr,${cents.toString().padLeft(2, '0')}';
   }
 
   String get _buttonLabel {
@@ -573,7 +572,7 @@ class _CategoryBand extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.zero,
             itemCount: cats.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (_, i) {
               final cat = cats[i];
               final isSelected = cat.name == selected;

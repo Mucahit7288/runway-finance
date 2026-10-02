@@ -512,135 +512,6 @@ class _QuickActionsRow extends StatelessWidget {
       ],
     );
   }
-
-  void _showAddIncomeDialog(BuildContext context) {
-    final amountCtrl = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Gelir Ekle'),
-        content: TextField(
-          controller: amountCtrl,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            labelText: 'Tutar (₺)',
-            prefixIcon: Icon(Icons.attach_money),
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('İptal'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final val =
-                  double.tryParse(amountCtrl.text.replaceAll(',', '.'));
-              if (val != null && val > 0) {
-                capitalNotifier.addCapitalInflow(val);
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      '+${CalculationUtils.formatCurrency(val)} gelir eklendi!',
-                    ),
-                    backgroundColor: AppColors.secondary,
-                  ),
-                );
-              }
-            },
-            child: const Text('Ekle'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showAddExpenseDialog(BuildContext context) {
-    final amountCtrl = TextEditingController();
-    final noteCtrl = TextEditingController();
-    String selectedCategory = 'Diğer';
-    final categories = [
-      'Yemek', 'Ulaşım', 'Market', 'Fatura',
-      'Eğlence', 'Sağlık', 'Kahve', 'Abonelik', 'Diğer',
-    ];
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setStateDialog) => AlertDialog(
-          title: const Text('Gider Ekle'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: amountCtrl,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                  labelText: 'Tutar (₺)',
-                  prefixIcon: Icon(Icons.attach_money),
-                ),
-                autofocus: true,
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                value: selectedCategory,
-                items: categories
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                    .toList(),
-                onChanged: (v) =>
-                    setStateDialog(() => selectedCategory = v ?? 'Diğer'),
-                decoration: const InputDecoration(labelText: 'Kategori'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: noteCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Not (opsiyonel)',
-                  prefixIcon: Icon(Icons.note_outlined),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('İptal'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.error,
-              ),
-              onPressed: () {
-                final val = double.tryParse(
-                  amountCtrl.text.replaceAll(',', '.'),
-                );
-                if (val != null && val > 0) {
-                  capitalNotifier.addManualExpense(
-                    category: selectedCategory,
-                    amount: val,
-                    note: noteCtrl.text.isEmpty ? null : noteCtrl.text,
-                  );
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        '-${CalculationUtils.formatCurrency(val)} $selectedCategory eklendi!',
-                      ),
-                      backgroundColor: AppColors.error,
-                    ),
-                  );
-                }
-              },
-              child: const Text('Ekle'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _QuickActionButton extends StatelessWidget {
@@ -735,7 +606,7 @@ class _IncomeExpenseRow extends StatelessWidget {
             subColor: AppColors.secondary,
             iconBg: AppColors.secondaryFixed,
             iconColor: AppColors.onSurface,
-            icon: Icons.arrow_downward_alt,
+            icon: Icons.arrow_downward,
           ),
         ),
         const SizedBox(width: 12),
@@ -748,7 +619,7 @@ class _IncomeExpenseRow extends StatelessWidget {
             subColor: AppColors.onSurfaceVariant,
             iconBg: AppColors.errorContainer,
             iconColor: AppColors.error,
-            icon: Icons.arrow_upward_alt,
+            icon: Icons.arrow_upward,
           ),
         ),
       ],
@@ -1171,7 +1042,7 @@ class _BurnStatItem extends StatelessWidget {
 
 // ── 7. Son İşlemler ───────────────────────────────────────────────────────────
 
-class _RecentTransactionsSection extends StatelessWidget {
+class _RecentTransactionsSection extends ConsumerWidget {
   final CapitalState capitalState;
   final CapitalNotifier capitalNotifier;
 
@@ -1181,7 +1052,7 @@ class _RecentTransactionsSection extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final recent = capitalState.recentTransactions.take(5).toList();
 
     return Column(

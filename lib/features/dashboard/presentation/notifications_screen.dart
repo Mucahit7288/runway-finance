@@ -372,7 +372,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               SwitchListTile(
                 value: p1,
                 contentPadding: EdgeInsets.zero,
-                activeColor: AppColors.secondary,
+                activeTrackColor: AppColors.secondary,
                 title: const Text('Bütçe Aşım Alarmları (%80 & %100)'),
                 subtitle: const Text('Kategori harcama tavanına yaklaşıldığında uyar'),
                 onChanged: (v) => setSheetState(() => p1 = v),
@@ -381,7 +381,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               SwitchListTile(
                 value: p2,
                 contentPadding: EdgeInsets.zero,
-                activeColor: AppColors.secondary,
+                activeTrackColor: AppColors.secondary,
                 title: const Text('Kredi ve Fatura Hatırlatıcıları'),
                 subtitle: const Text('Son ödeme gününden 3 gün ve 1 gün önce bildir'),
                 onChanged: (v) => setSheetState(() => p2 = v),
@@ -390,7 +390,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               SwitchListTile(
                 value: p3,
                 contentPadding: EdgeInsets.zero,
-                activeColor: AppColors.secondary,
+                activeTrackColor: AppColors.secondary,
                 title: const Text('Haftalık Tasarruf Özeti'),
                 subtitle: const Text('Her Pazartesi sabahı analiz raporu gönder'),
                 onChanged: (v) => setSheetState(() => p3 = v),
@@ -399,7 +399,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               SwitchListTile(
                 value: p4,
                 contentPadding: EdgeInsets.zero,
-                activeColor: AppColors.secondary,
+                activeTrackColor: AppColors.secondary,
                 title: const Text('Gece Sessiz Modu (00:00 - 08:00)'),
                 subtitle: const Text('Acil durumlar dışında bildirimleri sessize al'),
                 onChanged: (v) => setSheetState(() => p4 = v),
@@ -770,7 +770,7 @@ class _PulsingDotState extends State<_PulsingDot>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _scale,
-      builder: (_, __) => Transform.scale(
+      builder: (_, child) => Transform.scale(
         scale: _scale.value,
         child: Container(
           decoration: BoxDecoration(
