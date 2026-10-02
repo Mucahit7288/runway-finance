@@ -4,6 +4,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../dashboard/providers/capital_provider.dart';
+import '../../settings/presentation/profile_security_screen.dart';
+
+// ─────────────────────────────────────────────────────────
+//  Hesap Modeli
+// ─────────────────────────────────────────────────────────
+class _AccountItem {
+  final String id;
+  final String name;
+  final String shortName;
+  final String balance;
+  final IconData icon;
+
+  const _AccountItem({
+    required this.id,
+    required this.name,
+    required this.shortName,
+    required this.balance,
+    required this.icon,
+  });
+}
 
 // ─────────────────────────────────────────────────────────
 //  Kategori Modeli
@@ -85,8 +105,43 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
     const _Category('Diğer', 'Diğer', Icons.more_horiz),
   ];
 
+  // ── Hesap Listesi ────────────────────────────────────
+  static const List<_AccountItem> _accounts = [
+    _AccountItem(
+      id: 'garanti_tl',
+      name: 'Garanti BBVA Vadesiz TL',
+      shortName: 'Vadesiz TL (•••• 4012)',
+      balance: '₺18.420',
+      icon: Icons.account_balance_outlined,
+    ),
+    _AccountItem(
+      id: 'vadeli_birikim',
+      name: 'Vadeli Birikim Hesabı',
+      shortName: 'Vadeli Birikim (•••• 8821)',
+      balance: '₺45.000',
+      icon: Icons.savings_outlined,
+    ),
+    _AccountItem(
+      id: 'yatirim_portfoy',
+      name: 'Yatırım & Portföy Hesabı',
+      shortName: 'Yatırım Hesabı (•••• 1094)',
+      balance: '₺62.150',
+      icon: Icons.trending_up_outlined,
+    ),
+    _AccountItem(
+      id: 'nakit_cuzdan',
+      name: 'Nakit Cüzdan',
+      shortName: 'Nakit Cüzdan',
+      balance: '₺2.350',
+      icon: Icons.payments_outlined,
+    ),
+  ];
+
   // ── State ─────────────────────────────────────────────
   late TxType _type;
+  late _AccountItem _selectedAccount;
+  bool _hasReceipt = false;
+  String? _receiptFileName;
   int _rawCents = 0; // Kuruş cinsinden tam sayı
   late String _selectedCategory;
   final _noteCtrl = TextEditingController();
@@ -106,6 +161,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
   void initState() {
     super.initState();
     _type = widget.initialType;
+    _selectedAccount = _accounts.first;
     final cats = _currentCategories;
     _selectedCategory = cats.isNotEmpty ? cats.first.name : 'Diğer';
   }
@@ -221,6 +277,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
     setState(() => _isSaving = true);
 
     final notifier = ref.read(capitalProvider.notifier);
+    final noteText = _noteCtrl.text.trim();
+    final effectiveNote = noteText.isNotEmpty
+        ? (_hasReceipt ? '$noteText [Fiş: $_receiptFileName]' : noteText)
+        : (_hasReceipt ? 'Fiş: $_receiptFileName (${_selectedAccount.shortName})' : null);
 
     if (_type == TxType.income) {
       notifier.addCapitalInflow(_amount);
@@ -228,15 +288,13 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
       notifier.addManualExpense(
         category: _selectedCategory,
         amount: _amount,
-        note: _noteCtrl.text.isEmpty ? null : _noteCtrl.text,
+        note: effectiveNote,
       );
     } else if (_type == TxType.transfer) {
       notifier.addManualExpense(
         category: _selectedCategory,
         amount: _amount,
-        note: _noteCtrl.text.isEmpty
-            ? 'Transfer ($_selectedCategory)'
-            : _noteCtrl.text,
+        note: effectiveNote ?? 'Transfer ($_selectedCategory)',
       );
     }
 
@@ -250,6 +308,531 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
 
     await Future.delayed(const Duration(milliseconds: 500));
     if (mounted) Navigator.of(context).pop();
+  }
+
+  // ── Hesap Seçici Bottom Sheet ─────────────────────────
+  void _showAccountPickerSheet() {
+    HapticFeedback.selectionClick();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Ödeme Hesabı Seçin',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'İşlemin bakiyesinden düşüleceği hesabı belirleyin',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20, color: AppColors.outline),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              ..._accounts.map((acc) {
+                final isSelected = acc.id == _selectedAccount.id;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: InkWell(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _selectedAccount = acc);
+                      Navigator.pop(ctx);
+                    },
+                    borderRadius: BorderRadius.circular(14),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.surfaceContainerLow
+                            : AppColors.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppColors.onSurface
+                              : AppColors.outlineVariant.withValues(alpha: 0.5),
+                          width: isSelected ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isSelected
+                                  ? AppColors.onSurface
+                                  : AppColors.surfaceContainerHigh,
+                            ),
+                            child: Icon(
+                              acc.icon,
+                              size: 18,
+                              color: isSelected ? Colors.white : AppColors.onSurface,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  acc.name,
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 14,
+                                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                                    color: AppColors.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  acc.shortName,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                acc.balance,
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.onSurface,
+                                ),
+                              ),
+                              if (isSelected)
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 2),
+                                  child: Icon(
+                                    Icons.check_circle,
+                                    size: 16,
+                                    color: AppColors.secondary,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Yeni hesap veya kart bağlama akışı Cüzdan modülünde yer almaktadır.'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.add_circle_outline, size: 18),
+                  label: const Text('Yeni Hesap veya Kart Bağla'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.onSurface,
+                    side: const BorderSide(color: AppColors.outlineVariant),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ── Fiş & Belge Ekleme Bottom Sheet ────────────────────
+  void _showReceiptSheet() {
+    HapticFeedback.selectionClick();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Fiş & Belge Ekle',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Harcama dekontu veya alışveriş fişini sisteme bağlayın',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20, color: AppColors.outline),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (_hasReceipt) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.secondaryContainer.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.secondary.withValues(alpha: 0.4)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: AppColors.secondaryContainer,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.receipt_long, color: AppColors.secondary, size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _receiptFileName ?? 'fis_belgesi.jpg',
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.onSurface,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
+                              '384 KB • Ek Dosya Doğrulandı ✓',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.secondary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 22),
+                        tooltip: 'Belgeyi Kaldır',
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          setState(() {
+                            _hasReceipt = false;
+                            _receiptFileName = null;
+                          });
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Eklenen fiş kaldırıldı.'),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              InkWell(
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _scanReceiptOcr();
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLowest,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.secondary.withValues(alpha: 0.6)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.secondaryContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.document_scanner_outlined,
+                          color: AppColors.secondary,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Text(
+                                  'Akıllı Fiş Tara (AI OCR)',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.secondary,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'ÖNERİLEN',
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            const Text(
+                              'Fiş fotoğrafını tarayarak tutar ve açıklamayı otomatik doldurun.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.outline),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              InkWell(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  setState(() {
+                    _hasReceipt = true;
+                    _receiptFileName = 'dekont_${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}.pdf';
+                  });
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Belge başarıyla eklendi: $_receiptFileName ✓'),
+                      backgroundColor: AppColors.onSurface,
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.photo_library_outlined,
+                          color: AppColors.onSurface,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Galeriden / Dosyalardan Seç',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.onSurface,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Cihazınızdaki dekont veya fiş belgesini ekleyin.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.outline),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ── Akıllı Fiş Tarama Simülasyonu (AI OCR) ─────────────
+  void _scanReceiptOcr() async {
+    HapticFeedback.mediumImpact();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Row(
+          children: [
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            ),
+            SizedBox(width: 12),
+            Text('Fiş taranıyor ve AI analiz ediliyor...'),
+          ],
+        ),
+        duration: Duration(milliseconds: 900),
+      ),
+    );
+
+    await Future.delayed(const Duration(milliseconds: 800));
+    if (!mounted) return;
+
+    setState(() {
+      if (_rawCents == 0) {
+        _rawCents = 14550; // ₺145,50
+      }
+      if (_noteCtrl.text.isEmpty) {
+        _noteCtrl.text = 'Starbucks Coffee (Fiş No: #8491)';
+      }
+      _hasReceipt = true;
+      _receiptFileName = 'fis_starbucks_8491.jpg';
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Row(
+          children: [
+            Icon(Icons.check_circle, color: AppColors.secondary, size: 18),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text('Fiş başarıyla tarandı: ₺145,50 Starbucks Coffee tutarı ve fişi aktarıldı! ✓'),
+            ),
+          ],
+        ),
+        backgroundColor: AppColors.onSurface,
+        duration: Duration(seconds: 3),
+      ),
+    );
   }
 
   // ── Tarih Seçici ──────────────────────────────────────
@@ -590,9 +1173,14 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
 
               // 4. Hesap / Tarih / Fiş / Not Kartı
               _ConfigCard(
+                selectedAccount: _selectedAccount,
+                onPickAccount: _showAccountPickerSheet,
                 date: _date,
-                noteCtrl: _noteCtrl,
                 onPickDate: _pickDate,
+                hasReceipt: _hasReceipt,
+                receiptFileName: _receiptFileName,
+                onPickReceipt: _showReceiptSheet,
+                noteCtrl: _noteCtrl,
               ),
               const SizedBox(height: 8),
 
@@ -643,14 +1231,23 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 14),
-          child: Container(
-            width: 28,
-            height: 28,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.onSurface,
+          child: GestureDetector(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ProfileSecurityScreen(),
+                ),
+              );
+            },
+            child: Container(
+              width: 28,
+              height: 28,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.onSurface,
+              ),
+              child: const Icon(Icons.person, size: 16, color: Colors.white),
             ),
-            child: const Icon(Icons.person, size: 16, color: Colors.white),
           ),
         ),
       ],
@@ -1059,14 +1656,24 @@ class _CategoryPill extends StatelessWidget {
 // ── 4. Konfig Kartı (Hesap / Tarih / Fiş / Not) ───────────────────────────────
 
 class _ConfigCard extends StatelessWidget {
+  final _AccountItem selectedAccount;
+  final VoidCallback onPickAccount;
   final DateTime date;
-  final TextEditingController noteCtrl;
   final VoidCallback onPickDate;
+  final bool hasReceipt;
+  final String? receiptFileName;
+  final VoidCallback onPickReceipt;
+  final TextEditingController noteCtrl;
 
   const _ConfigCard({
+    required this.selectedAccount,
+    required this.onPickAccount,
     required this.date,
-    required this.noteCtrl,
     required this.onPickDate,
+    required this.hasReceipt,
+    required this.receiptFileName,
+    required this.onPickReceipt,
+    required this.noteCtrl,
   });
 
   String _formatDate(DateTime d) {
@@ -1105,29 +1712,29 @@ class _ConfigCard extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: AppColors.surfaceContainerHigh,
               ),
-              child: const Icon(
-                Icons.account_balance_outlined,
+              child: Icon(
+                selectedAccount.icon,
                 size: 16,
                 color: AppColors.onSurface,
               ),
             ),
             title: 'HESAP',
-            subtitle: 'Vadesiz TL (•••• 4012)',
-            trailing: const Row(
+            subtitle: selectedAccount.shortName,
+            trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '₺18.420',
-                  style: TextStyle(
+                  selectedAccount.balance,
+                  style: const TextStyle(
                     fontSize: 11,
                     color: AppColors.onSurfaceVariant,
                   ),
                 ),
-                SizedBox(width: 2),
-                Icon(Icons.expand_more, size: 18, color: AppColors.outline),
+                const SizedBox(width: 2),
+                const Icon(Icons.expand_more, size: 18, color: AppColors.outline),
               ],
             ),
-            onTap: () {},
+            onTap: onPickAccount,
           ),
           _RowDivider(),
 
@@ -1158,26 +1765,28 @@ class _ConfigCard extends StatelessWidget {
               ),
               Expanded(
                 child: _ConfigRow(
-                  leading: const Icon(
-                    Icons.receipt_outlined,
+                  leading: Icon(
+                    hasReceipt ? Icons.task_alt : Icons.receipt_outlined,
                     size: 16,
-                    color: AppColors.onSurfaceVariant,
+                    color: hasReceipt ? AppColors.secondary : AppColors.onSurfaceVariant,
                   ),
                   title: 'FİŞ & BELGE',
-                  subtitleWidget: const Text(
-                    'Fotoğraf Ekle',
+                  subtitleWidget: Text(
+                    hasReceipt ? (receiptFileName ?? '1 Belge Eklendi') : 'Fotoğraf Ekle',
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.secondary,
+                      fontWeight: FontWeight.w600,
+                      color: hasReceipt ? AppColors.secondary : AppColors.secondary,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  trailing: const Icon(
-                    Icons.add_a_photo_outlined,
+                  trailing: Icon(
+                    hasReceipt ? Icons.check_circle : Icons.add_a_photo_outlined,
                     size: 16,
                     color: AppColors.secondary,
                   ),
-                  onTap: () {},
+                  onTap: onPickReceipt,
                 ),
               ),
             ],

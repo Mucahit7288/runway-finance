@@ -147,4 +147,15 @@ class TransactionRepository {
 
     return db.select(db.quickActions).get();
   }
+
+  /// İşlemi veritabanından siler
+  Future<void> deleteTransaction(int id) async {
+    await (db.delete(db.transactions)..where((tbl) => tbl.id.equals(id))).go();
+  }
+
+  /// İşlem notunu günceller
+  Future<void> updateTransactionNote(int id, String? note) async {
+    await (db.update(db.transactions)..where((tbl) => tbl.id.equals(id)))
+        .write(TransactionsCompanion(note: Value(note)));
+  }
 }

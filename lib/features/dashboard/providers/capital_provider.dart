@@ -226,6 +226,54 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
       targetDate: newTargetDate ?? state.targetDate,
     );
   }
+
+  Future<void> deleteTransaction(String id) async {
+    final intId = int.tryParse(id);
+    if (intId != null) {
+      await _txRepo.deleteTransaction(intId);
+    }
+    final target = state.recentTransactions.cast<TransactionEntry?>().firstWhere(
+          (t) => t?.id == id,
+          orElse: () => null,
+        );
+    if (target == null) return;
+
+    final now = DateTime.now();
+    final isToday = target.date.year == now.year &&
+        target.date.month == now.month &&
+        target.date.day == now.day;
+
+    state = state.copyWith(
+      todaySpent: isToday
+          ? (state.todaySpent - target.amount).clamp(0.0, double.infinity)
+          : state.todaySpent,
+      totalSpentAllTime:
+          (state.totalSpentAllTime - target.amount).clamp(0.0, double.infinity),
+      recentTransactions:
+          state.recentTransactions.where((t) => t.id != id).toList(),
+    );
+  }
+
+  Future<void> updateTransactionNote(String id, String? newNote) async {
+    final intId = int.tryParse(id);
+    if (intId != null) {
+      await _txRepo.updateTransactionNote(intId, newNote);
+    }
+    state = state.copyWith(
+      recentTransactions: state.recentTransactions.map((t) {
+        if (t.id == id) {
+          return TransactionEntry(
+            id: t.id,
+            category: t.category,
+            amount: t.amount,
+            date: t.date,
+            note: newNote,
+          );
+        }
+        return t;
+      }).toList(),
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────────────
