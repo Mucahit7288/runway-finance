@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../auth/presentation/login_screen.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import 'profile_security_screen.dart';
 import 'two_factor_setup_screen.dart';
@@ -134,6 +136,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               const SizedBox(height: 20),
 
+              // 4.5. Yapay Zeka (Gemini API) Bölümü
+              _SectionHeader(label: 'Yapay Zeka (Gemini API) Ayarları'),
+              const SizedBox(height: 8),
+              _SettingsGroup(
+                children: [
+                  _NavRow(
+                    icon: Icons.auto_awesome,
+                    title: 'Gemini API Anahtarı',
+                    subtitleWidget: Text(
+                      ref.watch(authProvider).geminiApiKey.isEmpty
+                          ? 'Girilmedi (Varsayılan mod)'
+                          : '••••••••${ref.watch(authProvider).geminiApiKey.length > 8 ? ref.watch(authProvider).geminiApiKey.substring(ref.watch(authProvider).geminiApiKey.length - 4) : ""}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: ref.watch(authProvider).geminiApiKey.isEmpty
+                            ? AppColors.onSurfaceVariant
+                            : AppColors.primary,
+                      ),
+                    ),
+                    trailing: ref.watch(authProvider).geminiApiKey.isEmpty ? 'Ekle' : 'Düzenle',
+                    onTap: () => _showGeminiApiKeyDialog(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
               // 5. Veri ve Yedekleme Bölümü
               _SectionHeader(label: 'Veri ve Yedekleme'),
               const SizedBox(height: 8),
@@ -173,6 +202,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   PreferredSizeWidget _buildAppBar() {
+    final user = ref.watch(authProvider);
+    final hasImage = user.hasProfileImage;
+    final imagePath = user.profileImagePath;
+
     return AppBar(
       backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
       elevation: 0,
@@ -198,13 +231,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               );
             },
             child: Container(
-              width: 32,
-              height: 32,
-              decoration: const BoxDecoration(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.onSurface,
+                color: hasImage ? Colors.transparent : AppColors.onSurface,
               ),
-              child: const Icon(Icons.person, size: 18, color: Colors.white),
+              child: hasImage
+                  ? ClipOval(
+                      child: Image.file(
+                        File(imagePath!),
+                        width: 34,
+                        height: 34,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  : const Icon(Icons.person, size: 18, color: Colors.white),
             ),
           ),
         ),
@@ -309,6 +351,90 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  void _showGeminiApiKeyDialog(BuildContext context) {
+    final currentKey = ref.read(authProvider).geminiApiKey;
+    final controller = TextEditingController(text: currentKey);
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.auto_awesome, color: AppColors.primary),
+            SizedBox(width: 8),
+            Text(
+              'Gemini API Anahtarı',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Banka ekran görüntülerinden ve dekontlardan otomatik veri okumak için Google Gemini API anahtarınızı girin.',
+              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: controller,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: 'API Key (AIzaSy...)',
+                hintText: 'API anahtarınızı yapıştırın',
+                filled: true,
+                fillColor: AppColors.surfaceContainerLow,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Google AI Studio üzerinden ücretsiz API anahtarı alabilirsiniz.',
+              style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('İptal', style: TextStyle(color: AppColors.onSurfaceVariant)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final newKey = controller.text.trim();
+              await ref.read(authProvider.notifier).setGeminiApiKey(newKey);
+              if (ctx.mounted) {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Gemini API anahtarı güncellendi.'),
+                    backgroundColor: AppColors.secondary,
+                  ),
+                );
+              }
+            },
+            child: const Text('Kaydet'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _handleSignOut() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -348,7 +474,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _isSigningOut = true);
-    await Future.delayed(const Duration(milliseconds: 600));
+    await ref.read(authProvider.notifier).logout();
     if (!mounted) return;
     setState(() => _isSigningOut = false);
     messenger.showSnackBar(
@@ -366,9 +492,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
 // ── Profil Kartı ──────────────────────────────────────────────────────────────
 
-class _ProfileCard extends StatelessWidget {
+class _ProfileCard extends ConsumerWidget {
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authProvider);
+    final userName = user.name.isNotEmpty ? user.name : 'Kullanıcı Hesabı';
+    final userEmail = user.email.isNotEmpty ? user.email : 'Hesap Ayarları';
+    final imagePath = user.profileImagePath;
+    final hasImage = user.hasProfileImage;
+
     return Material(
       color: AppColors.surfaceContainerLowest,
       borderRadius: BorderRadius.circular(12),
@@ -411,11 +543,25 @@ class _ProfileCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.person,
-                      size: 28,
-                      color: AppColors.onSurfaceVariant,
-                    ),
+                    child: hasImage
+                        ? ClipOval(
+                            child: Image.file(
+                              File(imagePath!),
+                              width: 56,
+                              height: 56,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        : Center(
+                            child: Text(
+                              userName.substring(0, 1).toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
                   ),
                   // Yeşil nokta
                   Positioned(
@@ -438,15 +584,17 @@ class _ProfileCard extends StatelessWidget {
               ),
               const SizedBox(width: 16),
 
-              // İsim + badge
+              // İsim + email
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Kullanıcı Hesabı',
-                      style: TextStyle(
-                        fontSize: 20,
+                    Text(
+                      userName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 18,
                         fontWeight: FontWeight.w600,
                         color: AppColors.onSurface,
                       ),
@@ -462,7 +610,7 @@ class _ProfileCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: const Text(
-                            'Premium Hesap',
+                            'Aktif Hesap',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -474,11 +622,15 @@ class _ProfileCard extends StatelessWidget {
                         const Text('•',
                             style: TextStyle(color: AppColors.outlineVariant)),
                         const SizedBox(width: 6),
-                        const Text(
-                          'Profili Düzenle',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.onSurfaceVariant,
+                        Expanded(
+                          child: Text(
+                            userEmail,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ],

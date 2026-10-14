@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
@@ -10,6 +12,8 @@ import '../../transactions/presentation/add_transaction_screen.dart';
 import '../../transactions/presentation/transaction_detail_screen.dart';
 import '../../ai_advisor/presentation/ai_advisor_screen.dart';
 import 'notifications_screen.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../../../services/ai_vision_service.dart';
 import '../../../main.dart' show currentTabProvider, walletInitialSubTabProvider;
 
 // ── Balance visibility provider ───────────────────────────────────────────────
@@ -123,20 +127,42 @@ class DashboardScreen extends ConsumerWidget {
         // Profil avatarı — Doğrudan Ayarlar (Settings) sekmesine geçiş
         Padding(
           padding: const EdgeInsets.only(right: 16),
-          child: GestureDetector(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              ref.read(currentTabProvider.notifier).state = 4;
+          child: Builder(
+            builder: (context) {
+              final auth = ref.watch(authProvider);
+              return GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  ref.read(currentTabProvider.notifier).state = 4;
+                },
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.onSurface,
+                    image: auth.hasProfileImage
+                        ? DecorationImage(
+                            image: FileImage(File(auth.profileImagePath!)),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
+                  ),
+                  child: !auth.hasProfileImage
+                      ? Center(
+                          child: Text(
+                            auth.initials,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        )
+                      : null,
+                ),
+              );
             },
-            child: Container(
-              width: 32,
-              height: 32,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.onSurface,
-              ),
-              child: const Icon(Icons.person, size: 18, color: Colors.white),
-            ),
           ),
         ),
       ],
@@ -149,21 +175,26 @@ class DashboardScreen extends ConsumerWidget {
 class _GreetingSection extends ConsumerWidget {
   const _GreetingSection();
 
-  String _getTimeBasedGreeting() {
+  String _getTimeBasedGreeting(String userName) {
     final hour = DateTime.now().hour;
-    if (hour >= 6 && hour < 12) {
-      return 'Günaydın 👋';
-    } else if (hour >= 12 && hour < 18) {
-      return 'İyi Günler 👋';
-    } else if (hour >= 18 && hour < 22) {
-      return 'İyi Akşamlar 👋';
-    } else {
-      return 'İyi Geceler 👋';
+    final timeStr = (hour >= 6 && hour < 12)
+        ? 'Günaydın'
+        : (hour >= 12 && hour < 18)
+            ? 'İyi Günler'
+            : (hour >= 18 && hour < 22)
+                ? 'İyi Akşamlar'
+                : 'İyi Geceler';
+    final trimmed = userName.trim();
+    if (trimmed.isNotEmpty) {
+      return '$timeStr, $trimmed 👋';
     }
+    return '$timeStr 👋';
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authProvider);
+
     return Row(
       children: [
         Expanded(
@@ -172,13 +203,17 @@ class _GreetingSection extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Text(
-                    _getTimeBasedGreeting(),
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
+                  Expanded(
+                    child: Text(
+                      _getTimeBasedGreeting(auth.name),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -493,7 +528,7 @@ class _SparklinePainter extends CustomPainter {
 
 // ── 3. Hızlı Aksiyonlar ──────────────────────────────────────────────────────
 
-class _QuickActionsRow extends StatelessWidget {
+class _QuickActionsRow extends ConsumerWidget {
   final CapitalState capitalState;
   final CapitalNotifier capitalNotifier;
 
@@ -502,8 +537,63 @@ class _QuickActionsRow extends StatelessWidget {
     required this.capitalNotifier,
   });
 
+  Future<void> _handleAiScan(BuildContext context, WidgetRef ref) async {
+    HapticFeedback.selectionClick();
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: ImageSource.gallery);
+    if (picked == null) return;
+
+    if (!context.mounted) return;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(
+        child: Card(
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text('Gemini AI ekran görüntüsünü inceliyor...'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final apiKey = ref.read(authProvider).geminiApiKey;
+    final res = await AiVisionService.instance.analyzeExpenseScreenshot(
+      image: File(picked.path),
+      apiKey: apiKey,
+    );
+
+    if (!context.mounted) return;
+    Navigator.of(context).pop(); // dialog kapat
+
+    final amt = (res['amount'] as num?)?.toDouble() ?? 0.0;
+    final cat = res['category']?.toString();
+    final title = res['title']?.toString();
+    final bank = res['bankOrAccountName']?.toString();
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AddTransactionScreen(
+          initialType: TxType.expense,
+          initialAmount: amt,
+          initialCategory: cat,
+          initialNote: title,
+          initialBankOrAccountName: bank,
+        ),
+        fullscreenDialog: true,
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Row(
       children: [
         // Para Ekle (Gelir)
@@ -522,7 +612,24 @@ class _QuickActionsRow extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
+        // Gider Ekle
+        Expanded(
+          child: _QuickActionButton(
+            label: 'Gider Ekle',
+            icon: Icons.remove_circle_outline,
+            isPrimary: false,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const AddTransactionScreen(
+                  initialType: TxType.expense,
+                ),
+                fullscreenDialog: true,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
         // Transfer
         Expanded(
           child: _QuickActionButton(
@@ -539,21 +646,14 @@ class _QuickActionsRow extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        // Gider Ekle
+        const SizedBox(width: 8),
+        // ✨ AI Fiş / SMS Okut
         Expanded(
           child: _QuickActionButton(
-            label: 'Gider Ekle',
-            icon: Icons.remove_circle_outline,
+            label: 'AI Fiş/SMS',
+            icon: Icons.auto_awesome,
             isPrimary: false,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const AddTransactionScreen(
-                  initialType: TxType.expense,
-                ),
-                fullscreenDialog: true,
-              ),
-            ),
+            onTap: () => _handleAiScan(context, ref),
           ),
         ),
       ],

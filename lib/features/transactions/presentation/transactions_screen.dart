@@ -1,10 +1,14 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/calculation_utils.dart';
+import '../../../services/ai_vision_service.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../../subscriptions/providers/subscriptions_provider.dart';
 import 'add_transaction_screen.dart';
@@ -471,6 +475,92 @@ class _AddOrEditAccountSheetState
     'Yatırım Hesabı',
   ];
 
+  bool _isAiScanning = false;
+
+  Future<void> _scanAccountWithAi() async {
+    final picker = ImagePicker();
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.surfaceContainerLow,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Banka Ekran Görüntüsü Yükle',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
+                title: const Text('Galeriden Seç'),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
+                title: const Text('Kamera ile Çek'),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (source == null) return;
+    try {
+      final picked = await picker.pickImage(source: source);
+      if (picked == null) return;
+
+      setState(() => _isAiScanning = true);
+      final apiKey = ref.read(authProvider).geminiApiKey;
+      final file = File(picked.path);
+      final result = await AiVisionService.instance.analyzeAccountScreenshot(
+        image: file,
+        apiKey: apiKey,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _isAiScanning = false;
+        if (result['accountName'] != null && result['accountName'].toString().isNotEmpty) {
+          _nameCtrl.text = result['accountName'].toString();
+        } else if (result['bankName'] != null) {
+          _nameCtrl.text = result['bankName'].toString();
+        }
+        if (result['accountType'] != null) {
+          final t = result['accountType'].toString();
+          if (_accountTypes.contains(t)) {
+            _selectedType = t;
+          }
+        }
+        if (result['balance'] != null) {
+          final b = (result['balance'] as num).toDouble();
+          _balanceCtrl.text = b.toStringAsFixed(2).replaceAll('.', ',');
+        }
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('✨ Hesap bilgileri ekran görüntüsünden aktarıldı!'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isAiScanning = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Görsel okunamadı: $e')),
+        );
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -584,6 +674,53 @@ class _AddOrEditAccountSheetState
               color: AppColors.onSurfaceVariant,
             ),
           ),
+          if (!isEdit) ...[
+            const SizedBox(height: 12),
+            InkWell(
+              onTap: _isAiScanning ? null : _scanAccountWithAi,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      AppColors.primary.withValues(alpha: 0.08),
+                      AppColors.surfaceContainerHigh,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.15),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (_isAiScanning)
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else
+                      const Icon(Icons.auto_awesome, size: 20, color: AppColors.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      _isAiScanning
+                          ? 'Görsel Analiz Ediliyor...'
+                          : '📸 Ekran Görüntüsü ile Otomatik Ekle (AI)',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           // Tür Seçimi
           SingleChildScrollView(

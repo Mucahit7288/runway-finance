@@ -1,21 +1,25 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../auth/presentation/login_screen.dart';
+import '../../auth/providers/auth_provider.dart';
 import 'two_factor_setup_screen.dart';
 
 // ═══════════════════════════════════════════════════════════
 //  PROFİL VE GİRİŞ DÜZENLEME EKRANI
 // ═══════════════════════════════════════════════════════════
-class ProfileSecurityScreen extends StatefulWidget {
+class ProfileSecurityScreen extends ConsumerStatefulWidget {
   const ProfileSecurityScreen({super.key});
 
   @override
-  State<ProfileSecurityScreen> createState() => _ProfileSecurityScreenState();
+  ConsumerState<ProfileSecurityScreen> createState() => _ProfileSecurityScreenState();
 }
 
-class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
+class _ProfileSecurityScreenState extends ConsumerState<ProfileSecurityScreen> {
   // ── Tab State: 0: Profil Bilgileri, 1: Giriş & Güvenlik ──
   int _selectedTab = 0;
 
@@ -55,9 +59,14 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController();
-    _usernameController = TextEditingController();
-    _emailController = TextEditingController();
+    final user = ref.read(authProvider);
+    final name = user.name;
+    final email = user.email;
+    final username = name.toLowerCase().replaceAll(' ', '_');
+
+    _nameController = TextEditingController(text: name);
+    _usernameController = TextEditingController(text: username);
+    _emailController = TextEditingController(text: email);
     _phoneController = TextEditingController();
     _bioController = TextEditingController();
   }
@@ -75,6 +84,8 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
   // ── Fotoğraf Değiştirme Sheet ─────────────────────────────
   void _showChangePhotoSheet() {
     HapticFeedback.lightImpact();
+    final picker = ImagePicker();
+
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surfaceContainerLowest,
@@ -108,21 +119,57 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
             _SheetActionTile(
               icon: Icons.photo_library_outlined,
               label: 'Galeriden Seç',
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Galeri açılıyor...')),
-                );
+                try {
+                  final picked = await picker.pickImage(source: ImageSource.gallery);
+                  if (picked != null) {
+                    await ref.read(authProvider.notifier).updateProfile(profileImagePath: picked.path);
+                    if (mounted) {
+                      setState(() {});
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Profil fotoğrafı güncellendi.'),
+                          backgroundColor: AppColors.secondary,
+                        ),
+                      );
+                    }
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Fotoğraf seçilemedi: $e')),
+                    );
+                  }
+                }
               },
             ),
             _SheetActionTile(
               icon: Icons.photo_camera_outlined,
               label: 'Kamera ile Çek',
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Kamera açılıyor...')),
-                );
+                try {
+                  final picked = await picker.pickImage(source: ImageSource.camera);
+                  if (picked != null) {
+                    await ref.read(authProvider.notifier).updateProfile(profileImagePath: picked.path);
+                    if (mounted) {
+                      setState(() {});
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Profil fotoğrafı güncellendi.'),
+                          backgroundColor: AppColors.secondary,
+                        ),
+                      );
+                    }
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Kamera açılamadı: $e')),
+                    );
+                  }
+                }
               },
             ),
             _SheetActionTile(
@@ -130,11 +177,15 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
               label: 'Mevcut Fotoğrafı Kaldır',
               textColor: AppColors.error,
               iconColor: AppColors.error,
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Profil fotoğrafı kaldırıldı')),
-                );
+                await ref.read(authProvider.notifier).updateProfile(profileImagePath: '');
+                if (mounted) {
+                  setState(() {});
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Profil fotoğrafı kaldırıldı')),
+                  );
+                }
               },
             ),
           ],
@@ -684,8 +735,17 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
   }
 
   // ── Kaydetme Aksiyonu ─────────────────────────────────────
-  void _saveChanges() {
+  Future<void> _saveChanges() async {
     HapticFeedback.lightImpact();
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    if (name.isNotEmpty) {
+      await ref.read(authProvider.notifier).updateProfile(
+        name: name,
+        email: email.isNotEmpty ? email : null,
+      );
+    }
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         backgroundColor: AppColors.secondary,
@@ -789,6 +849,13 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
 
   // ── 1. Avatar & Kimlik Banner ──────────────────────────────
   Widget _buildTopIdentityBanner() {
+    final user = ref.watch(authProvider);
+    final imagePath = user.profileImagePath;
+    final hasImage = user.hasProfileImage;
+    final displayName = _nameController.text.isEmpty
+        ? (user.name.isNotEmpty ? user.name : 'Kullanıcı')
+        : _nameController.text;
+
     return Column(
       children: [
         Center(
@@ -809,16 +876,25 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
                     ),
                   ],
                 ),
-                child: ClipOval(
-                  child: Image.network(
-                    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => const Center(
-                      child: Icon(Icons.person,
-                          size: 44, color: AppColors.onSurfaceVariant),
-                    ),
-                  ),
-                ),
+                child: hasImage
+                    ? ClipOval(
+                        child: Image.file(
+                          File(imagePath!),
+                          width: 88,
+                          height: 88,
+                          fit: BoxFit.cover,
+                        ),
+                      )
+                    : Center(
+                        child: Text(
+                          displayName.isNotEmpty ? displayName.substring(0, 1).toUpperCase() : 'U',
+                          style: const TextStyle(
+                            fontSize: 36,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
               ),
               Positioned(
                 bottom: 0,
@@ -852,7 +928,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              _nameController.text.isEmpty ? 'Kullanıcı' : _nameController.text,
+              displayName,
               style: const TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 18,
@@ -888,7 +964,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
         ),
         const SizedBox(height: 2),
         Text(
-          '@${_usernameController.text} • Premium Üye',
+          '@${_usernameController.text.isNotEmpty ? _usernameController.text : "kullanici"} • Aktif Üye',
           style: const TextStyle(
             fontSize: 12,
             color: AppColors.onSurfaceVariant,

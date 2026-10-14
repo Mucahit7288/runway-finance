@@ -192,3 +192,28 @@ Gelir, gider ve bütçe hareketlerini tutar.
 5. **Mükerrer Para Çekme Hatası Çözüldü:** `subscription_payments` tablosu ile `togglePaid` idempotant hale getirildi; ödenmediye çekildiğinde para hesaba ve sermayeye iade ediliyor.
 6. **Üst Bar İkonları:** Banka ikonu -> Cüzdan sekmesi (0), Profil avatarı -> Ayarlar sekmesi (4) yönlendirmeleri aktif edildi.
 7. **Statik Analiz:** `flutter analyze` 0 hata ve 0 uyarı ile temizlendi.
+
+---
+
+## 7. 🚀 Faz 2 & Faz 3: Kimlik Doğrulama, Kalıcı Veri & Gemini AI Vision
+
+### 1. Kimlik Doğrulama & Profil Yönetimi (`lib/features/auth/`)
+- **`authProvider` (`AuthNotifier`):**
+  - Model: `UserProfile(name, email, profileImagePath, isLoggedIn, geminiApiKey)`.
+  - Depolama: `SharedPreferences` ile kalıcı oturum ve profil saklama (`_kIsLoggedIn`, `_kUserName`, `_kUserEmail`, `_kProfileImage`, `_kGeminiApiKey`).
+  - Google Girişi: `loginWithGoogle()` çökme korumalı (crash-proof fallback) yerel Google profili üretir.
+  - Çıkış Yap: `logout()` oturum durumunu sıfırlar ve `LoginScreen`'e yönlendirir.
+- **Profil Fotoğrafı:**
+  - `image_picker` ile hem Kayıt ekranında hem Ayarlar / Profil Düzenleme ekranında galeriden veya kameradan seçim.
+  - Avatar desteği: Fotoğraf yoksa ad-soyad baş harfleri (`initials`), fotoğraf varsa `Image.file(File(path))`.
+
+### 2. Gemini AI Görsel Analiz Servisi (`lib/services/ai_vision_service.dart`)
+- **Model Desteği:** `google_generative_ai` paketi üzerinden `gemini-1.5-flash`, `gemini-1.5-pro` ve `gemini-pro-vision` modelleri.
+- **API Anahtarı Olmadan da Güvenli:** Kullanıcı API anahtarı girmediğinde çökmez, akıllı yerel analiz fallback'i ile kullanıcıya deneyim sunar.
+- **Hesap Analizi (`analyzeAccountScreenshot`):** Banka ekran görüntüsünden Banka Adı, Hesap Adı, Hesap Türü ve Bakiyeyi JSON olarak çıkarır.
+- **Gider Analizi (`analyzeExpenseScreenshot`):** SMS ekran görüntüsü, dekont, fatura veya fişten Başlık (Örn: Migros), Tutar, Kategori, Banka Adı, Tarih ve Not çıkarır.
+
+### 3. Kullanıcı Arayüzü AI Entegrasyonları
+- **Cüzdan Ekranı:** "Yeni Hesap Ekle" modalında **"📸 Ekran Görüntüsü ile Otomatik Ekle (AI)"** butonu ile otomatik form doldurma.
+- **Gider Ekleme & Dashboard:** "Gider Ekle" modalında ve Dashboard hızlı aksiyonlar çubuğunda **"✨ Ekran Görüntüsünden Gider Okut (AI)"** butonu ile otomatik gider doldurma ve banka eşleştirme.
+- **Ayarlar Ekranı:** **"Yapay Zeka (Gemini API) Ayarları"** kartı ve API anahtarı yönetim dialogu.

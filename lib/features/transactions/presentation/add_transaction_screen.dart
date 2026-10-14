@@ -1,12 +1,16 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../providers/account_provider.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../settings/presentation/profile_security_screen.dart';
+import '../../../services/ai_vision_service.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Hesap Modeli
@@ -62,10 +66,18 @@ enum TxType { expense, income, transfer }
 class AddTransactionScreen extends ConsumerStatefulWidget {
   /// Başlangıç tipi (ana sayfadan gelir/gider/transfer seçimi geçilebilir)
   final TxType initialType;
+  final double? initialAmount;
+  final String? initialCategory;
+  final String? initialNote;
+  final String? initialBankOrAccountName;
 
   const AddTransactionScreen({
     super.key,
     this.initialType = TxType.expense,
+    this.initialAmount,
+    this.initialCategory,
+    this.initialNote,
+    this.initialBankOrAccountName,
   });
 
   @override
@@ -142,24 +154,127 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
     _type = widget.initialType;
     _selectedAccount = _defaultAccount;
     final cats = _currentCategories;
-    _selectedCategory = cats.isNotEmpty ? cats.first.name : 'Diğer';
+    _selectedCategory = widget.initialCategory ?? (cats.isNotEmpty ? cats.first.name : 'Diğer');
+
+    if (widget.initialAmount != null && widget.initialAmount! > 0) {
+      _rawCents = (widget.initialAmount! * 100).round();
+    }
+    if (widget.initialNote != null && widget.initialNote!.isNotEmpty) {
+      _noteCtrl.text = widget.initialNote!;
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final accounts = ref.read(accountsProvider);
-      if (accounts.isNotEmpty && _selectedAccount == _defaultAccount) {
-        final first = accounts.first;
+      if (accounts.isNotEmpty) {
+        AccountItem? matched;
+        if (widget.initialBankOrAccountName != null &&
+            widget.initialBankOrAccountName!.isNotEmpty) {
+          final query = widget.initialBankOrAccountName!.toLowerCase();
+          matched = accounts.cast<AccountItem?>().firstWhere(
+                (a) =>
+                    a != null &&
+                    (a.name.toLowerCase().contains(query) ||
+                        query.contains(a.name.toLowerCase())),
+                orElse: () => null,
+              );
+        }
+        final target = matched ?? accounts.first;
         setState(() {
           _selectedAccount = _AccountItem(
-            id: first.id.toString(),
-            name: first.name,
-            shortName: first.name,
-            balance: CalculationUtils.formatCurrency(first.balance),
-            icon: first.icon,
+            id: target.id.toString(),
+            name: target.name,
+            shortName: target.name,
+            balance: CalculationUtils.formatCurrency(target.balance),
+            icon: target.icon,
           );
         });
       }
     });
+  }
+
+  // ── AI ile Ekran Görüntüsü / SMS / Dekont Analizi ──────────
+  Future<void> _scanWithAi() async {
+    HapticFeedback.selectionClick();
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: ImageSource.gallery);
+    if (picked == null) return;
+
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(
+        child: Card(
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text('Gemini AI ekran görüntüsünü inceliyor...'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final apiKey = ref.read(authProvider).geminiApiKey;
+    final res = await AiVisionService.instance.analyzeExpenseScreenshot(
+      image: File(picked.path),
+      apiKey: apiKey,
+    );
+
+    if (!mounted) return;
+    Navigator.of(context).pop(); // dialog kapat
+
+    final amt = (res['amount'] as num?)?.toDouble() ?? 0.0;
+    final cat = res['category']?.toString();
+    final title = res['title']?.toString();
+    final bank = res['bankOrAccountName']?.toString();
+
+    setState(() {
+      if (amt > 0) {
+        _rawCents = (amt * 100).round();
+      }
+      if (title != null && title.isNotEmpty) {
+        _noteCtrl.text = title;
+      }
+      if (cat != null && cat.isNotEmpty) {
+        _selectedCategory = cat;
+      }
+      _hasReceipt = true;
+      _receiptFileName = picked.name;
+
+      if (bank != null && bank.isNotEmpty) {
+        final accounts = ref.read(accountsProvider);
+        final matched = accounts.cast<AccountItem?>().firstWhere(
+              (a) =>
+                  a != null &&
+                  (a.name.toLowerCase().contains(bank.toLowerCase()) ||
+                      bank.toLowerCase().contains(a.name.toLowerCase())),
+              orElse: () => null,
+            );
+        if (matched != null) {
+          _selectedAccount = _AccountItem(
+            id: matched.id.toString(),
+            name: matched.name,
+            shortName: matched.name,
+            balance: CalculationUtils.formatCurrency(matched.balance),
+            icon: matched.icon,
+          );
+        }
+      }
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('AI ile okundu: $title - ${CalculationUtils.formatCurrency(amt)}'),
+        backgroundColor: AppColors.secondary,
+      ),
+    );
   }
 
   @override
@@ -1198,6 +1313,40 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
               _TypeSelector(
                 selected: _type,
                 onChanged: _onTypeChanged,
+              ),
+              const SizedBox(height: 8),
+
+              // AI Ekran Görüntüsü / Fiş Okutma Butonu
+              InkWell(
+                onTap: _scanWithAi,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.secondaryContainer.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.secondary.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.auto_awesome, size: 16, color: AppColors.secondary),
+                      SizedBox(width: 8),
+                      Text(
+                        '✨ Ekran Görüntüsünden Gider Okut (AI)',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.secondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 8),
 

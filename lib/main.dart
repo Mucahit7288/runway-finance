@@ -8,6 +8,8 @@ import 'features/analytics/presentation/analytics_screen.dart';
 import 'features/settings/presentation/settings_screen.dart';
 import 'features/subscriptions/presentation/subscriptions_screen.dart';
 import 'data/database/app_database.dart';
+import 'features/auth/providers/auth_provider.dart';
+import 'features/auth/presentation/login_screen.dart';
 
 /// Global veritabanı provider'ı
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
@@ -27,18 +29,22 @@ void main() {
   runApp(const ProviderScope(child: LeitaWalletApp()));
 }
 
-class LeitaWalletApp extends StatelessWidget {
+class LeitaWalletApp extends ConsumerWidget {
   const LeitaWalletApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authProvider);
+
     return MaterialApp(
       title: 'LeitaWalleT',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,
-      home: const MainNavigationScreen(),
+      home: auth.isLoggedIn
+          ? const MainNavigationScreen()
+          : const LoginScreen(),
     );
   }
 }
