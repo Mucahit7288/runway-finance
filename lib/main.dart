@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
+import 'core/providers/settings_provider.dart';
 import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/transactions/presentation/transactions_screen.dart';
 import 'features/analytics/presentation/analytics_screen.dart';
@@ -10,6 +12,10 @@ import 'features/subscriptions/presentation/subscriptions_screen.dart';
 import 'data/database/app_database.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/presentation/login_screen.dart';
+import 'services/sms_expense_detector.dart';
+import 'services/smart_notification_service.dart';
+import 'widgets/sms_expense_prompt_dialog.dart';
+import 'features/dashboard/providers/capital_provider.dart';
 
 /// Global veritabanı provider'ı
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
@@ -35,13 +41,14 @@ class LeitaWalletApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
+    final settings = ref.watch(settingsProvider);
 
     return MaterialApp(
       title: 'LeitaWalleT',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.light,
+      themeMode: settings.themeMode,
       home: auth.isLoggedIn
           ? const MainNavigationScreen()
           : const LoginScreen(),
@@ -59,7 +66,10 @@ class MainNavigationScreen extends ConsumerStatefulWidget {
 }
 
 class _MainNavigationScreenState
-    extends ConsumerState<MainNavigationScreen> {
+    extends ConsumerState<MainNavigationScreen> with WidgetsBindingObserver {
+  static const _nativeChannel = MethodChannel('com.leitawallet/native_bridge');
+  String? _lastCheckedClipboard;
+
   final List<Widget> _screens = const [
     TransactionsScreen(),    // 0 — Cüzdan
     SubscriptionsScreen(),   // 1 — Abonelik
@@ -68,38 +78,130 @@ class _MainNavigationScreenState
     SettingsScreen(),        // 4 — Ayarlar
   ];
 
-  final List<NavigationDestination> _destinations = const [
-    NavigationDestination(
-      icon: Icon(Icons.account_balance_wallet_outlined),
-      selectedIcon: Icon(Icons.account_balance_wallet),
-      label: 'Cüzdan',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.autorenew_outlined),
-      selectedIcon: Icon(Icons.autorenew),
-      label: 'Abonelik',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home),
-      label: 'Ana Sayfa',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.bar_chart_outlined),
-      selectedIcon: Icon(Icons.bar_chart),
-      label: 'Analiz',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.settings_outlined),
-      selectedIcon: Icon(Icons.settings),
-      label: 'Ayarlar',
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _initNativeBridge();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkClipboardForSms();
+      _checkDailySummaryNotification();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkClipboardForSms();
+      final cap = ref.read(capitalProvider);
+      SmartNotificationService.instance.syncHomeWidget(
+        totalBalance: cap.remainingCapital,
+        todaySpent: cap.todayTotalExpense,
+        dailyLimit: cap.dailySpendingLimit,
+        monthSpent: cap.currentMonthTotalExpense,
+        monthlyLimit: cap.monthlySpendingLimit,
+      );
+    }
+  }
+
+  void _initNativeBridge() {
+    _nativeChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onSmsReceived') {
+        final smsText = call.arguments?.toString() ?? '';
+        if (smsText.isNotEmpty) {
+          _processIncomingText(smsText);
+        }
+      }
+    });
+  }
+
+  Future<void> _checkClipboardForSms() async {
+    try {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      final text = data?.text?.trim() ?? '';
+      if (text.isNotEmpty && text != _lastCheckedClipboard && text.length > 15) {
+        _lastCheckedClipboard = text;
+        final isIgnored = await SmsExpenseDetector.instance.isSmsIgnoredOrProcessed(text);
+        if (!isIgnored) {
+          await _processIncomingText(text);
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _checkDailySummaryNotification() async {
+    try {
+      final cap = ref.read(capitalProvider);
+      final todayCount = cap.recentTransactions.where((t) {
+        final now = DateTime.now();
+        return t.date.year == now.year && t.date.month == now.month && t.date.day == now.day;
+      }).length;
+
+      if (todayCount > 0) {
+        await SmartNotificationService.instance.sendDailyOrMonthlySummaryNotification(
+          todaySpent: cap.todayTotalExpense,
+          todayTxCount: todayCount,
+          monthSpent: cap.currentMonthTotalExpense,
+          force: false,
+        );
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _processIncomingText(String text) async {
+    final apiKey = ref.read(authProvider).geminiApiKey;
+    final expense = await SmsExpenseDetector.instance.parseBankSms(
+      text,
+      geminiApiKey: apiKey.isNotEmpty ? apiKey : null,
+    );
+
+    if (expense != null && mounted) {
+      await SmartNotificationService.instance.notifySmsExpenseDetected(expense);
+      if (mounted) {
+        await SmsExpensePromptDialog.show(context, ref, expense);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    // currentTabProvider'ı dinle — herhangi bir ekrandan tab değiştirilebilir
     final currentIndex = ref.watch(currentTabProvider);
+    final strings = ref.watch(stringsProvider);
+
+    final destinations = [
+      NavigationDestination(
+        icon: const Icon(Icons.account_balance_wallet_outlined),
+        selectedIcon: const Icon(Icons.account_balance_wallet),
+        label: strings.wallet,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.autorenew_outlined),
+        selectedIcon: const Icon(Icons.autorenew),
+        label: strings.subscriptions,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.home_outlined),
+        selectedIcon: const Icon(Icons.home),
+        label: strings.home,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.bar_chart_outlined),
+        selectedIcon: const Icon(Icons.bar_chart),
+        label: strings.analytics,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.settings_outlined),
+        selectedIcon: const Icon(Icons.settings),
+        label: strings.settings,
+      ),
+    ];
 
     return Scaffold(
       body: AnimatedSwitcher(
@@ -117,7 +219,7 @@ class _MainNavigationScreenState
         selectedIndex: currentIndex,
         onDestinationSelected: (i) =>
             ref.read(currentTabProvider.notifier).state = i,
-        destinations: _destinations,
+        destinations: destinations,
       ),
     );
   }

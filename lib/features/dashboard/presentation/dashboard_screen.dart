@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +13,7 @@ import '../../ai_advisor/presentation/ai_advisor_screen.dart';
 import 'notifications_screen.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../../services/ai_vision_service.dart';
+import '../../../widgets/sms_expense_prompt_dialog.dart';
 import '../../../main.dart' show currentTabProvider, walletInitialSubTabProvider;
 
 // ── Balance visibility provider ───────────────────────────────────────────────
@@ -539,6 +539,106 @@ class _QuickActionsRow extends ConsumerWidget {
 
   Future<void> _handleAiScan(BuildContext context, WidgetRef ref) async {
     HapticFeedback.selectionClick();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Yapay Zeka & Otomasyon',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Harcamayı ekran görüntüsünden veya banka SMS bildiriminden içeri aktarın.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.document_scanner_outlined, color: AppColors.primary),
+                  ),
+                  title: const Text(
+                    '📸 Galeriden Ekran Görüntüsü / Fiş Seç',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                  ),
+                  subtitle: const Text(
+                    'Gemini AI ile dekont, fiş veya mobil bankacılık görselini tara',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _pickAndScanImage(context, ref);
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.sms_outlined, color: AppColors.secondary),
+                  ),
+                  title: const Text(
+                    '📩 Banka SMS Metni Simüle Et / Panodan Oku',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                  ),
+                  subtitle: const Text(
+                    'Banka harcama bildirimini test et veya panodaki SMS\'i tara',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    SmsExpensePromptDialog.showSimulationDialog(context);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _pickAndScanImage(BuildContext context, WidgetRef ref) async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
     if (picked == null) return;
@@ -861,26 +961,146 @@ class _SummaryCard extends StatelessWidget {
 
 // ── 5. Aylık Bütçe Limiti + Sermaye Sağlık Skoru ─────────────────────────────
 
-class _BudgetLimitCard extends StatelessWidget {
+class _BudgetLimitCard extends ConsumerWidget {
   final CapitalState capitalState;
   const _BudgetLimitCard({required this.capitalState});
 
-  @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final monthlyExpense = capitalState.recentTransactions
-        .where((t) => t.date.year == now.year && t.date.month == now.month)
-        .fold(0.0, (sum, t) => sum + t.amount);
+  void _showLimitsSheet(BuildContext context, WidgetRef ref) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final dailyCtrl = TextEditingController(
+            text: capitalState.dailySpendingLimit.toStringAsFixed(0));
+        final monthlyCtrl = TextEditingController(
+            text: capitalState.monthlySpendingLimit.toStringAsFixed(0));
 
-    final totalCapital = capitalState.totalCapital;
-    final spentPercent = totalCapital > 0
-        ? (monthlyExpense / totalCapital).clamp(0.0, 1.0)
-        : 0.0;
-    final healthScore =
-        ((1 - capitalState.burnRatePercent.clamp(0.0, 1.0)) * 100)
-            .round()
-            .clamp(0, 100);
-    final isHealthGood = !capitalState.isOverBudgetToday;
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: 24,
+              right: 24,
+              top: 20,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Bütçe & Harcama Limitleri',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Harcamalarınızı kontrol altında tutmak için günlük ve aylık limitlerinizi güncelleyin.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                TextField(
+                  controller: dailyCtrl,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'Günlük Harcama Limiti (₺)',
+                    hintText: '1000',
+                    prefixIcon: const Icon(Icons.today_outlined),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: monthlyCtrl,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'Aylık Harcama Limiti (₺)',
+                    hintText: '25000',
+                    prefixIcon: const Icon(Icons.calendar_month_outlined),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.onSurface,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () {
+                      final daily = double.tryParse(
+                              dailyCtrl.text.replaceAll(',', '.')) ??
+                          capitalState.dailySpendingLimit;
+                      final monthly = double.tryParse(
+                              monthlyCtrl.text.replaceAll(',', '.')) ??
+                          capitalState.monthlySpendingLimit;
+                      ref
+                          .read(capitalProvider.notifier)
+                          .setSpendingLimits(daily: daily, monthly: monthly);
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content:
+                              Text('Harcama limitleri güncellendi! ✓'),
+                          backgroundColor: AppColors.secondary,
+                        ),
+                      );
+                    },
+                    child: const Text('Limitleri Kaydet',
+                        style: TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Color _progressColor(double progress) {
+    if (progress >= 1.0) return AppColors.error;
+    if (progress > 0.8) return AppColors.warning;
+    return AppColors.secondary;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dailySpent = capitalState.todayTotalExpense;
+    final dailyLimit = capitalState.dailySpendingLimit;
+    final dailyPercent = capitalState.dailyLimitProgress;
+
+    final monthlySpent = capitalState.currentMonthTotalExpense;
+    final monthlyLimit = capitalState.monthlySpendingLimit;
+    final monthlyPercent = capitalState.monthlyLimitProgress;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -896,112 +1116,197 @@ class _BudgetLimitCard extends StatelessWidget {
         ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Başlık + Sermaye Sağlık Skoru
+          // Başlık + Düzenle Butonu
           Row(
             children: [
               Container(
-                width: 24,
-                height: 24,
+                width: 28,
+                height: 28,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.surfaceContainer,
                 ),
                 child: const Icon(
                   Icons.donut_large,
-                  size: 14,
+                  size: 16,
                   color: AppColors.onSurface,
                 ),
               ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
-                  'Aylık Harcama Limiti',
+                  'Bütçe & Limit Durumu',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: AppColors.onSurface,
                   ),
                 ),
               ),
-              // Sermaye Sağlık Skoru rozeti
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isHealthGood
-                      ? AppColors.secondaryFixed
-                      : AppColors.errorContainer,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.health_and_safety_outlined,
-                      size: 12,
-                      color: isHealthGood ? AppColors.secondary : AppColors.error,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '$healthScore/100',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: isHealthGood ? AppColors.secondary : AppColors.error,
+              InkWell(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _showLimitsSheet(context, ref);
+                },
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      Icon(Icons.tune, size: 14, color: AppColors.primary),
+                      SizedBox(width: 4),
+                      Text(
+                        'Düzenle',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          // Progress bar
+          const SizedBox(height: 16),
+
+          // 1. GÜNLÜK LİMİT ÇUBUĞU
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: const [
+                  Icon(Icons.today,
+                      size: 14, color: AppColors.onSurfaceVariant),
+                  SizedBox(width: 4),
+                  Text(
+                    'Günlük Limit',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                '${CalculationUtils.formatCurrency(dailySpent)} / ${CalculationUtils.formatCurrency(dailyLimit)}',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: _progressColor(dailyPercent),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
-              value: spentPercent,
+              value: dailyPercent.clamp(0.0, 1.0),
               minHeight: 8,
               backgroundColor: AppColors.surfaceContainer,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                spentPercent > 0.8 ? AppColors.error : AppColors.onSurface,
-              ),
+              valueColor:
+                  AlwaysStoppedAnimation<Color>(_progressColor(dailyPercent)),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${CalculationUtils.formatCurrency(monthlyExpense)} harcandı',
-                style: const TextStyle(
+                '%${(dailyPercent * 100).toStringAsFixed(0)} harcandı',
+                style: TextStyle(
                   fontSize: 11,
-                  color: AppColors.onSurfaceVariant,
+                  fontWeight: FontWeight.w500,
+                  color: _progressColor(dailyPercent),
                 ),
               ),
               Text(
-                'Kalan: ${CalculationUtils.formatCurrency(max(0, totalCapital - monthlyExpense))}',
-                style: const TextStyle(
+                dailySpent > dailyLimit
+                    ? '⚠️ ${CalculationUtils.formatCurrency(dailySpent - dailyLimit)} aşıldı'
+                    : 'Kalan: ${CalculationUtils.formatCurrency(dailyLimit - dailySpent)}',
+                style: TextStyle(
                   fontSize: 11,
-                  color: AppColors.onSurfaceVariant,
+                  color: dailySpent > dailyLimit
+                      ? AppColors.error
+                      : AppColors.onSurfaceVariant,
                 ),
               ),
             ],
           ),
-          // Yüzde etiket
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '%${(spentPercent * 100).toStringAsFixed(0)} Harcandı',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: spentPercent > 0.8
-                    ? AppColors.error
-                    : AppColors.secondary,
+
+          const SizedBox(height: 16),
+
+          // 2. AYLIK LİMİT ÇUBUĞU
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: const [
+                  Icon(Icons.calendar_month,
+                      size: 14, color: AppColors.onSurfaceVariant),
+                  SizedBox(width: 4),
+                  Text(
+                    'Aylık Limit',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                ],
               ),
+              Text(
+                '${CalculationUtils.formatCurrency(monthlySpent)} / ${CalculationUtils.formatCurrency(monthlyLimit)}',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: _progressColor(monthlyPercent),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: monthlyPercent.clamp(0.0, 1.0),
+              minHeight: 8,
+              backgroundColor: AppColors.surfaceContainer,
+              valueColor:
+                  AlwaysStoppedAnimation<Color>(_progressColor(monthlyPercent)),
             ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '%${(monthlyPercent * 100).toStringAsFixed(0)} harcandı',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: _progressColor(monthlyPercent),
+                ),
+              ),
+              Text(
+                monthlySpent > monthlyLimit
+                    ? '⚠️ ${CalculationUtils.formatCurrency(monthlySpent - monthlyLimit)} aşıldı'
+                    : 'Kalan: ${CalculationUtils.formatCurrency(monthlyLimit - monthlySpent)}',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: monthlySpent > monthlyLimit
+                      ? AppColors.error
+                      : AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -1486,7 +1791,7 @@ class _TransactionTile extends StatelessWidget {
   }
 }
 
-// ── 8. Akıllı İçgörü / Tasarruf Önerisi ─────────────────────────────────────
+// ── 8. Akıllı AI Finansal Analiz & Tavsiyeler ─────────────────────────────
 
 class _InsightCard extends StatelessWidget {
   final CapitalState capitalState;
@@ -1495,14 +1800,31 @@ class _InsightCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final monthlyExpense = capitalState.recentTransactions
-        .where((t) => t.date.year == now.year && t.date.month == now.month)
-        .fold(0.0, (sum, t) => sum + t.amount);
+    final monthlyExpense = capitalState.currentMonthTotalExpense;
+    final monthlyLimit = capitalState.monthlySpendingLimit;
+    final dailySpent = capitalState.todayTotalExpense;
+    final dailyLimit = capitalState.dailySpendingLimit;
 
     // Dürtüsel harcama sayısı
     final impulsiveCount = capitalState.recentTransactions
         .where((t) => t.date.hour >= 0 && t.date.hour < 5)
         .length;
+
+    // En çok harcanan kategori
+    final catSums = <String, double>{};
+    for (final tx in capitalState.recentTransactions) {
+      if (tx.date.year == now.year && tx.date.month == now.month) {
+        catSums[tx.category] = (catSums[tx.category] ?? 0.0) + tx.amount;
+      }
+    }
+    String? topCategory;
+    double topCategoryAmount = 0.0;
+    catSums.forEach((cat, amt) {
+      if (amt > topCategoryAmount) {
+        topCategoryAmount = amt;
+        topCategory = cat;
+      }
+    });
 
     String insightTitle;
     String insightBody;
@@ -1510,66 +1832,133 @@ class _InsightCard extends StatelessWidget {
     Color insightColor;
 
     if (impulsiveCount > 0) {
-      insightTitle = 'Dürtüsel Harcama Uyarısı';
+      insightTitle = '🌙 Dürtüsel Gece Harcaması Uyarısı';
       insightBody =
-          'Gece 00:00-05:00 arası $impulsiveCount plansız harcama tespit edildi. Finansal disiplin için bu saatlerde harcamayı kısıtlamayı düşünebilirsiniz.';
+          'Gece 00:00-05:00 saatleri arasında $impulsiveCount plansız harcama saptandı. Finansal disiplin ve bütçe dengesi için gece harcamalarını kısıtlamanızı öneririz.';
       insightIcon = Icons.nightlight_outlined;
       insightColor = AppColors.error;
-    } else if (capitalState.isOverBudgetToday) {
-      insightTitle = 'Bütçe Uyarısı';
+    } else if (dailySpent >= dailyLimit) {
+      insightTitle = '⚠️ Günlük Limit Aşıldı!';
       insightBody =
-          'Bugün günlük limitinizi aştınız. Kalan harcamalarınızı yarına ertelemeyi değerlendirin.';
-      insightIcon = Icons.warning_amber_outlined;
+          'Bugün ${CalculationUtils.formatCurrency(dailySpent)} harcayarak ${CalculationUtils.formatCurrency(dailyLimit)} günlük limitinizi aştınız. Kalan harcamalarınızı yarına erteleyiniz.';
+      insightIcon = Icons.warning_amber_rounded;
       insightColor = AppColors.error;
-    } else if (monthlyExpense < capitalState.totalCapital * 0.5) {
+    } else if (dailySpent >= dailyLimit * 0.8) {
+      insightTitle = '⚡ Günlük Limite Yaklaşıldı';
+      insightBody =
+          'Bugünkü harcamanız günlük limitin %${((dailySpent / dailyLimit) * 100).toStringAsFixed(0)}\'ine ulaştı. Kalan limit: ${CalculationUtils.formatCurrency(dailyLimit - dailySpent)}.';
+      insightIcon = Icons.offline_bolt_outlined;
+      insightColor = AppColors.warning;
+    } else if (monthlyExpense >= monthlyLimit) {
+      insightTitle = '🚨 Aylık Bütçe Limiti Aşıldı';
+      insightBody =
+          'Bu ayki toplam gideriniz (${CalculationUtils.formatCurrency(monthlyExpense)}), belirlediğiniz ${CalculationUtils.formatCurrency(monthlyLimit)} limitini aştı.';
+      insightIcon = Icons.report_problem_outlined;
+      insightColor = AppColors.error;
+    } else if (topCategory != null && topCategoryAmount > 0) {
+      insightTitle = '🤖 AI Kategori Analizi';
+      insightBody =
+          'Bu ay en çok "$topCategory" kategorisinde (${CalculationUtils.formatCurrency(topCategoryAmount)}) harcama yaptınız. Aylık bütçenizi korumak için bu kalemi dengeleyebilirsiniz.';
+      insightIcon = Icons.auto_awesome;
+      insightColor = AppColors.secondary;
+    } else if (capitalState.totalCapital > 0 && monthlyExpense < capitalState.totalCapital * 0.5) {
       final savings = capitalState.totalCapital - monthlyExpense;
-      insightTitle = 'Tasarruf Önerisi';
+      insightTitle = '💡 Tasarruf Tavsiyesi';
       insightBody =
           'Bu ay planlanan bütçenin altındasınız. ${CalculationUtils.formatCurrency(savings)} tutarı birikim fonuna aktarabilirsiniz.';
       insightIcon = Icons.lightbulb_outline;
       insightColor = AppColors.secondary;
     } else {
-      insightTitle = 'Finansal Sağlık';
+      insightTitle = '🛡️ Finansal Sağlık İyi Durumda';
       insightBody =
-          'Harcamalarınız dengeli seyrediyor. Aylık bütçe takibini sürdürmeye devam edin.';
-      insightIcon = Icons.check_circle_outline;
+          'Harcamalarınız günlük ve aylık limitler dahilinde dengeli seyrediyor. Akıllı bütçe takibine devam!';
+      insightIcon = Icons.verified_user_outlined;
       insightColor = AppColors.secondary;
     }
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: AppColors.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: insightColor.withValues(alpha: 0.25),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(insightIcon, size: 22, color: insightColor),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: insightColor.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(insightIcon, size: 18, color: insightColor),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
                   insightTitle,
                   style: const TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: AppColors.onSurface,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  insightBody,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
-                    height: 1.4,
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.secondaryFixed,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  'AI TAVSİYE',
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.secondary,
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            insightBody,
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.onSurfaceVariant,
+              height: 1.4,
             ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: const [
+              Text(
+                'AI Danışman ile Konuş',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+              SizedBox(width: 4),
+              Icon(Icons.arrow_forward, size: 14, color: AppColors.primary),
+            ],
           ),
         ],
       ),

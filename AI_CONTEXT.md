@@ -217,3 +217,40 @@ Gelir, gider ve bütçe hareketlerini tutar.
 - **Cüzdan Ekranı:** "Yeni Hesap Ekle" modalında **"📸 Ekran Görüntüsü ile Otomatik Ekle (AI)"** butonu ile otomatik form doldurma.
 - **Gider Ekleme & Dashboard:** "Gider Ekle" modalında ve Dashboard hızlı aksiyonlar çubuğunda **"✨ Ekran Görüntüsünden Gider Okut (AI)"** butonu ile otomatik gider doldurma ve banka eşleştirme.
 - **Ayarlar Ekranı:** **"Yapay Zeka (Gemini API) Ayarları"** kartı ve API anahtarı yönetim dialogu.
+
+---
+
+## 8. ⚡ Faz 4: Otomatik SMS Algılama, Android Home Widget, Akıllı Bildirimler, Bütçe Limitleri & Dil/Tema
+
+### 1. Bütçe ve Harcama Limitleri (`CapitalState` & `CapitalNotifier`)
+- **State Alanları:** `dailySpendingLimit` (varsayılan: `1000.0`), `monthlySpendingLimit` (varsayılan: `25000.0`).
+- **Hesaplamalar:** `todayTotalExpense` (bugünün toplam gideri), `currentMonthTotalExpense` (bu ayın toplam gideri), `dailyLimitProgress`, `monthlyLimitProgress`.
+- **Arayüz (`_BudgetLimitCard`):** Dashboard üzerinde 2 adet `LinearProgressIndicator` (yeşil -> %80 üzeri turuncu -> %100 üzeri kırmızı) ve doğrudan tıklandığında açılan hızlı limit düzenleme modalı (`_SpendingLimitsSheet`).
+- **Ayarlar:** `settings_screen.dart` içinde "Harcama Limitleri (Günlük / Aylık)" yönetim kartı.
+
+### 2. Otomatik Banka SMS Algılama ve Harcama Onaylama
+- **Native Android Köprüsü:** Gradle 8+ uyumlu, harici bozuk kütüphaneler olmaksızın `MainActivity.kt` içinde `BroadcastReceiver(SMS_RECEIVED)` ve `MethodChannel("com.leitawallet/native_bridge")`.
+- **Akıllı Çözümleyici (`lib/services/sms_expense_detector.dart`):** Türk bankaları SMS şablonları (Akbank, Garanti, İş Bankası, Ziraat, Yapı Kredi vb.), tutar ayrıştırma, üye işyeri temizleme ve otomatik kategori eşleme. Gemini API ile fallback AI çözümleme.
+- **Parmak İzi & Mükerrerlik Koruması:** `_kProcessedSmsFingerprints` ile işlenen SMS'lerin tekrar sorulması engellenir.
+- **Pano (Clipboard) Algılama:** Uygulama öne geldiğinde panodaki kopyalanmış banka SMS metinlerini yakalayıp kullanıcıya sorar.
+- **Etkileşim Modalı (`lib/widgets/sms_expense_prompt_dialog.dart`):** `[Evet, Hemen İşle]`, `[Düzenle]`, `[Yoksay]` aksiyonları.
+- **Test Simülatörü:** Dashboard, Ayarlar ve Gider Ekleme ekranlarında tek tıkla çalışan "Banka SMS Simülatörü".
+
+### 3. Akıllı Sistem Bildirimleri (`lib/services/smart_notification_service.dart`)
+- **Native Android Notification:** `NotificationManager` ve `NotificationChannel` üzerinden gerçek sistem bildirimleri (`showSystemNotification`).
+- **Limit Uyarıları:** Harcama eklendiğinde %80 ve %100 eşikleri aşıldığında anlık sistem bildirimi.
+- **Gün Sonu / Aylık Özet:** Günün harcama sayısı ve toplam giderini içeren bildirim mekanizması.
+
+### 4. Android Ana Ekran Widget'ı (Home Screen Widget)
+- **Native Android Bileşenleri:**
+  - `LeitaWalletWidgetProvider.kt` (`AppWidgetProvider`)
+  - `leita_wallet_widget.xml` (Kart görünümü, bakiye, günlük limit progress barı, aylık harcama)
+  - `widget_background.xml` (Karanlık minimalist `#121826` yuvarlak hatlı tasarım)
+  - `leita_wallet_widget_info.xml` (Widget meta verisi)
+- **Senkronizasyon:** `FlutterSharedPreferences` üzerinden `flutter.widget_total_balance`, `flutter.widget_daily_spent`, `flutter.widget_monthly_spent` ve `flutter.widget_daily_percent` anahtarları her harcama/hesap hareketinde anında güncellenir.
+
+### 5. Koyu/Açık Tema ve TR/EN Dil Desteği
+- **State Provider (`lib/core/providers/settings_provider.dart`):** `settingsProvider` (`AppSettingsNotifier`), `themeMode` (`light`, `dark`, `system`) ve `language` (`tr`, `en`).
+- **Yerelleştirme:** `AppStrings` (`lib/utils/app_strings.dart`) ile Türkçe ve İngilizce string haritası.
+- **Ayarlar Ekranı:** Tema seçici modalı (`_ThemeSheet`) ve Dil seçici modalı (`_LanguageSheet`).
+

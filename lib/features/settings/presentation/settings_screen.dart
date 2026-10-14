@@ -8,6 +8,9 @@ import '../../../core/utils/calculation_utils.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/capital_provider.dart';
+import '../../../core/providers/settings_provider.dart';
+import '../../../widgets/sms_expense_prompt_dialog.dart';
+import '../../../services/smart_notification_service.dart';
 import 'profile_security_screen.dart';
 import 'two_factor_setup_screen.dart';
 
@@ -25,12 +28,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _biometricEnabled = true;
   bool _notificationsEnabled = true;
   bool _isSigningOut = false;
-  String _selectedLanguage = 'Türkçe';
   String _selectedCurrency = 'TRY (₺)';
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(capitalProvider);
+    final settings = ref.watch(settingsProvider);
+    final currentThemeLabel = settings.themeMode == ThemeMode.dark
+        ? 'Koyu'
+        : (settings.themeMode == ThemeMode.system ? 'Sistem' : 'Açık / Minimalist');
+    final currentLangLabel = settings.language == 'en' ? 'English' : 'Türkçe';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -96,6 +103,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               const SizedBox(height: 20),
 
+              // 3.5. Bütçe & Harcama Limitleri Bölümü
+              _SectionHeader(label: 'Bütçe & Harcama Limitleri'),
+              const SizedBox(height: 8),
+              _SettingsGroup(
+                children: [
+                  _NavRow(
+                    icon: Icons.tune_outlined,
+                    title: 'Harcama Limitleri (Günlük / Aylık)',
+                    subtitleWidget: Text(
+                      'Günlük: ${CalculationUtils.formatCurrency(state.dailySpendingLimit)} • Aylık: ${CalculationUtils.formatCurrency(state.monthlySpendingLimit)}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                    trailing: 'Düzenle',
+                    onTap: () => _showSpendingLimitsSheet(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
               // 4. Tercihler Bölümü
               _SectionHeader(label: 'Tercihler'),
               const SizedBox(height: 8),
@@ -111,7 +140,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   _NavRow(
                     icon: Icons.translate_outlined,
                     title: 'Dil',
-                    trailing: _selectedLanguage,
+                    trailing: currentLangLabel,
                     onTap: () => _showLanguageSheet(context),
                   ),
                   _Divider(),
@@ -129,7 +158,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   _NavRow(
                     icon: Icons.contrast_outlined,
                     title: 'Tema',
-                    trailing: 'Açık / Minimalist',
+                    trailing: currentThemeLabel,
                     onTap: () => _showThemeSheet(context),
                   ),
                 ],
@@ -158,6 +187,53 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     trailing: ref.watch(authProvider).geminiApiKey.isEmpty ? 'Ekle' : 'Düzenle',
                     onTap: () => _showGeminiApiKeyDialog(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // 4.6. Akıllı Özellikler & Otomasyon
+              _SectionHeader(label: 'Akıllı Özellikler & Otomasyon'),
+              const SizedBox(height: 8),
+              _SettingsGroup(
+                children: [
+                  _NavRow(
+                    icon: Icons.sms_outlined,
+                    title: 'Banka SMS Simülatörü',
+                    subtitle: 'Gelen banka SMS bildirimini test et',
+                    trailing: 'Test Et',
+                    onTap: () => SmsExpensePromptDialog.showSimulationDialog(context),
+                  ),
+                  _Divider(),
+                  _NavRow(
+                    icon: Icons.notifications_active_outlined,
+                    title: 'Akıllı Bildirim Testi',
+                    subtitle: 'Gün sonu & limit özet bildirimini tetikle',
+                    trailing: 'Gönder',
+                    onTap: () async {
+                      final now = DateTime.now();
+                      final todayCount = state.recentTransactions.where((t) {
+                        return t.date.year == now.year &&
+                            t.date.month == now.month &&
+                            t.date.day == now.day;
+                      }).length;
+
+                      await SmartNotificationService.instance
+                          .sendDailyOrMonthlySummaryNotification(
+                        todaySpent: state.todayTotalExpense,
+                        todayTxCount: todayCount,
+                        monthSpent: state.currentMonthTotalExpense,
+                        force: true,
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Akıllı sistem bildirimi gönderildi!'),
+                            backgroundColor: AppColors.secondary,
+                          ),
+                        );
+                      }
+                    },
                   ),
                 ],
               ),
@@ -290,7 +366,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  void _showSpendingLimitsSheet(BuildContext context) {
+    final capState = ref.read(capitalProvider);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _SpendingLimitsSheet(
+        currentDaily: capState.dailySpendingLimit,
+        currentMonthly: capState.monthlySpendingLimit,
+        onSave: (daily, monthly) {
+          ref.read(capitalProvider.notifier).setSpendingLimits(daily: daily, monthly: monthly);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Harcama limitleri başarıyla güncellendi! ✓'),
+              backgroundColor: AppColors.secondary,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   void _showLanguageSheet(BuildContext context) {
+    final currentLang = ref.read(settingsProvider).language == 'en' ? 'English' : 'Türkçe';
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surfaceContainerLowest,
@@ -298,9 +400,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => _LanguageSheet(
-        currentLanguage: _selectedLanguage,
+        currentLanguage: currentLang,
         onSelected: (lang) {
-          setState(() => _selectedLanguage = lang);
+          final code = lang == 'English' ? 'en' : 'tr';
+          ref.read(settingsProvider.notifier).setLanguage(code);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Uygulama dili $lang olarak güncellendi.'),
@@ -319,7 +422,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => _ThemeSheet(),
+      builder: (_) => const _ThemeSheet(),
     );
   }
 
@@ -1558,11 +1661,139 @@ class _PinChangeSheetState extends State<_PinChangeSheet> {
   }
 }
 
-// ── Tema Bottom Sheet ─────────────────────────────────────────────────────────
+// ── Harcama Limitleri Bottom Sheet ──────────────────────────────────────────
 
-class _ThemeSheet extends StatelessWidget {
+class _SpendingLimitsSheet extends StatefulWidget {
+  final double currentDaily;
+  final double currentMonthly;
+  final void Function(double daily, double monthly) onSave;
+
+  const _SpendingLimitsSheet({
+    required this.currentDaily,
+    required this.currentMonthly,
+    required this.onSave,
+  });
+
+  @override
+  State<_SpendingLimitsSheet> createState() => _SpendingLimitsSheetState();
+}
+
+class _SpendingLimitsSheetState extends State<_SpendingLimitsSheet> {
+  late final TextEditingController _dailyCtrl;
+  late final TextEditingController _monthlyCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _dailyCtrl = TextEditingController(text: widget.currentDaily.toStringAsFixed(0));
+    _monthlyCtrl = TextEditingController(text: widget.currentMonthly.toStringAsFixed(0));
+  }
+
+  @override
+  void dispose() {
+    _dailyCtrl.dispose();
+    _monthlyCtrl.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 24,
+          right: 24,
+          top: 20,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Harcama Limitlerini Belirle',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Günlük ve aylık bütçenizi aşmamak için akıllı uyarı limitleri tanımlayın.',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: _dailyCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: 'Günlük Harcama Limiti (₺)',
+                hintText: '1000',
+                prefixIcon: const Icon(Icons.today_outlined),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _monthlyCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: 'Aylık Harcama Limiti (₺)',
+                hintText: '25000',
+                prefixIcon: const Icon(Icons.calendar_month_outlined),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.onSurface,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: () {
+                  final daily = double.tryParse(_dailyCtrl.text.replaceAll(',', '.')) ?? widget.currentDaily;
+                  final monthly = double.tryParse(_monthlyCtrl.text.replaceAll(',', '.')) ?? widget.currentMonthly;
+                  widget.onSave(daily, monthly);
+                  Navigator.pop(context);
+                },
+                child: const Text('Limitleri Kaydet', style: TextStyle(fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Tema Bottom Sheet ─────────────────────────────────────────────────────────
+
+class _ThemeSheet extends ConsumerWidget {
+  const _ThemeSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentTheme = ref.watch(settingsProvider).themeMode;
+
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -1592,17 +1823,29 @@ class _ThemeSheet extends StatelessWidget {
             _ThemeOption(
               label: 'Açık / Minimalist',
               icon: Icons.light_mode_outlined,
-              isSelected: true,
+              isSelected: currentTheme == ThemeMode.light,
+              onTap: () {
+                ref.read(settingsProvider.notifier).setThemeMode(ThemeMode.light);
+                Navigator.pop(context);
+              },
             ),
             _ThemeOption(
               label: 'Koyu',
               icon: Icons.dark_mode_outlined,
-              isSelected: false,
+              isSelected: currentTheme == ThemeMode.dark,
+              onTap: () {
+                ref.read(settingsProvider.notifier).setThemeMode(ThemeMode.dark);
+                Navigator.pop(context);
+              },
             ),
             _ThemeOption(
               label: 'Sistem Varsayılanı',
               icon: Icons.contrast_outlined,
-              isSelected: false,
+              isSelected: currentTheme == ThemeMode.system,
+              onTap: () {
+                ref.read(settingsProvider.notifier).setThemeMode(ThemeMode.system);
+                Navigator.pop(context);
+              },
             ),
             const SizedBox(height: 8),
           ],
@@ -1616,11 +1859,13 @@ class _ThemeOption extends StatelessWidget {
   final String label;
   final IconData icon;
   final bool isSelected;
+  final VoidCallback onTap;
 
   const _ThemeOption({
     required this.label,
     required this.icon,
     required this.isSelected,
+    required this.onTap,
   });
 
   @override
@@ -1639,7 +1884,10 @@ class _ThemeOption extends StatelessWidget {
       trailing: isSelected
           ? const Icon(Icons.check_circle, color: AppColors.secondary, size: 22)
           : null,
-      onTap: () => Navigator.pop(context),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
     );
   }
 }

@@ -11,6 +11,7 @@ import '../providers/account_provider.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../settings/presentation/profile_security_screen.dart';
 import '../../../services/ai_vision_service.dart';
+import '../../../widgets/sms_expense_prompt_dialog.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Hesap Modeli
@@ -924,6 +925,65 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
                             SizedBox(height: 2),
                             Text(
                               'Cihazınızdaki dekont veya fiş belgesini ekleyin.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.outline),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              InkWell(
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  Navigator.pop(ctx);
+                  SmsExpensePromptDialog.showSimulationDialog(context);
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.5)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.sms_outlined,
+                          color: AppColors.secondary,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Banka SMS Metni Simüle Et / Panodan Oku',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.onSurface,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Gelen banka harcama SMS metnini otomatik çözümleyip işleyin.',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: AppColors.onSurfaceVariant,

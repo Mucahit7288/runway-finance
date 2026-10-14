@@ -1,9 +1,11 @@
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/database_provider.dart';
 import '../../../data/repositories/capital_repository.dart';
 import '../../../data/repositories/transaction_repository.dart';
+import '../../../services/smart_notification_service.dart';
 
 // ─────────────────────────────────────────────────────────
 //  MODELS
@@ -43,6 +45,8 @@ class CapitalState {
   final double totalSpentAllTime;
   final double todaySpent;
   final double carryOverBalance;
+  final double dailySpendingLimit;
+  final double monthlySpendingLimit;
   final List<QuickExpenseOption> quickOptions;
   final List<TransactionEntry> recentTransactions;
   final bool isLoading;
@@ -54,6 +58,8 @@ class CapitalState {
     required this.totalSpentAllTime,
     required this.todaySpent,
     required this.carryOverBalance,
+    this.dailySpendingLimit = 1000.0,
+    this.monthlySpendingLimit = 25000.0,
     required this.quickOptions,
     required this.recentTransactions,
     this.isLoading = false,
@@ -68,6 +74,8 @@ class CapitalState {
       totalSpentAllTime: 0,
       todaySpent: 0,
       carryOverBalance: 0,
+      dailySpendingLimit: 1000.0,
+      monthlySpendingLimit: 25000.0,
       quickOptions: const [
         QuickExpenseOption(label: 'Sigara', amount: 110, emoji: '🚬'),
         QuickExpenseOption(label: 'Kahve', amount: 60, emoji: '☕'),
@@ -105,6 +113,30 @@ class CapitalState {
     return (todaySpent / todaySafeLimit).clamp(0, 1.5).toDouble();
   }
 
+  double get todayTotalExpense => todaySpent;
+
+  double get currentMonthTotalExpense {
+    final now = DateTime.now();
+    double sum = 0;
+    for (final tx in recentTransactions) {
+      if (tx.date.year == now.year && tx.date.month == now.month) {
+        sum += tx.amount;
+      }
+    }
+    return sum;
+  }
+
+  double get dailyLimitProgress {
+    if (dailySpendingLimit <= 0) return 0.0;
+    return (todaySpent / dailySpendingLimit).clamp(0.0, 1.0);
+  }
+
+  double get monthlyLimitProgress {
+    final mSpent = currentMonthTotalExpense;
+    if (monthlySpendingLimit <= 0) return 0.0;
+    return (mSpent / monthlySpendingLimit).clamp(0.0, 1.0);
+  }
+
   CapitalState copyWith({
     double? totalCapital,
     double? fixedMonthlyExpenses,
@@ -112,6 +144,8 @@ class CapitalState {
     double? totalSpentAllTime,
     double? todaySpent,
     double? carryOverBalance,
+    double? dailySpendingLimit,
+    double? monthlySpendingLimit,
     List<QuickExpenseOption>? quickOptions,
     List<TransactionEntry>? recentTransactions,
     bool? isLoading,
@@ -124,6 +158,8 @@ class CapitalState {
       totalSpentAllTime: totalSpentAllTime ?? this.totalSpentAllTime,
       todaySpent: todaySpent ?? this.todaySpent,
       carryOverBalance: carryOverBalance ?? this.carryOverBalance,
+      dailySpendingLimit: dailySpendingLimit ?? this.dailySpendingLimit,
+      monthlySpendingLimit: monthlySpendingLimit ?? this.monthlySpendingLimit,
       quickOptions: quickOptions ?? this.quickOptions,
       recentTransactions: recentTransactions ?? this.recentTransactions,
       isLoading: isLoading ?? this.isLoading,
@@ -138,6 +174,9 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
   final CapitalRepository _capitalRepo;
   final TransactionRepository _txRepo;
 
+  static const _kDailyLimitKey = 'budget_daily_spending_limit';
+  static const _kMonthlyLimitKey = 'budget_monthly_spending_limit';
+
   CapitalNotifier(this._capitalRepo, this._txRepo)
       : super(CapitalState.initial()) {
     _loadFromDatabase();
@@ -147,6 +186,9 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
     try {
       final activeInflow = await _capitalRepo.getActiveCapital();
       final txList = await _txRepo.getAllTransactions();
+      final prefs = await SharedPreferences.getInstance();
+      final dailyLimit = prefs.getDouble(_kDailyLimitKey) ?? 1000.0;
+      final monthlyLimit = prefs.getDouble(_kMonthlyLimitKey) ?? 25000.0;
 
       double totalSpent = 0;
       double todaySpent = 0;
@@ -173,12 +215,48 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
         targetDate: activeInflow?.targetEndDate ?? state.targetDate,
         totalSpentAllTime: totalSpent,
         todaySpent: todaySpent,
+        dailySpendingLimit: dailyLimit,
+        monthlySpendingLimit: monthlyLimit,
         recentTransactions: entries,
         isLoading: false,
       );
+
+      _syncWidgetAndNotifications();
     } catch (_) {
       state = state.copyWith(isLoading: false);
     }
+  }
+
+  void _syncWidgetAndNotifications({bool checkAlerts = false}) {
+    SmartNotificationService.instance.syncHomeWidget(
+      totalBalance: state.remainingCapital,
+      todaySpent: state.todayTotalExpense,
+      dailyLimit: state.dailySpendingLimit,
+      monthSpent: state.currentMonthTotalExpense,
+      monthlyLimit: state.monthlySpendingLimit,
+    );
+
+    if (checkAlerts) {
+      SmartNotificationService.instance.checkAndTriggerSpendingLimitNotification(
+        todaySpent: state.todayTotalExpense,
+        dailyLimit: state.dailySpendingLimit,
+        monthSpent: state.currentMonthTotalExpense,
+        monthlyLimit: state.monthlySpendingLimit,
+      );
+    }
+  }
+
+  Future<void> setSpendingLimits({double? daily, double? monthly}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final newDaily = daily ?? state.dailySpendingLimit;
+    final newMonthly = monthly ?? state.monthlySpendingLimit;
+    await prefs.setDouble(_kDailyLimitKey, newDaily);
+    await prefs.setDouble(_kMonthlyLimitKey, newMonthly);
+    state = state.copyWith(
+      dailySpendingLimit: newDaily,
+      monthlySpendingLimit: newMonthly,
+    );
+    _syncWidgetAndNotifications();
   }
 
   Future<void> addQuickExpense(QuickExpenseOption option) async {
@@ -209,6 +287,8 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
       totalSpentAllTime: state.totalSpentAllTime + amount,
       recentTransactions: [entry, ...state.recentTransactions],
     );
+
+    _syncWidgetAndNotifications(checkAlerts: true);
   }
 
   void rolloverToNextDay() {
@@ -225,6 +305,7 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
       totalCapital: state.totalCapital + amount,
       targetDate: newTargetDate ?? state.targetDate,
     );
+    _syncWidgetAndNotifications();
   }
 
   Future<void> deleteTransaction(String id) async {
@@ -252,6 +333,7 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
       recentTransactions:
           state.recentTransactions.where((t) => t.id != id).toList(),
     );
+    _syncWidgetAndNotifications();
   }
 
   Future<void> updateTransactionNote(String id, String? newNote) async {
@@ -297,6 +379,7 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
         totalSpentAllTime:
             (state.totalSpentAllTime - amount).clamp(0.0, double.infinity),
       );
+      _syncWidgetAndNotifications();
     }
   }
 }
