@@ -1528,21 +1528,31 @@ class _UpcomingPaymentsSection extends ConsumerWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Yaklaşan Ödemeler',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
+              const Expanded(
+                child: Text(
+                  'Yaklaşan Ödemeler',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onSurface,
+                  ),
                 ),
               ),
-              const Text(
-                'BU HAFTA',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
-                  color: AppColors.onSurfaceVariant,
+              const SizedBox(width: 8),
+              const Flexible(
+                fit: FlexFit.loose,
+                child: Text(
+                  'BU HAFTA',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                    color: AppColors.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
@@ -1733,6 +1743,7 @@ class _UpcomingPaymentTile extends StatelessWidget {
                             child: Text(
                               _dateLabel(),
                               maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w600,
