@@ -274,6 +274,31 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
       }).toList(),
     );
   }
+
+  /// Abonelik veya iptal edilen harcamayı iade etme
+  Future<void> refundExpense({
+    required double amount,
+    String? noteSubstring,
+  }) async {
+    final matching = state.recentTransactions.cast<TransactionEntry?>().firstWhere(
+          (t) =>
+              t != null &&
+              t.amount == amount &&
+              (noteSubstring == null ||
+                  (t.note?.contains(noteSubstring) ?? false)),
+          orElse: () => null,
+        );
+
+    if (matching != null) {
+      await deleteTransaction(matching.id);
+    } else {
+      state = state.copyWith(
+        todaySpent: (state.todaySpent - amount).clamp(0.0, double.infinity),
+        totalSpentAllTime:
+            (state.totalSpentAllTime - amount).clamp(0.0, double.infinity),
+      );
+    }
+  }
 }
 
 // ─────────────────────────────────────────────────────────

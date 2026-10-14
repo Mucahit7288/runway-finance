@@ -444,7 +444,7 @@ class _ProfileCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Alex Mercer',
+                      'Kullanıcı Hesabı',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w600,

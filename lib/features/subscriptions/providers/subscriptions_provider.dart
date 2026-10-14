@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/database_provider.dart';
 import '../../../data/repositories/subscription_repository.dart';
+import '../../dashboard/providers/capital_provider.dart';
+import '../../transactions/providers/account_provider.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Model
@@ -16,6 +18,8 @@ class SubscriptionItem {
   final bool isActive;
   final bool reminderEnabled;
   final bool isPaidThisMonth;
+  final int? accountId;
+  final String? accountName;
 
   const SubscriptionItem({
     required this.id,
@@ -27,6 +31,8 @@ class SubscriptionItem {
     this.isActive = true,
     this.reminderEnabled = true,
     this.isPaidThisMonth = false,
+    this.accountId,
+    this.accountName,
   });
 
   int get daysUntilPayment {
@@ -53,6 +59,8 @@ class SubscriptionItem {
     bool? isActive,
     bool? reminderEnabled,
     bool? isPaidThisMonth,
+    int? accountId,
+    String? accountName,
   }) {
     return SubscriptionItem(
       id: id ?? this.id,
@@ -64,6 +72,8 @@ class SubscriptionItem {
       isActive: isActive ?? this.isActive,
       reminderEnabled: reminderEnabled ?? this.reminderEnabled,
       isPaidThisMonth: isPaidThisMonth ?? this.isPaidThisMonth,
+      accountId: accountId ?? this.accountId,
+      accountName: accountName ?? this.accountName,
     );
   }
 }
@@ -94,7 +104,7 @@ class SubscriptionsState {
 }
 
 // ─────────────────────────────────────────────────────────
-//  NOTIFIER (Drift SQLite persistence)
+//  NOTIFIER (Drift SQLite persistence + Mükerrer Ödeme Engeli)
 // ─────────────────────────────────────────────────────────
 class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
   final SubscriptionRepository _subRepo;
@@ -106,18 +116,24 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
   Future<void> _loadFromDatabase() async {
     try {
       final dbSubs = await _subRepo.getAllSubscriptions();
+      final metas = await _subRepo.getAllSubscriptionMetas();
+      final now = DateTime.now();
+      final paidIds = await _subRepo.getPaidSubscriptionIdsForMonth(now.year, now.month);
+
       final items = dbSubs.map((s) {
-        String emoji = '📄';
-        if (s.name.toLowerCase().contains('kira') ||
-            s.name.toLowerCase().contains('yurt')) {
-          emoji = '🏠';
-        } else if (s.name.toLowerCase().contains('spotify')) {
-          emoji = '🎵';
-        } else if (s.name.toLowerCase().contains('netflix')) {
-          emoji = '🎬';
-        } else if (s.name.toLowerCase().contains('internet') ||
-            s.name.toLowerCase().contains('telefon')) {
-          emoji = '📱';
+        final meta = metas[s.id];
+        String emoji = meta?.emoji ?? '📄';
+        if (emoji == '📄') {
+          final n = s.name.toLowerCase();
+          if (n.contains('kira') || n.contains('yurt')) {
+            emoji = '🏠';
+          } else if (n.contains('spotify')) {
+            emoji = '🎵';
+          } else if (n.contains('netflix')) {
+            emoji = '🎬';
+          } else if (n.contains('internet') || n.contains('telefon')) {
+            emoji = '📱';
+          }
         }
 
         return SubscriptionItem(
@@ -128,6 +144,9 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
           amount: s.amount,
           paymentDay: s.paymentDay,
           isActive: s.isActive,
+          isPaidThisMonth: paidIds.contains(s.id),
+          accountId: meta?.accountId,
+          accountName: meta?.accountName,
         );
       }).toList();
 
@@ -143,6 +162,9 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
       amount: item.amount,
       paymentDay: item.paymentDay,
       categoryName: item.category,
+      accountId: item.accountId,
+      accountName: item.accountName,
+      emoji: item.emoji,
     );
 
     final newItem = item.copyWith(id: created.id.toString());
@@ -152,16 +174,97 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
     );
   }
 
-  void togglePaid(String id) {
-    state = SubscriptionsState(
-      items: state.items.map((s) {
-        if (s.id == id) {
-          return s.copyWith(isPaidThisMonth: !s.isPaidThisMonth);
+  /// Ödendi / Ödenmedi durumunu güvenle değiştirir (Mükerrer çekimi engeller, iadeyi sağlar)
+  Future<bool> togglePaid(
+    String id, {
+    AccountsNotifier? accountsNotifier,
+    CapitalNotifier? capitalNotifier,
+  }) async {
+    final item = state.items.cast<SubscriptionItem?>().firstWhere(
+          (s) => s?.id == id,
+          orElse: () => null,
+        );
+    if (item == null) return false;
+
+    final intId = int.tryParse(id) ?? 0;
+    final now = DateTime.now();
+
+    if (!item.isPaidThisMonth) {
+      // ÖDENMEDİ -> ÖDENDİ (Sadece 1 kez çekilir)
+      final recorded = await _subRepo.recordPayment(
+        subscriptionId: intId,
+        year: now.year,
+        month: now.month,
+        amount: item.amount,
+        accountId: item.accountId,
+      );
+
+      if (!recorded) {
+        // Zaten bu ay ödenmiş, mükerrer düşüş engellendi!
+        return false;
+      }
+
+      // 1. Seçili hesap varsa bakiyesinden düş
+      if (item.accountId != null && accountsNotifier != null) {
+        await accountsNotifier.deductFromAccount(item.accountId!, item.amount);
+      }
+
+      // 2. Sermaye harcaması olarak düş
+      if (capitalNotifier != null) {
+        await capitalNotifier.addManualExpense(
+          category: item.category,
+          amount: item.amount,
+          note: '${item.emoji} ${item.name} – Aylık abonelik',
+        );
+      }
+
+      // 3. State'i güncelle
+      state = SubscriptionsState(
+        items: state.items.map((s) {
+          if (s.id == id) {
+            return s.copyWith(isPaidThisMonth: true);
+          }
+          return s;
+        }).toList(),
+        isLoading: false,
+      );
+      return true;
+    } else {
+      // ÖDENDİ -> ÖDENMEDİ (İade et)
+      final record = await _subRepo.revertPayment(
+        subscriptionId: intId,
+        year: now.year,
+        month: now.month,
+      );
+
+      if (record != null) {
+        // 1. Seçili hesaba parayı iade et
+        final targetAccountId = record.accountId ?? item.accountId;
+        if (targetAccountId != null && accountsNotifier != null) {
+          await accountsNotifier.refundToAccount(targetAccountId, record.amount);
         }
-        return s;
-      }).toList(),
-      isLoading: false,
-    );
+
+        // 2. Sermaye harcamasını iade et
+        if (capitalNotifier != null) {
+          await capitalNotifier.refundExpense(
+            amount: record.amount,
+            noteSubstring: item.name,
+          );
+        }
+      }
+
+      // 3. State'i güncelle
+      state = SubscriptionsState(
+        items: state.items.map((s) {
+          if (s.id == id) {
+            return s.copyWith(isPaidThisMonth: false);
+          }
+          return s;
+        }).toList(),
+        isLoading: false,
+      );
+      return false;
+    }
   }
 
   Future<void> updateSubscription(SubscriptionItem item) async {
@@ -173,6 +276,9 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
         amount: item.amount,
         paymentDay: item.paymentDay,
         categoryName: item.category,
+        accountId: item.accountId,
+        accountName: item.accountName,
+        emoji: item.emoji,
       );
     }
 

@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
+import '../providers/account_provider.dart';
 import '../../settings/presentation/profile_security_screen.dart';
 
 // ─────────────────────────────────────────────────────────
@@ -105,37 +107,14 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
     const _Category('Diğer', 'Diğer', Icons.more_horiz),
   ];
 
-  // ── Hesap Listesi ────────────────────────────────────
-  static const List<_AccountItem> _accounts = [
-    _AccountItem(
-      id: 'garanti_tl',
-      name: 'Garanti BBVA Vadesiz TL',
-      shortName: 'Vadesiz TL (•••• 4012)',
-      balance: '₺18.420',
-      icon: Icons.account_balance_outlined,
-    ),
-    _AccountItem(
-      id: 'vadeli_birikim',
-      name: 'Vadeli Birikim Hesabı',
-      shortName: 'Vadeli Birikim (•••• 8821)',
-      balance: '₺45.000',
-      icon: Icons.savings_outlined,
-    ),
-    _AccountItem(
-      id: 'yatirim_portfoy',
-      name: 'Yatırım & Portföy Hesabı',
-      shortName: 'Yatırım Hesabı (•••• 1094)',
-      balance: '₺62.150',
-      icon: Icons.trending_up_outlined,
-    ),
-    _AccountItem(
-      id: 'nakit_cuzdan',
-      name: 'Nakit Cüzdan',
-      shortName: 'Nakit Cüzdan',
-      balance: '₺2.350',
-      icon: Icons.payments_outlined,
-    ),
-  ];
+  // ── Varsayılan Başlangıç Hesabı ─────────────────────
+  static const _defaultAccount = _AccountItem(
+    id: 'default_cash',
+    name: 'Nakit Cüzdan',
+    shortName: 'Nakit Cüzdan',
+    balance: '0,00 ₺',
+    icon: Icons.payments_outlined,
+  );
 
   // ── State ─────────────────────────────────────────────
   late TxType _type;
@@ -161,9 +140,26 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
   void initState() {
     super.initState();
     _type = widget.initialType;
-    _selectedAccount = _accounts.first;
+    _selectedAccount = _defaultAccount;
     final cats = _currentCategories;
     _selectedCategory = cats.isNotEmpty ? cats.first.name : 'Diğer';
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final accounts = ref.read(accountsProvider);
+      if (accounts.isNotEmpty && _selectedAccount == _defaultAccount) {
+        final first = accounts.first;
+        setState(() {
+          _selectedAccount = _AccountItem(
+            id: first.id.toString(),
+            name: first.name,
+            shortName: first.name,
+            balance: CalculationUtils.formatCurrency(first.balance),
+            icon: first.icon,
+          );
+        });
+      }
+    });
   }
 
   @override
@@ -282,20 +278,30 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
         ? (_hasReceipt ? '$noteText [Fiş: $_receiptFileName]' : noteText)
         : (_hasReceipt ? 'Fiş: $_receiptFileName (${_selectedAccount.shortName})' : null);
 
+    final accountId = int.tryParse(_selectedAccount.id);
     if (_type == TxType.income) {
       notifier.addCapitalInflow(_amount);
+      if (accountId != null) {
+        ref.read(accountsProvider.notifier).refundToAccount(accountId, _amount);
+      }
     } else if (_type == TxType.expense) {
       notifier.addManualExpense(
         category: _selectedCategory,
         amount: _amount,
         note: effectiveNote,
       );
+      if (accountId != null) {
+        ref.read(accountsProvider.notifier).deductFromAccount(accountId, _amount);
+      }
     } else if (_type == TxType.transfer) {
       notifier.addManualExpense(
         category: _selectedCategory,
         amount: _amount,
         note: effectiveNote ?? 'Transfer ($_selectedCategory)',
       );
+      if (accountId != null) {
+        ref.read(accountsProvider.notifier).deductFromAccount(accountId, _amount);
+      }
     }
 
     await Future.delayed(const Duration(milliseconds: 700));
@@ -313,6 +319,19 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
   // ── Hesap Seçici Bottom Sheet ─────────────────────────
   void _showAccountPickerSheet() {
     HapticFeedback.selectionClick();
+    final realAccounts = ref.read(accountsProvider);
+    final availableAccounts = realAccounts.isNotEmpty
+        ? realAccounts
+            .map((acc) => _AccountItem(
+                  id: acc.id.toString(),
+                  name: acc.name,
+                  shortName: acc.name,
+                  balance: CalculationUtils.formatCurrency(acc.balance),
+                  icon: acc.icon,
+                ))
+            .toList()
+        : [_defaultAccount];
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -371,7 +390,33 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
                 ],
               ),
               const SizedBox(height: 16),
-              ..._accounts.map((acc) {
+              if (realAccounts.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.outlineVariant.withValues(alpha: 0.5)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.info_outline, size: 18, color: AppColors.onSurfaceVariant),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Cüzdanınızda kayıtlı hesap bulunmuyor. Varsayılan nakit hesabı seçili.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ...availableAccounts.map((acc) {
                 final isSelected = acc.id == _selectedAccount.id;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),

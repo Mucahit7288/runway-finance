@@ -22,8 +22,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _rememberMe = true;
   bool _obscurePassword = true;
 
-  final _emailCtrl = TextEditingController(text: 'alex.mercer@kinetic.io');
-  final _passwordCtrl = TextEditingController(text: '••••••••••••');
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
 
   @override
   void dispose() {
@@ -355,7 +355,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 2),
                           const Text(
-                            'Alex Mercer',
+                            'Kullanıcı Hesabı',
                             style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 17,
@@ -365,7 +365,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            _emailCtrl.text,
+                            _emailCtrl.text.isNotEmpty
+                                ? _emailCtrl.text
+                                : 'Giriş yapmak için PIN girin',
                             style: const TextStyle(
                               fontSize: 12,
                               color: AppColors.onSurfaceVariant,

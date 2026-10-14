@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../providers/subscriptions_provider.dart';
+import '../../transactions/providers/account_provider.dart';
 import '../../settings/presentation/profile_security_screen.dart';
 import 'add_subscription_screen.dart';
 
@@ -733,23 +734,33 @@ class _SubscriptionToggle extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return GestureDetector(
-      onTap: () {
+      onTap: () async {
         HapticFeedback.lightImpact();
-        // isPaidThisMonth toggle olarak kullan (ödendi işareti)
-        ref.read(subscriptionsProvider.notifier).togglePaid(item.id);
+        final wasPaid = item.isPaidThisMonth;
+        final successOrPaid =
+            await ref.read(subscriptionsProvider.notifier).togglePaid(
+                  item.id,
+                  accountsNotifier: ref.read(accountsProvider.notifier),
+                  capitalNotifier: ref.read(capitalProvider.notifier),
+                );
 
-        if (!item.isPaidThisMonth) {
-          // Ödendi olarak işaretlenince sermayeden düş
-          ref.read(capitalProvider.notifier).addManualExpense(
-                category: item.category,
-                amount: item.amount,
-                note: '${item.emoji} ${item.name} – Aylık abonelik',
-              );
+        if (!context.mounted) return;
+
+        if (!wasPaid && successOrPaid) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                '${item.name} ödendi olarak işaretlendi '
-                '(${CalculationUtils.formatCurrency(item.amount)})',
+                '${item.name} ödendi olarak işaretlendi ve bakiyeden düşüldü (${CalculationUtils.formatCurrency(item.amount)})',
+              ),
+              duration: const Duration(seconds: 2),
+              backgroundColor: AppColors.secondary,
+            ),
+          );
+        } else if (wasPaid) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                '${item.name} ödenmedi olarak işaretlendi ve bakiye iade edildi (${CalculationUtils.formatCurrency(item.amount)})',
               ),
               duration: const Duration(seconds: 2),
             ),

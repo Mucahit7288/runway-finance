@@ -26,7 +26,7 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
   late final TextEditingController _phoneController;
   late final TextEditingController _bioController;
 
-  String _phoneNumber = '+90 (532) ••• •• 42';
+  String _phoneNumber = 'Belirtilmedi';
   String _selectedCurrency = 'Türk Lirası (TRY)';
   String _currencySymbol = '₺';
 
@@ -55,12 +55,11 @@ class _ProfileSecurityScreenState extends State<ProfileSecurityScreen> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: 'Alex Mercer');
-    _usernameController = TextEditingController(text: 'alexmercer');
-    _emailController = TextEditingController(text: 'alex.mercer@kinetic.io');
-    _phoneController = TextEditingController(text: '+90 532 555 4242');
-    _bioController =
-        TextEditingController(text: 'Kişisel birikim ve akıllı bütçe yönetimi');
+    _nameController = TextEditingController();
+    _usernameController = TextEditingController();
+    _emailController = TextEditingController();
+    _phoneController = TextEditingController();
+    _bioController = TextEditingController();
   }
 
   @override

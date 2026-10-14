@@ -10,7 +10,6 @@ import '../../transactions/presentation/add_transaction_screen.dart';
 import '../../transactions/presentation/transaction_detail_screen.dart';
 import '../../ai_advisor/presentation/ai_advisor_screen.dart';
 import 'notifications_screen.dart';
-import '../../settings/presentation/profile_security_screen.dart';
 import '../../../main.dart' show currentTabProvider, walletInitialSubTabProvider;
 
 // ── Balance visibility provider ───────────────────────────────────────────────
@@ -121,15 +120,13 @@ class DashboardScreen extends ConsumerWidget {
             );
           },
         ),
-        // Profil avatarı
+        // Profil avatarı — Doğrudan Ayarlar (Settings) sekmesine geçiş
         Padding(
           padding: const EdgeInsets.only(right: 16),
           child: GestureDetector(
             onTap: () {
               HapticFeedback.selectionClick();
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ProfileSecurityScreen()),
-              );
+              ref.read(currentTabProvider.notifier).state = 4;
             },
             child: Container(
               width: 32,
@@ -149,9 +146,24 @@ class DashboardScreen extends ConsumerWidget {
 
 // ── 1. Karşılama Bölümü ───────────────────────────────────────────────────────
 
-class _GreetingSection extends StatelessWidget {
+class _GreetingSection extends ConsumerWidget {
+  const _GreetingSection();
+
+  String _getTimeBasedGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour >= 6 && hour < 12) {
+      return 'Günaydın 👋';
+    } else if (hour >= 12 && hour < 18) {
+      return 'İyi Günler 👋';
+    } else if (hour >= 18 && hour < 22) {
+      return 'İyi Akşamlar 👋';
+    } else {
+      return 'İyi Geceler 👋';
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Row(
       children: [
         Expanded(
@@ -160,9 +172,9 @@ class _GreetingSection extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Text(
-                    'İyi günler, Alex',
-                    style: TextStyle(
+                  Text(
+                    _getTimeBasedGreeting(),
+                    style: const TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
@@ -192,24 +204,31 @@ class _GreetingSection extends StatelessWidget {
             ],
           ),
         ),
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.surfaceContainerHigh,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: const Icon(
-            Icons.account_balance_outlined,
-            size: 20,
-            color: AppColors.onSurface,
+        // Banka / Cüzdan ikonu — Doğrudan Cüzdan sekmesine geçiş
+        GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            ref.read(currentTabProvider.notifier).state = 0;
+          },
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surfaceContainerHigh,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.account_balance_outlined,
+              size: 20,
+              color: AppColors.onSurface,
+            ),
           ),
         ),
       ],
@@ -322,34 +341,35 @@ class _TotalAssetCardState extends ConsumerState<_TotalAssetCard> {
                   ),
                 ),
               ),
-              // Aylık değişim rozeti
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.secondaryFixed,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.trending_up,
-                      size: 14,
-                      color: AppColors.onSurface,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '+%${monthlyGrowth.toStringAsFixed(1)} bu ay',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+              // Aylık değişim rozeti (yalnızca sermaye tanımlıysa göster)
+              if (widget.capitalState.totalCapital > 0)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.secondaryFixed,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.trending_up,
+                        size: 14,
                         color: AppColors.onSurface,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 4),
+                      Text(
+                        '+%${monthlyGrowth.toStringAsFixed(1)} bu ay',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 4),
@@ -359,32 +379,46 @@ class _TotalAssetCardState extends ConsumerState<_TotalAssetCard> {
           ),
           const SizedBox(height: 16),
           // Sparkline mini grafik
-          _SparklineChart(),
+          _SparklineChart(
+            hasData: widget.capitalState.totalCapital > 0 ||
+                widget.capitalState.recentTransactions.isNotEmpty,
+          ),
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text('1 Eki', style: TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant)),
-              Text('10 Eki', style: TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant)),
-              Text('20 Eki', style: TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant)),
-              Text('Bugün', style: TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant)),
+            children: [
+              Text('1 ${_getMonthAbbr()}', style: const TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant)),
+              Text('10 ${_getMonthAbbr()}', style: const TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant)),
+              Text('20 ${_getMonthAbbr()}', style: const TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant)),
+              const Text('Bugün', style: TextStyle(fontSize: 10, color: AppColors.onSurfaceVariant)),
             ],
           ),
         ],
       ),
     );
   }
+
+  String _getMonthAbbr() {
+    const months = [
+      'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
+      'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
+    ];
+    return months[DateTime.now().month - 1];
+  }
 }
 
 // ── Sparkline SVG-benzeri çizgi grafik ───────────────────────────────────────
 
 class _SparklineChart extends StatelessWidget {
+  final bool hasData;
+  const _SparklineChart({this.hasData = true});
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 40,
       child: CustomPaint(
-        painter: _SparklinePainter(),
+        painter: _SparklinePainter(hasData: hasData),
         child: Container(),
       ),
     );
@@ -392,16 +426,28 @@ class _SparklineChart extends StatelessWidget {
 }
 
 class _SparklinePainter extends CustomPainter {
+  final bool hasData;
+  _SparklinePainter({this.hasData = true});
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.secondary
+      ..color = hasData ? AppColors.secondary : AppColors.outlineVariant.withValues(alpha: 0.4)
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    // Verilere dayalı örnek sparkline noktaları (0=sol, 1=sağ, Y=0 üst, 1 alt)
+    if (!hasData) {
+      canvas.drawLine(
+        Offset(0, size.height * 0.7),
+        Offset(size.width, size.height * 0.7),
+        paint,
+      );
+      return;
+    }
+
+    // Verilere dayalı sparkline noktaları (0=sol, 1=sağ, Y=0 üst, 1 alt)
     final points = [
       Offset(0, size.height * 0.8),
       Offset(size.width * 0.22, size.height * 0.70),
@@ -441,7 +487,8 @@ class _SparklinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _SparklinePainter oldDelegate) =>
+      oldDelegate.hasData != hasData;
 }
 
 // ── 3. Hızlı Aksiyonlar ──────────────────────────────────────────────────────
@@ -602,7 +649,7 @@ class _IncomeExpenseRow extends StatelessWidget {
           child: _SummaryCard(
             label: 'GELİR',
             amount: capitalState.totalCapital,
-            subLabel: '+%12 bu ay',
+            subLabel: capitalState.totalCapital > 0 ? 'Toplam sermaye' : '0,00 ₺',
             subColor: AppColors.secondary,
             iconBg: AppColors.secondaryFixed,
             iconColor: AppColors.onSurface,
@@ -615,7 +662,7 @@ class _IncomeExpenseRow extends StatelessWidget {
           child: _SummaryCard(
             label: 'GİDER',
             amount: monthlyExpense,
-            subLabel: 'Bütçe dahilinde',
+            subLabel: monthlyExpense > 0 ? 'Bu ay harcanan' : '0,00 ₺',
             subColor: AppColors.onSurfaceVariant,
             iconBg: AppColors.errorContainer,
             iconColor: AppColors.error,

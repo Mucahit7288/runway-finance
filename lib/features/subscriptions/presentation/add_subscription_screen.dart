@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/calculation_utils.dart';
 import '../providers/subscriptions_provider.dart';
+import '../../transactions/providers/account_provider.dart';
 
 // ═══════════════════════════════════════════════════════════
 //  Popüler Servis Modeli
@@ -109,6 +111,10 @@ class _AddSubscriptionScreenState
   bool _isSaving = false;
   bool _saved = false;
 
+  int? _selectedAccountId;
+  String? _selectedAccountName;
+  double? _selectedAccountBalance;
+
   late final TextEditingController _nameCtrl;
   late final TextEditingController _amountCtrl;
   late DateTime _paymentDate;
@@ -141,6 +147,8 @@ class _AddSubscriptionScreenState
     super.initState();
     final edit = widget.itemToEdit;
     if (edit != null) {
+      _selectedAccountId = edit.accountId;
+      _selectedAccountName = edit.accountName;
       _nameCtrl = TextEditingController(text: edit.name);
       _amountCtrl = TextEditingController(
         text: edit.amount.toStringAsFixed(2).replaceAll('.', ','),
@@ -243,6 +251,182 @@ class _AddSubscriptionScreenState
     return '${d.day} ${months[d.month]} ${d.year}';
   }
 
+  // ── Hesap Seçici ───────────────────────────────────────
+  void _pickAccount(List<AccountItem> accounts) {
+    HapticFeedback.selectionClick();
+    if (accounts.isEmpty) {
+      showModalBottomSheet(
+        context: context,
+        backgroundColor: AppColors.surfaceContainerLowest,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (ctx) => Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.surfaceContainerHigh,
+                ),
+                child: const Icon(
+                  Icons.account_balance_wallet_outlined,
+                  size: 24,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Henüz Hesap Eklenmedi',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurface,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Abonelik ödemelerinizi takip edebilmek ve bakiyeden otomatik düşebilmek için lütfen önce Cüzdan sekmesinden bir hesap ekleyin.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.onSurface,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Anladım'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      return;
+    }
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Ödeme Yapılacak Hesabı Seçin',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 20),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: AppColors.surfaceVariant),
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: accounts.length,
+                  separatorBuilder: (_, _) =>
+                      const Divider(height: 1, indent: 64, color: AppColors.surfaceVariant),
+                  itemBuilder: (_, i) {
+                    final acc = accounts[i];
+                    final isSelected = acc.id == _selectedAccountId;
+                    return ListTile(
+                      leading: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isSelected
+                              ? AppColors.secondaryFixed
+                              : AppColors.surfaceContainerHigh,
+                        ),
+                        child: Icon(acc.icon, size: 20, color: AppColors.onSurface),
+                      ),
+                      title: Text(
+                        acc.name,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                      subtitle: Text(
+                        acc.type,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            CalculationUtils.formatCurrency(acc.balance),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isSelected ? AppColors.secondary : AppColors.onSurface,
+                            ),
+                          ),
+                          if (isSelected) ...[
+                            const SizedBox(width: 8),
+                            const Icon(Icons.check_circle, size: 18, color: AppColors.secondary),
+                          ],
+                        ],
+                      ),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          _selectedAccountId = acc.id;
+                          _selectedAccountName = acc.name;
+                          _selectedAccountBalance = acc.balance;
+                        });
+                        Navigator.pop(ctx);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   // ── Kaydet ───────────────────────────────────────────
   Future<void> _save() async {
     final name = _nameCtrl.text.trim();
@@ -271,6 +455,8 @@ class _AddSubscriptionScreenState
       amount: _monthlyAmount,
       paymentDay: _paymentDay,
       reminderEnabled: _reminderEnabled,
+      accountId: _selectedAccountId,
+      accountName: _selectedAccountName,
     );
 
     if (widget.itemToEdit != null) {
@@ -306,6 +492,15 @@ class _AddSubscriptionScreenState
   // ═══════════════════════════════════════════════════════════
   @override
   Widget build(BuildContext context) {
+    final accounts = ref.watch(accountsProvider);
+
+    // İlk hesap otomatik seçilebilir eğer kullanıcı daha önce seçmediyse ve hesap varsa
+    if (_selectedAccountId == null && accounts.isNotEmpty && widget.itemToEdit == null) {
+      _selectedAccountId = accounts.first.id;
+      _selectedAccountName = accounts.first.name;
+      _selectedAccountBalance = accounts.first.balance;
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: _buildAppBar(),
@@ -342,6 +537,10 @@ class _AddSubscriptionScreenState
                 daysUntilLabel: _daysUntilLabel,
                 formatDate: _formatDateLabel,
                 onPickDate: _pickDate,
+                selectedAccountName: _selectedAccountName,
+                selectedAccountBalance: _selectedAccountBalance,
+                hasAccounts: accounts.isNotEmpty,
+                onPickAccount: () => _pickAccount(accounts),
               ),
               const SizedBox(height: 16),
 
@@ -853,6 +1052,10 @@ class _DetailsCard extends StatelessWidget {
   final String daysUntilLabel;
   final String Function(DateTime) formatDate;
   final VoidCallback onPickDate;
+  final String? selectedAccountName;
+  final double? selectedAccountBalance;
+  final bool hasAccounts;
+  final VoidCallback onPickAccount;
 
   const _DetailsCard({
     required this.nameCtrl,
@@ -862,6 +1065,10 @@ class _DetailsCard extends StatelessWidget {
     required this.daysUntilLabel,
     required this.formatDate,
     required this.onPickDate,
+    this.selectedAccountName,
+    this.selectedAccountBalance,
+    required this.hasAccounts,
+    required this.onPickAccount,
   });
 
   @override
@@ -993,27 +1200,37 @@ class _DetailsCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
 
-          // Ödeme Hesabı
+          // Ödeme Hesabı (Dinamik ve Aktif)
           _FormRow(
             icon: Icons.account_balance_wallet_outlined,
             label: 'ÖDEME YAPILACAK HESAP',
-            value: 'Vadesiz TL (•••• 4012)',
+            value: selectedAccountName ?? (hasAccounts ? 'Hesap Seçin' : 'Hesap Bulunmuyor'),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
-              children: const [
-                Text(
-                  '₺18.420',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.onSurfaceVariant,
+              children: [
+                if (selectedAccountBalance != null)
+                  Text(
+                    CalculationUtils.formatCurrency(selectedAccountBalance!),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  )
+                else if (!hasAccounts)
+                  const Text(
+                    'Hesap Ekle',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.secondary,
+                    ),
                   ),
-                ),
-                SizedBox(width: 2),
-                Icon(Icons.expand_more, size: 18, color: AppColors.outline),
+                const SizedBox(width: 4),
+                const Icon(Icons.expand_more, size: 18, color: AppColors.outline),
               ],
             ),
-            onTap: () {},
+            onTap: onPickAccount,
           ),
         ],
       ),
