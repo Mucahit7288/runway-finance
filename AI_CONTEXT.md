@@ -254,3 +254,43 @@ Gelir, gider ve bütçe hareketlerini tutar.
 - **Yerelleştirme:** `AppStrings` (`lib/utils/app_strings.dart`) ile Türkçe ve İngilizce string haritası.
 - **Ayarlar Ekranı:** Tema seçici modalı (`_ThemeSheet`) ve Dil seçici modalı (`_LanguageSheet`).
 
+---
+
+## 9. ☁️ Faz 5: Firebase Entegrasyonu & Cloud Firestore Hibrit Senkronizasyon
+
+### 1. Firebase Mimarisi & Gradle Yapılandırması
+- **Paketler:** `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_sign_in`.
+- **Root Gradle (`android/build.gradle.kts`):** `id("com.google.gms.google-services") version "4.4.2" apply false` eklendi.
+- **App Gradle (`android/app/build.gradle.kts`):** `id("com.google.gms.google-services")` plugin'i uygulandı.
+- **Başlangıç:** `lib/main.dart` içinde `await Firebase.initializeApp();` ile başlatıldı.
+
+### 2. Gerçek Google & E-posta Kimlik Doğrulama (`lib/services/auth_service.dart`)
+- **`FirebaseAuthService`:**
+  - Gerçek Google Sign-In (`signInWithGoogle`) ve Firebase Auth credential eşleme.
+  - E-posta & Şifre kaydı (`registerWithEmail`) ve girişi (`signInWithEmail`).
+  - Çift yönlü çıkış (`signOut`): Hem Firebase Auth hem de GoogleSignIn oturumunu kapatır.
+  - Şifre sıfırlama (`sendPasswordResetEmail`).
+- **Offline-First Hibrit Entegrasyon (`auth_provider.dart`):**
+  - Cihaz çevrimdışıyken veya Firebase bağlantı hatası oluştuğunda `SharedPreferences` yerel oturumu korunur ve uygulama anında açılır.
+  - Firebase oturumu başarılı olduğunda `firebaseUid`, `displayName`, `email` profil state'ine ve yerel depolamaya aktarılır.
+  - `UserProfile` modeline `firebaseUid` ve `isFirebaseLinked` alanları geriye dönük uyumlu (null-safe) olarak eklendi.
+
+### 3. Cloud Firestore Hibrit Senkronizasyon Servisi (`lib/services/cloud_sync_service.dart`)
+- **Veritabanı Yapısı:**
+  - `users/{uid}/accounts/`: Kullanıcının banka, kredi kartı, nakit hesapları (id, name, type, balance, iban, isActive, createdAt, updatedAt).
+  - `users/{uid}/transactions/`: Harcama ve gelir kayıtları (id, amount, category, date, note, isIncome, isImpulse, updatedAt).
+  - `users/{uid}/settings/data`: Günlük/aylık limitler, tema modu, dil, Gemini API anahtarı.
+- **İki Yönlü Eşitleme (`syncAll`):**
+  - Yerel verileri (SQLite & SharedPreferences) Firestore'a yükler (`SetOptions(merge: true)`).
+  - Buluttaki eksik hesap veya işlemleri yerel SQLite veritabanına ekler.
+  - Arka planda sessiz senkronizasyon (Uygulama açılışında ve öne gelme lifecycle durumunda).
+  - Senkronizasyon durumları (`CloudSyncStatus`): idle, syncing, success, offline, notLoggedIn, error.
+  - Son senkronizasyon zamanı (`_kLastSyncKey`) `SharedPreferences` üzerinde ISO formatında kalıcı tutulur.
+
+### 4. Ayarlar Ekranı Bulut Yönetim Arayüzü
+- **Bulut Senkronizasyonu Kartı:** "Bulut & Veri Senkronizasyonu" başlığı altında `ListenableBuilder` ile anlık güncellenen durum göstergesi.
+- **Durum Bilgisi:** "Son: 14.10.2026 18:05" veya "Henüz senkronize edilmedi", aktif bulut/çevrimdışı rozeti.
+- **Manuel Eşitle Butonu:** "Şimdi Eşitle" butonu ile anında iki yönlü senkronizasyon, yükleme animasyonu ve sonuç SnackBar bildirimi.
+- **Profil Kartı:** Kullanıcı Firebase ile bağlı olduğunda Profil kartında özel yeşil "Bulut" rozeti gösterilir.
+
+

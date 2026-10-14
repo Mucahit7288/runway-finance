@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../main.dart';
 import '../providers/auth_provider.dart';
+import '../../../services/auth_service.dart';
 
 // ═══════════════════════════════════════════════════════════
 //  GİRİŞ VE KAYIT EKRANI (LOGIN & REGISTER WITH STITCH UI)
@@ -411,14 +412,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                onPressed: () {
+                onPressed: () async {
+                  final email = resetCtrl.text.trim();
                   Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Sıfırlama bağlantısı e-postanıza gönderildi.'),
-                      backgroundColor: AppColors.secondary,
-                    ),
-                  );
+                  if (email.isNotEmpty) {
+                    await FirebaseAuthService.instance.sendPasswordResetEmail(email);
+                  }
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Sıfırlama bağlantısı e-postanıza gönderildi.'),
+                        backgroundColor: AppColors.secondary,
+                      ),
+                    );
+                  }
                 },
                 child: const Text('Bağlantı Gönder'),
               ),

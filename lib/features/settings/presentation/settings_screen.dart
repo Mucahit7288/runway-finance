@@ -11,6 +11,9 @@ import '../../dashboard/providers/capital_provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../widgets/sms_expense_prompt_dialog.dart';
 import '../../../services/smart_notification_service.dart';
+import '../../../services/cloud_sync_service.dart';
+import '../../../main.dart';
+import '../../transactions/providers/account_provider.dart';
 import 'profile_security_screen.dart';
 import 'two_factor_setup_screen.dart';
 
@@ -239,11 +242,100 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               const SizedBox(height: 20),
 
-              // 5. Veri ve Yedekleme Bölümü
-              _SectionHeader(label: 'Veri ve Yedekleme'),
+              // 5. Veri ve Bulut Senkronizasyonu Bölümü
+              _SectionHeader(label: 'Bulut & Veri Senkronizasyonu'),
               const SizedBox(height: 8),
               _SettingsGroup(
                 children: [
+                  ListenableBuilder(
+                    listenable: CloudSyncService.instance,
+                    builder: (ctx, _) {
+                      final syncService = CloudSyncService.instance;
+                      final isSyncing = syncService.isSyncing;
+                      final user = ref.watch(authProvider);
+
+                      return _NavRow(
+                        icon: Icons.cloud_sync_outlined,
+                        title: 'Bulut Senkronizasyonu',
+                        subtitleWidget: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isSyncing
+                                  ? 'Bulut ile eşitleniyor...'
+                                  : 'Son: ${syncService.formattedLastSyncTime}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: user.isFirebaseLinked
+                                        ? AppColors.secondary
+                                        : AppColors.outlineVariant,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  user.isFirebaseLinked
+                                      ? 'Cloud Firestore Aktif'
+                                      : 'Yerel Mod (Offline-First)',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: user.isFirebaseLinked
+                                        ? AppColors.secondary
+                                        : AppColors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        trailingWidget: isSyncing
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                                ),
+                              )
+                            : OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  side: const BorderSide(color: AppColors.outlineVariant),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                                onPressed: () => _handleManualCloudSync(context),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.sync, size: 14, color: AppColors.onSurface),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Eşitle',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.onSurface),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                        onTap: () => _handleManualCloudSync(context),
+                      );
+                    },
+                  ),
+                  _Divider(),
                   _NavRow(
                     icon: Icons.file_download_outlined,
                     title: 'Çevrimdışı Verileri Dışa Aktar',
@@ -452,6 +544,38 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
       builder: (_) => _BackupSheet(state: state),
     );
+  }
+
+  Future<void> _handleManualCloudSync(BuildContext context) async {
+    HapticFeedback.mediumImpact();
+    final messenger = ScaffoldMessenger.of(context);
+    final user = ref.read(authProvider);
+
+    if (!user.isLoggedIn) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Senkronizasyon için önce giriş yapmalısınız.'),
+          backgroundColor: AppColors.warning,
+        ),
+      );
+      return;
+    }
+
+    final db = ref.read(appDatabaseProvider);
+    final success = await CloudSyncService.instance.syncAll(db: db);
+
+    if (mounted) {
+      // Yerel hesap ve durumları güncelle
+      await ref.read(accountsProvider.notifier).loadAccounts();
+
+      final statusMsg = CloudSyncService.instance.statusMessage;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(statusMsg),
+          backgroundColor: success ? AppColors.secondary : AppColors.error,
+        ),
+      );
+    }
   }
 
   void _showGeminiApiKeyDialog(BuildContext context) {
@@ -721,6 +845,32 @@ class _ProfileCard extends ConsumerWidget {
                             ),
                           ),
                         ),
+                        if (user.isFirebaseLinked) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.cloud_done, size: 12, color: AppColors.secondary),
+                                SizedBox(width: 3),
+                                Text(
+                                  'Bulut',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.secondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(width: 6),
                         const Text('•',
                             style: TextStyle(color: AppColors.outlineVariant)),
@@ -980,6 +1130,7 @@ class _NavRow extends StatelessWidget {
   final String? subtitle;
   final Widget? subtitleWidget;
   final String? trailing;
+  final Widget? trailingWidget;
   final VoidCallback onTap;
 
   const _NavRow({
@@ -988,6 +1139,7 @@ class _NavRow extends StatelessWidget {
     this.subtitle,
     this.subtitleWidget,
     this.trailing,
+    this.trailingWidget,
     required this.onTap,
   });
 
@@ -1036,22 +1188,26 @@ class _NavRow extends StatelessWidget {
               ),
             ),
 
-            if (trailing != null) ...[
-              Text(
-                trailing!,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.onSurfaceVariant,
+            if (trailingWidget != null) ...[
+              trailingWidget!,
+            ] else ...[
+              if (trailing != null) ...[
+                Text(
+                  trailing!,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.onSurfaceVariant,
+                  ),
                 ),
+                const SizedBox(width: 4),
+              ],
+              const Icon(
+                Icons.chevron_right,
+                size: 20,
+                color: AppColors.onSurfaceVariant,
               ),
-              const SizedBox(width: 4),
             ],
-            const Icon(
-              Icons.chevron_right,
-              size: 20,
-              color: AppColors.onSurfaceVariant,
-            ),
           ],
         ),
       ),

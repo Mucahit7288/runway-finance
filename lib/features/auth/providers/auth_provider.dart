@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../services/auth_service.dart';
 
 /// Kullanıcı Profil Modeli
 class UserProfile {
@@ -9,6 +10,7 @@ class UserProfile {
   final String? profileImagePath;
   final bool isLoggedIn;
   final String geminiApiKey;
+  final String? firebaseUid;
 
   const UserProfile({
     this.name = '',
@@ -16,12 +18,15 @@ class UserProfile {
     this.profileImagePath,
     this.isLoggedIn = false,
     this.geminiApiKey = '',
+    this.firebaseUid,
   });
 
   bool get hasProfileImage =>
       profileImagePath != null &&
       profileImagePath!.isNotEmpty &&
       File(profileImagePath!).existsSync();
+
+  bool get isFirebaseLinked => firebaseUid != null && firebaseUid!.isNotEmpty;
 
   String get initials {
     final trimmed = name.trim();
@@ -39,6 +44,7 @@ class UserProfile {
     String? profileImagePath,
     bool? isLoggedIn,
     String? geminiApiKey,
+    String? firebaseUid,
     bool clearImage = false,
   }) {
     return UserProfile(
@@ -48,6 +54,7 @@ class UserProfile {
           clearImage ? null : (profileImagePath ?? this.profileImagePath),
       isLoggedIn: isLoggedIn ?? this.isLoggedIn,
       geminiApiKey: geminiApiKey ?? this.geminiApiKey,
+      firebaseUid: firebaseUid ?? this.firebaseUid,
     );
   }
 }
@@ -59,6 +66,7 @@ class AuthNotifier extends StateNotifier<UserProfile> {
   static const _kUserEmail = 'auth_user_email';
   static const _kProfileImage = 'auth_profile_image';
   static const _kGeminiApiKey = 'gemini_api_key';
+  static const _kFirebaseUid = 'auth_firebase_uid';
 
   AuthNotifier() : super(const UserProfile()) {
     _init();
@@ -68,10 +76,22 @@ class AuthNotifier extends StateNotifier<UserProfile> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final isLoggedIn = prefs.getBool(_kIsLoggedIn) ?? false;
-      final name = prefs.getString(_kUserName) ?? '';
-      final email = prefs.getString(_kUserEmail) ?? '';
+      var name = prefs.getString(_kUserName) ?? '';
+      var email = prefs.getString(_kUserEmail) ?? '';
       final imagePath = prefs.getString(_kProfileImage);
       final apiKey = prefs.getString(_kGeminiApiKey) ?? '';
+      var uid = prefs.getString(_kFirebaseUid);
+
+      final fbUser = FirebaseAuthService.instance.currentUser;
+      if (fbUser != null) {
+        uid = fbUser.uid;
+        if (name.isEmpty && fbUser.displayName != null && fbUser.displayName!.isNotEmpty) {
+          name = fbUser.displayName!;
+        }
+        if (email.isEmpty && fbUser.email != null && fbUser.email!.isNotEmpty) {
+          email = fbUser.email!;
+        }
+      }
 
       state = UserProfile(
         name: name,
@@ -79,6 +99,7 @@ class AuthNotifier extends StateNotifier<UserProfile> {
         profileImagePath: imagePath,
         isLoggedIn: isLoggedIn,
         geminiApiKey: apiKey,
+        firebaseUid: uid,
       );
     } catch (_) {
       // Varsayılan boş durum
@@ -92,10 +113,23 @@ class AuthNotifier extends StateNotifier<UserProfile> {
     required String password,
     String? profileImagePath,
   }) async {
+    String? uid;
+    try {
+      final cred = await FirebaseAuthService.instance.registerWithEmail(
+        email: email,
+        password: password,
+        displayName: name,
+      );
+      uid = cred?.user?.uid;
+    } catch (_) {}
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kIsLoggedIn, true);
     await prefs.setString(_kUserName, name.trim());
     await prefs.setString(_kUserEmail, email.trim());
+    if (uid != null) {
+      await prefs.setString(_kFirebaseUid, uid);
+    }
     if (profileImagePath != null && profileImagePath.isNotEmpty) {
       await prefs.setString(_kProfileImage, profileImagePath);
     }
@@ -105,6 +139,7 @@ class AuthNotifier extends StateNotifier<UserProfile> {
       email: email.trim(),
       profileImagePath: profileImagePath,
       isLoggedIn: true,
+      firebaseUid: uid,
     );
   }
 
@@ -113,40 +148,78 @@ class AuthNotifier extends StateNotifier<UserProfile> {
     required String email,
     required String password,
   }) async {
+    String? uid;
+    String? resolvedName;
+
+    try {
+      final cred = await FirebaseAuthService.instance.signInWithEmail(
+        email: email,
+        password: password,
+      );
+      if (cred?.user != null) {
+        uid = cred!.user!.uid;
+        resolvedName = cred.user!.displayName;
+      }
+    } catch (_) {}
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kIsLoggedIn, true);
     final savedName = prefs.getString(_kUserName);
-    final effectiveName = (savedName != null && savedName.isNotEmpty)
-        ? savedName
-        : email.split('@').first;
+    final effectiveName = (resolvedName != null && resolvedName.isNotEmpty)
+        ? resolvedName
+        : ((savedName != null && savedName.isNotEmpty)
+            ? savedName
+            : email.split('@').first);
 
     await prefs.setString(_kUserEmail, email.trim());
     await prefs.setString(_kUserName, effectiveName);
+    if (uid != null) {
+      await prefs.setString(_kFirebaseUid, uid);
+    }
 
     state = state.copyWith(
       email: email.trim(),
       name: effectiveName,
       isLoggedIn: true,
+      firebaseUid: uid ?? prefs.getString(_kFirebaseUid),
     );
   }
 
-  /// Google ile Giriş Fallback Simülasyonu (google-services.json olmasa da çalışır)
+  /// Gerçek Google ile Giriş veya Fallback Simülasyonu
   Future<void> loginWithGoogle() async {
+    String? uid;
+    String? resolvedName;
+    String? resolvedEmail;
+
+    try {
+      final cred = await FirebaseAuthService.instance.signInWithGoogle();
+      if (cred?.user != null) {
+        uid = cred!.user!.uid;
+        resolvedName = cred.user!.displayName;
+        resolvedEmail = cred.user!.email;
+      }
+    } catch (_) {}
+
     final prefs = await SharedPreferences.getInstance();
     final currentName = prefs.getString(_kUserName);
-    final name = (currentName != null && currentName.isNotEmpty)
-        ? currentName
-        : 'Google Kullanıcısı';
-    const email = 'user.google@gmail.com';
+    final name = resolvedName ??
+        ((currentName != null && currentName.isNotEmpty)
+            ? currentName
+            : 'Google Kullanıcısı');
+    final email = resolvedEmail ?? 'user.google@gmail.com';
 
     await prefs.setBool(_kIsLoggedIn, true);
     await prefs.setString(_kUserName, name);
     await prefs.setString(_kUserEmail, email);
+    if (uid != null) {
+      await prefs.setString(_kFirebaseUid, uid);
+    }
 
     state = state.copyWith(
       name: name,
       email: email,
       isLoggedIn: true,
+      firebaseUid: uid ?? prefs.getString(_kFirebaseUid),
     );
   }
 
@@ -183,11 +256,19 @@ class AuthNotifier extends StateNotifier<UserProfile> {
     state = state.copyWith(geminiApiKey: trimmed);
   }
 
-  /// Çıkış Yap (Logout)
+  /// Çıkış Yap (Hem Firebase hem Yerel Oturumu Temizle)
   Future<void> logout() async {
+    try {
+      await FirebaseAuthService.instance.signOut();
+    } catch (_) {}
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kIsLoggedIn, false);
-    state = state.copyWith(isLoggedIn: false);
+    await prefs.remove(_kFirebaseUid);
+    state = state.copyWith(
+      isLoggedIn: false,
+      firebaseUid: null,
+    );
   }
 }
 

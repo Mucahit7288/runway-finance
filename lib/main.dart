@@ -16,6 +16,8 @@ import 'services/sms_expense_detector.dart';
 import 'services/smart_notification_service.dart';
 import 'widgets/sms_expense_prompt_dialog.dart';
 import 'features/dashboard/providers/capital_provider.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'services/cloud_sync_service.dart';
 
 /// Global veritabanı provider'ı
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
@@ -30,8 +32,10 @@ final currentTabProvider = StateProvider<int>((ref) => 2);
 /// Cüzdan ekranı alt sekme provider'ı (0: Genel Bakış, 1: İşlem Geçmişi)
 final walletInitialSubTabProvider = StateProvider<int>((ref) => 0);
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  await CloudSyncService.instance.init();
   runApp(const ProviderScope(child: LeitaWalletApp()));
 }
 
@@ -87,6 +91,7 @@ class _MainNavigationScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkClipboardForSms();
       _checkDailySummaryNotification();
+      _triggerSilentCloudSync();
     });
   }
 
@@ -100,6 +105,7 @@ class _MainNavigationScreenState
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkClipboardForSms();
+      _triggerSilentCloudSync();
       final cap = ref.read(capitalProvider);
       SmartNotificationService.instance.syncHomeWidget(
         totalBalance: cap.remainingCapital,
@@ -108,6 +114,14 @@ class _MainNavigationScreenState
         monthSpent: cap.currentMonthTotalExpense,
         monthlyLimit: cap.monthlySpendingLimit,
       );
+    }
+  }
+
+  void _triggerSilentCloudSync() {
+    final auth = ref.read(authProvider);
+    if (auth.isLoggedIn && auth.isFirebaseLinked) {
+      final db = ref.read(appDatabaseProvider);
+      CloudSyncService.instance.syncAll(db: db);
     }
   }
 
