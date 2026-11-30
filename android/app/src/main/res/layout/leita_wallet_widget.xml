@@ -4,73 +4,90 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
-    android:orientation="vertical"
-    android:padding="16dp">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="LeitaWalleT • Toplam Varlık"
-        android:textColor="#94A3B8"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tv_widget_balance"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="0,00 ₺"
-        android:textColor="#FFFFFF"
-        android:textSize="22sp"
-        android:textStyle="bold" />
-
-    <ProgressBar
-        android:id="@+id/pb_widget_progress"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="6dp"
-        android:layout_marginTop="8dp"
-        android:max="100"
-        android:progress="0"
-        android:progressTint="#006C49" />
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="14dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="6dp">
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:id="@+id/widget_balance_area"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingEnd="8dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Günlük: "
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="LeitaWalleT"
             android:textColor="#94A3B8"
-            android:textSize="11sp" />
+            android:textSize="10sp"
+            android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tv_widget_daily"
-            android:layout_width="0dp"
+            android:id="@+id/tv_widget_balance"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="0 ₺ / 1.000 ₺"
-            android:textColor="#E2E8F0"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="0,00 ₺"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btn_widget_income"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_btn_income"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:text="+ Gelir"
+            android:textColor="#6FFBBE"
             android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/btn_widget_expense"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Aylık: "
-            android:textColor="#94A3B8"
-            android:textSize="11sp" />
+            android:layout_height="38dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_btn_expense"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:text="- Gider"
+            android:textColor="#FFB4AB"
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tv_widget_monthly"
+            android:id="@+id/btn_widget_voice_ai"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="0 ₺ / 25.000 ₺"
-            android:textColor="#E2E8F0"
+            android:layout_height="38dp"
+            android:background="@drawable/widget_btn_ai"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:text="🎙️ AI"
+            android:textColor="#F8FAFC"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>

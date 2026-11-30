@@ -5,7 +5,7 @@
 > **Git Remote / Branch:** `https://github.com/Mucahit7288/LeitaWalletApp` (`main`)  
 > **Başlangıç Referans Commit:** `e57b55d` (`fix(wallet): resolve 15px RenderFlex overflow in upcoming payments header row`)  
 > **Son Güncelleme (UTC):** `2026-11-30T19:33Z`  
-> **Genel Durum:** 🟢 Aşama 1 Tamamlandı & Doğrulandı · 🟡 Aşama 2 Başlıyor (Minimalist Neobank Dashboard & 4x1 Widget)
+> **Genel Durum:** 🟢 Aşama 1-2 Tamamlandı & Doğrulandı · 🟡 Aşama 3 Başlıyor (Sesli Giriş, Bildirim Dinleyici, Kamera Fiş)
 
 ---
 
@@ -19,7 +19,7 @@
   - `lib/services/ai_vision_service.dart`: Sabit `450.75 TL` / `14500.50` sahte fallback kaldırıldı; Gemini Vision + cihaz içi gerçek OCR (`google_mlkit_text_recognition`) & gelişmiş Türkçe fiş/POS/hesap tutar ayrıştırıcı entegre edildi.
   - `lib/services/sms_expense_detector.dart`, `lib/main.dart` & `MainActivity.kt`: Pano/SMS algılamanın ilk kopyalamadan sonra takılı kalması giderildi; test/simülasyon metinleri kalıcı kara listeye alınmıyor, gerçek SMS'ler aynı gün içinde deterministik parmak izi ile korunuyor.
   - `lib/widgets/sms_expense_prompt_dialog.dart`, `account_provider.dart`, `capital_provider.dart`, `dashboard_screen.dart`, `add_transaction_screen.dart`, `transactions_screen.dart`: "Evet, Hemen İşle" akışı atomik hale getirildi; hesap bakiyesi düşümü (`accountsProvider`), gider kaydı (`capitalProvider`), durum yenileme, diyalog kapatma ve SnackBar geri bildirimi tüm ekranlardan sorunsuz çalışıyor; eşzamanlı yükleme/mutasyon yarış koşulları düzeltildi.
-- `[-]` **Aşama 2: Minimalist Neobank Dashboard & Kompakt 4x1 Android Ana Ekran Widget'ı**
+- `[x]` **Aşama 2: Minimalist Neobank Dashboard & Kompakt 4x1 Android Ana Ekran Widget'ı**
   - `lib/features/dashboard/presentation/dashboard_screen.dart`: Şişkin/tekrarlı kartların temizlenmesi (`_SparklineChart`, tekrarlı `_IncomeExpenseRow`, `_BurnRateCard` kaldırılması); temiz Başlık, Hero Bakiye Kartı + kompakt Nakit Akışı şeridi, 4 Hızlı İşlem (`Para Ekle`, `Gider Ekle`, `Transfer`, `Sesli/AI Giriş`), birleştirilmiş `_BudgetHealthCard`, tek satır `_SmartInsightPill`, `_UpcomingBillsPreview` ve `_RecentTransactionsSection`; sıfır RenderFlex overflow.
   - Android Ana Ekran Widget'ı (`leita_wallet_widget.xml`, `leita_wallet_widget_info.xml`, `LeitaWalletWidgetProvider.kt`, `MainActivity.kt`): 4x2 yerine kompakt **4x1** tasarım (`minHeight="50dp"`, `targetCellWidth="4"`, `targetCellHeight="1"`), solda Net Toplam Bakiye, sağda doğrudan ilgili akışı açan `+ Gelir`, `- Gider`, `🎙️ Sesli/AI` deep-link kısayolları.
 - `[ ]` **Aşama 3: Hibrit Banka Çözümü (Sesle Harcama/Hesap, Banka Bildirim Dinleyici, Kamera ile Fiş Tarama)**
@@ -45,7 +45,7 @@
 |---|---|---|---|---|
 | Aşama 0 | `[x]` | `PROGRESS.md` | `Phase 1 commit` | Canlı ilerleme takip dokümanı oluşturuldu ve kod tabanı keşfi tamamlandı. |
 | Aşama 1 | `[x]` | `lib/services/ai_vision_service.dart`, `lib/services/sms_expense_detector.dart`, `lib/widgets/sms_expense_prompt_dialog.dart`, `lib/main.dart`, `android/app/src/main/kotlin/com/leita/leita_wallet/MainActivity.kt`, `lib/features/transactions/providers/account_provider.dart`, `lib/features/dashboard/providers/capital_provider.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `lib/features/transactions/presentation/add_transaction_screen.dart`, `lib/features/transactions/presentation/transactions_screen.dart`, `test/services/ai_vision_parser_test.dart`, `test/services/sms_expense_detector_test.dart`, `test/widgets/sms_expense_prompt_dialog_test.dart` | `Phase 1 commit` | Gerçek ML Kit OCR & Türkçe fiş/hesap parser, günlük SMS deduplikasyonu, atomik prompt diyaloğu + provider eşzamanlılık güvenliği ve 37 birim/widget testi tamamlandı. |
-| Aşama 2 | `[-]` | *(Başlıyor)* | `-` | Hedef: `dashboard_screen.dart`, Android 4x1 Widget XML/Kotlin & `MainActivity.kt` |
+| Aşama 2 | `[x]` | `dashboard_screen.dart`, `widgets/budget_health_card.dart`, `widgets/upcoming_bills_preview.dart`, `widgets/ai_quick_entry_sheet.dart`, `lib/main.dart`, `LeitaWalletWidgetProvider.kt`, `MainActivity.kt`, `leita_wallet_widget.xml`, `leita_wallet_widget_info.xml`, `widget_btn_{ai,expense,income}.xml`, `test/features/dashboard/dashboard_screen_test.dart` | `(Faz 2 commit)` | Minimalist dashboard + 4x1 widget deep-link; 42/42 test, analyze 0. |
 | Aşama 3 | `[ ]` | *(Henüz başlanmadı)* | `-` | Hedef: `voice_expense_service.dart`, Kotlin `NotificationListenerService`, Kamera fiş tarama |
 | Aşama 4 | `[ ]` | *(Henüz başlanmadı)* | `-` | Hedef: `biometric_service.dart`, `biometric_lock_screen.dart`, `SettingsScreen` & yaşam döngüsü kilidi |
 | Aşama 5 | `[ ]` | *(Henüz başlanmadı)* | `-` | Hedef: `report_export_service.dart`, Unicode PDF & Excel/CSV, `SettingsScreen` / `AnalyticsScreen` |
@@ -58,7 +58,7 @@
 | Kontrol | Kapsam / Komut | Sonuç | Tarih (UTC) | Detay |
 |---|---|---|---|---|
 | `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-11-30T19:33Z` | `No issues found! (ran in 1.8s)` |
-| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (37/37 geçti) | `2026-11-30T19:33Z` | `ai_vision_parser_test.dart`, `sms_expense_detector_test.dart`, `sms_expense_prompt_dialog_test.dart` — 37/37 geçti |
+| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (42/42 geçti) | `2026-11-30T20:30Z` | Faz 2 sonrası 42/42 geçti |
 | Release APK Derleme | `C:\src\flutter\bin\flutter.bat build apk --release` | ⏳ Bekliyor | `-` | Aşama 6'da tam doğrulama yapılacak |
 
 ---
@@ -67,7 +67,8 @@
 
 > **Token tükenmesi veya oturum kesintisi durumunda yeni oturumun sıfır kayıpla devam etmesi için:**
 
-- **Şu Anki Durum (Aşama 1 Tamamlandı & Doğrulandı · Aşama 2 Başlıyor):**
+- **GÜNCEL (Faz 2 bitti, Faz 3 sırada):** Faz 2 tamamlandı ve pushlandı. Sıradaki: Faz 3 (voice_expense_service, BankNotificationListenerService, kamera fiş), sonra 4 (biyometri), 5 (PDF/Excel), 6 (release APK). Aşağıdaki Aşama 2 maddeleri tarihçedir.
+- **Önceki Durum (Aşama 1 Tamamlandı & Doğrulandı · Aşama 2 Başlıyor):**
   - **Aşama 0 & Aşama 1** eksiksiz tamamlandı, `flutter analyze` (0 issue) ve `flutter test` (37/37) ile doğrulandı ve `origin main` dalına commit + push yapıldı.
 - **Hemen Yapılacak Sonraki Adım — Aşama 2 (Minimalist Neobank Dashboard & 4x1 Widget):**
   1. `lib/features/dashboard/presentation/dashboard_screen.dart` dosyasını `ui-ux-pro-max` + `design-taste-frontend` ilkeleriyle yeniden tasarla: `_SparklineChart` / `_BurnRateCard` / tekrarlı `_IncomeExpenseRow` kartlarını kaldır; temiz Başlık, Hero Bakiye Kartı + kompakt Nakit Akışı şeridi, 4 Hızlı İşlem (`Para Ekle`, `Gider Ekle`, `Transfer`, `Sesli/AI Giriş`), birleştirilmiş `_BudgetHealthCard`, tek satır `_SmartInsightPill`, `_UpcomingBillsPreview` ve `_RecentTransactionsSection` (0 RenderFlex overflow) uygula.

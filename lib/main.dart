@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/providers/settings_provider.dart';
 import 'features/dashboard/presentation/dashboard_screen.dart';
+import 'features/dashboard/presentation/widgets/ai_quick_entry_sheet.dart';
+import 'features/transactions/presentation/add_transaction_screen.dart';
 import 'features/transactions/presentation/transactions_screen.dart';
+import 'features/transactions/providers/account_provider.dart';
 import 'features/analytics/presentation/analytics_screen.dart';
 import 'features/settings/presentation/settings_screen.dart';
 import 'features/subscriptions/presentation/subscriptions_screen.dart';
@@ -75,6 +78,7 @@ class _MainNavigationScreenState
   String? _lastCheckedClipboard;
   int _lastCheckedClipboardTimestamp = 0;
   bool _isSmsPromptOpen = false;
+  bool _isHandlingWidgetAction = false;
 
   final List<Widget> _screens = const [
     TransactionsScreen(),    // 0 — Cüzdan
@@ -91,9 +95,11 @@ class _MainNavigationScreenState
     _initNativeBridge();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkInitialWidgetAction();
       _checkClipboardForSms();
       _checkDailySummaryNotification();
       _triggerSilentCloudSync();
+      _syncHomeWidgetNow();
     });
   }
 
@@ -108,15 +114,24 @@ class _MainNavigationScreenState
     if (state == AppLifecycleState.resumed) {
       _checkClipboardForSms();
       _triggerSilentCloudSync();
-      final cap = ref.read(capitalProvider);
-      SmartNotificationService.instance.syncHomeWidget(
-        totalBalance: cap.remainingCapital,
-        todaySpent: cap.todayTotalExpense,
-        dailyLimit: cap.dailySpendingLimit,
-        monthSpent: cap.currentMonthTotalExpense,
-        monthlyLimit: cap.monthlySpendingLimit,
-      );
+      _syncHomeWidgetNow();
     }
+  }
+
+  void _syncHomeWidgetNow() {
+    if (!mounted) return;
+    final cap = ref.read(capitalProvider);
+    final accounts = ref.read(accountsProvider);
+    final totalAccountsBalance = ref.read(totalAccountsBalanceProvider);
+    final effectiveBalance =
+        accounts.isNotEmpty ? totalAccountsBalance : cap.remainingCapital;
+    SmartNotificationService.instance.syncHomeWidget(
+      totalBalance: effectiveBalance,
+      todaySpent: cap.todayTotalExpense,
+      dailyLimit: cap.dailySpendingLimit,
+      monthSpent: cap.currentMonthTotalExpense,
+      monthlyLimit: cap.monthlySpendingLimit,
+    );
   }
 
   void _triggerSilentCloudSync() {
@@ -138,8 +153,66 @@ class _MainNavigationScreenState
             await _processIncomingText(smsText);
           }
         }
+      } else if (call.method == 'onWidgetAction') {
+        await _handleWidgetAction(call.arguments?.toString());
       }
     });
+  }
+
+  Future<void> _checkInitialWidgetAction() async {
+    try {
+      final action = await _nativeChannel.invokeMethod<String>(
+        'getInitialWidgetAction',
+      );
+      if (action != null && action.isNotEmpty) {
+        await _handleWidgetAction(action);
+      }
+    } catch (_) {
+      // Non-Android / test ortamlarında kanal yoksayılır
+    }
+  }
+
+  Future<void> _handleWidgetAction(String? action) async {
+    if (!mounted ||
+        action == null ||
+        action.isEmpty ||
+        _isHandlingWidgetAction) {
+      return;
+    }
+    _isHandlingWidgetAction = true;
+    try {
+      switch (action) {
+        case 'income':
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const AddTransactionScreen(
+                initialType: TxType.income,
+              ),
+              fullscreenDialog: true,
+            ),
+          );
+          break;
+        case 'expense':
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const AddTransactionScreen(
+                initialType: TxType.expense,
+              ),
+              fullscreenDialog: true,
+            ),
+          );
+          break;
+        case 'voice_ai':
+          ref.read(currentTabProvider.notifier).state = 2;
+          await WidgetsBinding.instance.endOfFrame;
+          if (mounted) {
+            await AiQuickEntrySheet.show(context, ref);
+          }
+          break;
+      }
+    } finally {
+      _isHandlingWidgetAction = false;
+    }
   }
 
   Future<int> _getClipboardTimestamp() async {
@@ -233,6 +306,13 @@ class _MainNavigationScreenState
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<List<AccountItem>>(accountsProvider, (_, _) {
+      _syncHomeWidgetNow();
+    });
+    ref.listen<CapitalState>(capitalProvider, (_, _) {
+      _syncHomeWidgetNow();
+    });
+
     final currentIndex = ref.watch(currentTabProvider);
     final strings = ref.watch(stringsProvider);
 

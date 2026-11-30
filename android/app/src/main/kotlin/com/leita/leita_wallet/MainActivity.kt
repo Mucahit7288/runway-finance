@@ -19,9 +19,17 @@ class MainActivity : FlutterActivity() {
     private val CHANNEL = "com.leitawallet/native_bridge"
     private var methodChannel: MethodChannel? = null
     private var smsReceiver: BroadcastReceiver? = null
+    private var pendingWidgetAction: String? = null
+
+    private fun extractWidgetAction(intent: Intent?): String? {
+        val action = intent?.getStringExtra("widget_action")?.trim()
+        intent?.removeExtra("widget_action")
+        return if (!action.isNullOrEmpty() && action != "open_home") action else null
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        pendingWidgetAction = pendingWidgetAction ?: extractWidgetAction(intent)
         methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
 
         methodChannel?.setMethodCallHandler { call, result ->
@@ -35,6 +43,11 @@ class MainActivity : FlutterActivity() {
                 "updateHomeWidget" -> {
                     updateWidgets()
                     result.success(true)
+                }
+                "getInitialWidgetAction" -> {
+                    val action = pendingWidgetAction
+                    pendingWidgetAction = null
+                    result.success(action)
                 }
                 "getClipboardTimestamp" -> {
                     try {
@@ -56,6 +69,19 @@ class MainActivity : FlutterActivity() {
         }
 
         registerSmsReceiver()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val action = extractWidgetAction(intent)
+        if (action != null) {
+            if (methodChannel != null) {
+                methodChannel?.invokeMethod("onWidgetAction", action)
+            } else {
+                pendingWidgetAction = action
+            }
+        }
     }
 
     private fun showNotification(title: String, body: String) {
