@@ -678,11 +678,24 @@ class _QuickActionsRow extends ConsumerWidget {
     final title = res['title']?.toString();
     final bank = res['bankOrAccountName']?.toString();
 
+    if (amt <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            res['note']?.toString().isNotEmpty == true
+                ? res['note'].toString()
+                : 'Tutar otomatik okunamadı, lütfen tutarı manuel girin.',
+          ),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => AddTransactionScreen(
           initialType: TxType.expense,
-          initialAmount: amt,
+          initialAmount: amt > 0 ? amt : null,
           initialCategory: cat,
           initialNote: title,
           initialBankOrAccountName: bank,

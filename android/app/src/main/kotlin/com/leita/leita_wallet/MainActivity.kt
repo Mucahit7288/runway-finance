@@ -36,6 +36,19 @@ class MainActivity : FlutterActivity() {
                     updateWidgets()
                     result.success(true)
                 }
+                "getClipboardTimestamp" -> {
+                    try {
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        val ts = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            clipboard.primaryClipDescription?.timestamp ?: 0L
+                        } else {
+                            0L
+                        }
+                        result.success(ts)
+                    } catch (e: Exception) {
+                        result.success(0L)
+                    }
+                }
                 else -> {
                     result.notImplemented()
                 }

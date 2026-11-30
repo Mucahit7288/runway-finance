@@ -7,18 +7,70 @@ export '../../../data/repositories/account_repository.dart'
 
 class AccountsNotifier extends StateNotifier<List<AccountItem>> {
   final AccountRepository _repo;
+  late final Future<void> _initialLoadFuture;
+  Future<void>? _inFlightLoadFuture;
+  Future<void> _mutationTail = Future.value();
+  int _mutationVersion = 0;
+  int _activeMutations = 0;
 
   AccountsNotifier(this._repo) : super(const []) {
-    loadAccounts();
+    final initialFuture = _performLoadAccounts();
+    _initialLoadFuture = initialFuture;
+    _inFlightLoadFuture = initialFuture;
   }
 
-  Future<void> loadAccounts() async {
+  Future<void> _performLoadAccounts() async {
+    final startVersion = _mutationVersion;
     try {
       final accounts = await _repo.getAllAccounts();
-      state = accounts;
+      if (mounted &&
+          _activeMutations == 0 &&
+          _mutationVersion == startVersion) {
+        state = accounts;
+      }
     } catch (_) {
-      state = const [];
+      if (mounted &&
+          _activeMutations == 0 &&
+          _mutationVersion == startVersion) {
+        state = const [];
+      }
+    } finally {
+      _inFlightLoadFuture = null;
     }
+  }
+
+  Future<void> _awaitReadyForMutation() async {
+    await _initialLoadFuture;
+    final inFlight = _inFlightLoadFuture;
+    if (inFlight != null) {
+      await inFlight;
+    }
+  }
+
+  Future<T> _runSerialized<T>(Future<T> Function() action) {
+    final next = _mutationTail.then((_) async {
+      await _awaitReadyForMutation();
+      _activeMutations++;
+      _mutationVersion++;
+      try {
+        return await action();
+      } finally {
+        _activeMutations--;
+        _mutationVersion++;
+      }
+    });
+    _mutationTail = next.then((_) {}, onError: (_) {});
+    return next;
+  }
+
+  Future<void> loadAccounts() {
+    final inFlight = _inFlightLoadFuture;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final future = _performLoadAccounts();
+    _inFlightLoadFuture = future;
+    return future;
   }
 
   Future<AccountItem> addAccount({
@@ -26,15 +78,19 @@ class AccountsNotifier extends StateNotifier<List<AccountItem>> {
     required String type,
     required double balance,
     String? iban,
-  }) async {
-    final created = await _repo.insertAccount(
-      name: name,
-      type: type,
-      balance: balance,
-      iban: iban,
-    );
-    state = [...state, created];
-    return created;
+  }) {
+    return _runSerialized(() async {
+      final created = await _repo.insertAccount(
+        name: name,
+        type: type,
+        balance: balance,
+        iban: iban,
+      );
+      if (mounted) {
+        state = [...state, created];
+      }
+      return created;
+    });
   }
 
   Future<void> updateAccount({
@@ -43,69 +99,89 @@ class AccountsNotifier extends StateNotifier<List<AccountItem>> {
     required String type,
     required double balance,
     String? iban,
-  }) async {
-    await _repo.updateAccount(
-      id: id,
-      name: name,
-      type: type,
-      balance: balance,
-      iban: iban,
-    );
+  }) {
+    return _runSerialized(() async {
+      if (!mounted) return;
+      await _repo.updateAccount(
+        id: id,
+        name: name,
+        type: type,
+        balance: balance,
+        iban: iban,
+      );
 
-    state = state.map((a) {
-      if (a.id == id) {
-        return a.copyWith(
-          name: name,
-          type: type,
-          balance: balance,
-          iban: iban,
-        );
+      if (mounted) {
+        state = state.map((a) {
+          if (a.id == id) {
+            return a.copyWith(
+              name: name,
+              type: type,
+              balance: balance,
+              iban: iban,
+            );
+          }
+          return a;
+        }).toList();
       }
-      return a;
-    }).toList();
+    });
   }
 
-  Future<void> deleteAccount(int id) async {
-    await _repo.deleteAccount(id);
-    state = state.where((a) => a.id != id).toList();
+  Future<void> deleteAccount(int id) {
+    return _runSerialized(() async {
+      if (!mounted) return;
+      await _repo.deleteAccount(id);
+      if (mounted) {
+        state = state.where((a) => a.id != id).toList();
+      }
+    });
   }
 
   /// Hesaptan para düşme (örn: abonelik ödendiğinde)
-  Future<void> deductFromAccount(int accountId, double amount) async {
-    final account = state.cast<AccountItem?>().firstWhere(
-          (a) => a?.id == accountId,
-          orElse: () => null,
-        );
-    if (account == null) return;
+  Future<void> deductFromAccount(int accountId, double amount) {
+    return _runSerialized(() async {
+      if (!mounted) return;
+      final account = state.cast<AccountItem?>().firstWhere(
+            (a) => a?.id == accountId,
+            orElse: () => null,
+          );
+      if (account == null) return;
 
-    final newBalance = account.balance - amount;
-    await _repo.updateBalance(accountId, newBalance);
+      final newBalance = account.balance - amount;
+      await _repo.updateBalance(accountId, newBalance);
 
-    state = state.map((a) {
-      if (a.id == accountId) {
-        return a.copyWith(balance: newBalance);
+      if (mounted) {
+        state = state.map((a) {
+          if (a.id == accountId) {
+            return a.copyWith(balance: newBalance);
+          }
+          return a;
+        }).toList();
       }
-      return a;
-    }).toList();
+    });
   }
 
   /// Hesaba para iade etme (örn: abonelik ödenmediye alındığında)
-  Future<void> refundToAccount(int accountId, double amount) async {
-    final account = state.cast<AccountItem?>().firstWhere(
-          (a) => a?.id == accountId,
-          orElse: () => null,
-        );
-    if (account == null) return;
+  Future<void> refundToAccount(int accountId, double amount) {
+    return _runSerialized(() async {
+      if (!mounted) return;
+      final account = state.cast<AccountItem?>().firstWhere(
+            (a) => a?.id == accountId,
+            orElse: () => null,
+          );
+      if (account == null) return;
 
-    final newBalance = account.balance + amount;
-    await _repo.updateBalance(accountId, newBalance);
+      final newBalance = account.balance + amount;
+      await _repo.updateBalance(accountId, newBalance);
 
-    state = state.map((a) {
-      if (a.id == accountId) {
-        return a.copyWith(balance: newBalance);
+      if (mounted) {
+        state = state.map((a) {
+          if (a.id == accountId) {
+            return a.copyWith(balance: newBalance);
+          }
+          return a;
+        }).toList();
       }
-      return a;
-    }).toList();
+    });
   }
 }
 

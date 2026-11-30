@@ -73,6 +73,8 @@ class _MainNavigationScreenState
     extends ConsumerState<MainNavigationScreen> with WidgetsBindingObserver {
   static const _nativeChannel = MethodChannel('com.leitawallet/native_bridge');
   String? _lastCheckedClipboard;
+  int _lastCheckedClipboardTimestamp = 0;
+  bool _isSmsPromptOpen = false;
 
   final List<Widget> _screens = const [
     TransactionsScreen(),    // 0 — Cüzdan
@@ -130,22 +132,50 @@ class _MainNavigationScreenState
       if (call.method == 'onSmsReceived') {
         final smsText = call.arguments?.toString() ?? '';
         if (smsText.isNotEmpty) {
-          _processIncomingText(smsText);
+          final alreadyProcessed =
+              await SmsExpenseDetector.instance.isProcessedToday(smsText);
+          if (!alreadyProcessed) {
+            await _processIncomingText(smsText);
+          }
         }
       }
     });
   }
 
+  Future<int> _getClipboardTimestamp() async {
+    try {
+      final ts = await _nativeChannel.invokeMethod<int>('getClipboardTimestamp');
+      return ts ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   Future<void> _checkClipboardForSms() async {
+    if (_isSmsPromptOpen) return;
     try {
       final data = await Clipboard.getData(Clipboard.kTextPlain);
       final text = data?.text?.trim() ?? '';
-      if (text.isNotEmpty && text != _lastCheckedClipboard && text.length > 15) {
+      if (text.isEmpty || text.length <= 15) return;
+
+      final clipTimestamp = await _getClipboardTimestamp();
+      final isNewCopyEvent = clipTimestamp > 0
+          ? (clipTimestamp != _lastCheckedClipboardTimestamp ||
+              text != _lastCheckedClipboard)
+          : (text != _lastCheckedClipboard);
+
+      if (isNewCopyEvent) {
         _lastCheckedClipboard = text;
-        final isIgnored = await SmsExpenseDetector.instance.isSmsIgnoredOrProcessed(text);
-        if (!isIgnored) {
-          await _processIncomingText(text);
+        if (clipTimestamp > 0) {
+          _lastCheckedClipboardTimestamp = clipTimestamp;
         }
+        // Kullanıcı panoya banka SMS'i kopyaladığında kalıcı engelleme yapmadan öneriyi göster
+        final alreadyProcessedToday =
+            await SmsExpenseDetector.instance.isProcessedToday(text);
+        await _processIncomingText(
+          text,
+          alreadyProcessedToday: alreadyProcessedToday,
+        );
       }
     } catch (_) {}
   }
@@ -169,18 +199,35 @@ class _MainNavigationScreenState
     } catch (_) {}
   }
 
-  Future<void> _processIncomingText(String text) async {
-    final apiKey = ref.read(authProvider).geminiApiKey;
-    final expense = await SmsExpenseDetector.instance.parseBankSms(
-      text,
-      geminiApiKey: apiKey.isNotEmpty ? apiKey : null,
-    );
+  Future<void> _processIncomingText(
+    String text, {
+    bool alreadyProcessedToday = false,
+  }) async {
+    if (!mounted || _isSmsPromptOpen) return;
+    _isSmsPromptOpen = true;
+    try {
+      final apiKey = ref.read(authProvider).geminiApiKey;
+      final expense = await SmsExpenseDetector.instance.parseBankSms(
+        text,
+        geminiApiKey: apiKey.isNotEmpty ? apiKey : null,
+      );
 
-    if (expense != null && mounted) {
-      await SmartNotificationService.instance.notifySmsExpenseDetected(expense);
-      if (mounted) {
-        await SmsExpensePromptDialog.show(context, ref, expense);
+      if (expense != null && mounted) {
+        if (!alreadyProcessedToday) {
+          await SmartNotificationService.instance
+              .notifySmsExpenseDetected(expense);
+        }
+        if (mounted) {
+          await SmsExpensePromptDialog.show(
+            context,
+            ref,
+            expense,
+            alreadyProcessedToday: alreadyProcessedToday,
+          );
+        }
       }
+    } finally {
+      _isSmsPromptOpen = false;
     }
   }
 

@@ -176,10 +176,21 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
 
   static const _kDailyLimitKey = 'budget_daily_spending_limit';
   static const _kMonthlyLimitKey = 'budget_monthly_spending_limit';
+  late final Future<void> _initialLoadFuture;
+  Future<void> _mutationTail = Future.value();
 
   CapitalNotifier(this._capitalRepo, this._txRepo)
       : super(CapitalState.initial()) {
-    _loadFromDatabase();
+    _initialLoadFuture = _loadFromDatabase();
+  }
+
+  Future<T> _runSerialized<T>(Future<T> Function() action) {
+    final next = _mutationTail.then((_) async {
+      await _initialLoadFuture;
+      return await action();
+    });
+    _mutationTail = next.then((_) {}, onError: (_) {});
+    return next;
   }
 
   Future<void> _loadFromDatabase() async {
@@ -210,6 +221,7 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
         );
       }).toList();
 
+      if (!mounted) return;
       state = state.copyWith(
         totalCapital: activeInflow?.totalAmount ?? 0,
         targetDate: activeInflow?.targetEndDate ?? state.targetDate,
@@ -223,6 +235,7 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
 
       _syncWidgetAndNotifications();
     } catch (_) {
+      if (!mounted) return;
       state = state.copyWith(isLoading: false);
     }
   }
@@ -246,17 +259,21 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
     }
   }
 
-  Future<void> setSpendingLimits({double? daily, double? monthly}) async {
-    final prefs = await SharedPreferences.getInstance();
-    final newDaily = daily ?? state.dailySpendingLimit;
-    final newMonthly = monthly ?? state.monthlySpendingLimit;
-    await prefs.setDouble(_kDailyLimitKey, newDaily);
-    await prefs.setDouble(_kMonthlyLimitKey, newMonthly);
-    state = state.copyWith(
-      dailySpendingLimit: newDaily,
-      monthlySpendingLimit: newMonthly,
-    );
-    _syncWidgetAndNotifications();
+  Future<void> setSpendingLimits({double? daily, double? monthly}) {
+    return _runSerialized(() async {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      final newDaily = daily ?? state.dailySpendingLimit;
+      final newMonthly = monthly ?? state.monthlySpendingLimit;
+      await prefs.setDouble(_kDailyLimitKey, newDaily);
+      await prefs.setDouble(_kMonthlyLimitKey, newMonthly);
+      if (!mounted) return;
+      state = state.copyWith(
+        dailySpendingLimit: newDaily,
+        monthlySpendingLimit: newMonthly,
+      );
+      _syncWidgetAndNotifications();
+    });
   }
 
   Future<void> addQuickExpense(QuickExpenseOption option) async {
@@ -267,31 +284,35 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
     required String category,
     required double amount,
     String? note,
-  }) async {
-    final created = await _txRepo.addExpense(
-      categoryName: category,
-      amount: amount,
-      note: note,
-    );
+  }) {
+    return _runSerialized(() async {
+      final created = await _txRepo.addExpense(
+        categoryName: category,
+        amount: amount,
+        note: note,
+      );
+      if (!mounted) return;
 
-    final entry = TransactionEntry(
-      id: created.transaction.id.toString(),
-      category: created.category.name,
-      amount: created.transaction.amount,
-      date: created.transaction.date,
-      note: created.transaction.note,
-    );
+      final entry = TransactionEntry(
+        id: created.transaction.id.toString(),
+        category: created.category.name,
+        amount: created.transaction.amount,
+        date: created.transaction.date,
+        note: created.transaction.note,
+      );
 
-    state = state.copyWith(
-      todaySpent: state.todaySpent + amount,
-      totalSpentAllTime: state.totalSpentAllTime + amount,
-      recentTransactions: [entry, ...state.recentTransactions],
-    );
+      state = state.copyWith(
+        todaySpent: state.todaySpent + amount,
+        totalSpentAllTime: state.totalSpentAllTime + amount,
+        recentTransactions: [entry, ...state.recentTransactions],
+      );
 
-    _syncWidgetAndNotifications(checkAlerts: true);
+      _syncWidgetAndNotifications(checkAlerts: true);
+    });
   }
 
   void rolloverToNextDay() {
+    if (!mounted) return;
     final leftover = state.todaySafeLimit - state.todaySpent;
     state = state.copyWith(
       carryOverBalance: leftover > 0 ? leftover : 0,
@@ -299,20 +320,28 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
     );
   }
 
-  Future<void> addCapitalInflow(double amount, {DateTime? newTargetDate}) async {
-    await _capitalRepo.addCapitalInflow(amount, newTargetDate);
-    state = state.copyWith(
-      totalCapital: state.totalCapital + amount,
-      targetDate: newTargetDate ?? state.targetDate,
-    );
-    _syncWidgetAndNotifications();
+  Future<void> addCapitalInflow(double amount, {DateTime? newTargetDate}) {
+    return _runSerialized(() async {
+      await _capitalRepo.addCapitalInflow(amount, newTargetDate);
+      if (!mounted) return;
+      state = state.copyWith(
+        totalCapital: state.totalCapital + amount,
+        targetDate: newTargetDate ?? state.targetDate,
+      );
+      _syncWidgetAndNotifications();
+    });
   }
 
-  Future<void> deleteTransaction(String id) async {
+  Future<void> deleteTransaction(String id) {
+    return _runSerialized(() => _deleteTransactionInternal(id));
+  }
+
+  Future<void> _deleteTransactionInternal(String id) async {
     final intId = int.tryParse(id);
     if (intId != null) {
       await _txRepo.deleteTransaction(intId);
     }
+    if (!mounted) return;
     final target = state.recentTransactions.cast<TransactionEntry?>().firstWhere(
           (t) => t?.id == id,
           orElse: () => null,
@@ -336,51 +365,58 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
     _syncWidgetAndNotifications();
   }
 
-  Future<void> updateTransactionNote(String id, String? newNote) async {
-    final intId = int.tryParse(id);
-    if (intId != null) {
-      await _txRepo.updateTransactionNote(intId, newNote);
-    }
-    state = state.copyWith(
-      recentTransactions: state.recentTransactions.map((t) {
-        if (t.id == id) {
-          return TransactionEntry(
-            id: t.id,
-            category: t.category,
-            amount: t.amount,
-            date: t.date,
-            note: newNote,
-          );
-        }
-        return t;
-      }).toList(),
-    );
+  Future<void> updateTransactionNote(String id, String? newNote) {
+    return _runSerialized(() async {
+      final intId = int.tryParse(id);
+      if (intId != null) {
+        await _txRepo.updateTransactionNote(intId, newNote);
+      }
+      if (!mounted) return;
+      state = state.copyWith(
+        recentTransactions: state.recentTransactions.map((t) {
+          if (t.id == id) {
+            return TransactionEntry(
+              id: t.id,
+              category: t.category,
+              amount: t.amount,
+              date: t.date,
+              note: newNote,
+            );
+          }
+          return t;
+        }).toList(),
+      );
+    });
   }
 
   /// Abonelik veya iptal edilen harcamayı iade etme
   Future<void> refundExpense({
     required double amount,
     String? noteSubstring,
-  }) async {
-    final matching = state.recentTransactions.cast<TransactionEntry?>().firstWhere(
-          (t) =>
-              t != null &&
-              t.amount == amount &&
-              (noteSubstring == null ||
-                  (t.note?.contains(noteSubstring) ?? false)),
-          orElse: () => null,
-        );
+  }) {
+    return _runSerialized(() async {
+      if (!mounted) return;
+      final matching =
+          state.recentTransactions.cast<TransactionEntry?>().firstWhere(
+                (t) =>
+                    t != null &&
+                    t.amount == amount &&
+                    (noteSubstring == null ||
+                        (t.note?.contains(noteSubstring) ?? false)),
+                orElse: () => null,
+              );
 
-    if (matching != null) {
-      await deleteTransaction(matching.id);
-    } else {
-      state = state.copyWith(
-        todaySpent: (state.todaySpent - amount).clamp(0.0, double.infinity),
-        totalSpentAllTime:
-            (state.totalSpentAllTime - amount).clamp(0.0, double.infinity),
-      );
-      _syncWidgetAndNotifications();
-    }
+      if (matching != null) {
+        await _deleteTransactionInternal(matching.id);
+      } else {
+        state = state.copyWith(
+          todaySpent: (state.todaySpent - amount).clamp(0.0, double.infinity),
+          totalSpentAllTime:
+              (state.totalSpentAllTime - amount).clamp(0.0, double.infinity),
+        );
+        _syncWidgetAndNotifications();
+      }
+    });
   }
 }
 

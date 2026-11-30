@@ -195,10 +195,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
   }
 
   // ── AI ile Ekran Görüntüsü / SMS / Dekont Analizi ──────────
-  Future<void> _scanWithAi() async {
+  Future<void> _scanWithAi({ImageSource source = ImageSource.gallery}) async {
     HapticFeedback.selectionClick();
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.gallery);
+    final picked = await picker.pickImage(source: source);
     if (picked == null) return;
 
     if (!mounted) return;
@@ -214,7 +214,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
               children: [
                 CircularProgressIndicator(),
                 SizedBox(height: 16),
-                Text('Gemini AI ekran görüntüsünü inceliyor...'),
+                Text('Görsel analiz ediliyor (AI & OCR)...'),
               ],
             ),
           ),
@@ -235,6 +235,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
     final cat = res['category']?.toString();
     final title = res['title']?.toString();
     final bank = res['bankOrAccountName']?.toString();
+    final note = res['note']?.toString();
 
     setState(() {
       if (amt > 0) {
@@ -270,9 +271,25 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
       }
     });
 
+    if (amt <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            note != null && note.isNotEmpty
+                ? note
+                : 'Tutar otomatik okunamadı, lütfen tutarı manuel girin.',
+          ),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('AI ile okundu: $title - ${CalculationUtils.formatCurrency(amt)}'),
+        content: Text(
+          'Görselden okundu: ${title ?? 'Harcama'} - ${CalculationUtils.formatCurrency(amt)}',
+        ),
         backgroundColor: AppColors.secondary,
       ),
     );
@@ -1004,55 +1021,44 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
     );
   }
 
-  // ── Akıllı Fiş Tarama Simülasyonu (AI OCR) ─────────────
-  void _scanReceiptOcr() async {
+  // ── Gerçek Fiş / Dekont Tarama (ImagePicker + AI / ML Kit OCR) ──
+  Future<void> _scanReceiptOcr() async {
     HapticFeedback.mediumImpact();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Row(
-          children: [
-            SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-            ),
-            SizedBox(width: 12),
-            Text('Fiş taranıyor ve AI analiz ediliyor...'),
-          ],
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.surfaceContainerLow,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Fiş / Ekran Görüntüsü Kaynağı',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined, color: AppColors.secondary),
+                title: const Text('Kamera ile Fiş Çek'),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
+                title: const Text('Galeriden Seç'),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+            ],
+          ),
         ),
-        duration: Duration(milliseconds: 900),
       ),
     );
 
-    await Future.delayed(const Duration(milliseconds: 800));
-    if (!mounted) return;
-
-    setState(() {
-      if (_rawCents == 0) {
-        _rawCents = 14550; // ₺145,50
-      }
-      if (_noteCtrl.text.isEmpty) {
-        _noteCtrl.text = 'Starbucks Coffee (Fiş No: #8491)';
-      }
-      _hasReceipt = true;
-      _receiptFileName = 'fis_starbucks_8491.jpg';
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Row(
-          children: [
-            Icon(Icons.check_circle, color: AppColors.secondary, size: 18),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text('Fiş başarıyla tarandı: ₺145,50 Starbucks Coffee tutarı ve fişi aktarıldı! ✓'),
-            ),
-          ],
-        ),
-        backgroundColor: AppColors.onSurface,
-        duration: Duration(seconds: 3),
-      ),
-    );
+    if (source == null || !mounted) return;
+    await _scanWithAi(source: source);
   }
 
   // ── Tarih Seçici ──────────────────────────────────────

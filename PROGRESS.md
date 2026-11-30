@@ -1,0 +1,75 @@
+# LeitaWalletApp — Canlı İlerleme ve Durum Takip Dokümanı
+
+> **Proje:** LeitaWalletApp  
+> **Çalışma Dizini:** `c:\Users\muham\OneDrive\Desktop\PROJELER\LeitaWalleT\LeitaWalletApp`  
+> **Git Remote / Branch:** `https://github.com/Mucahit7288/LeitaWalletApp` (`main`)  
+> **Başlangıç Referans Commit:** `e57b55d` (`fix(wallet): resolve 15px RenderFlex overflow in upcoming payments header row`)  
+> **Son Güncelleme (UTC):** `2026-11-30T19:33Z`  
+> **Genel Durum:** 🟢 Aşama 1 Tamamlandı & Doğrulandı · 🟡 Aşama 2 Başlıyor (Minimalist Neobank Dashboard & 4x1 Widget)
+
+---
+
+## 📋 Aşama Durumu
+
+> Durum İşaretleri: `[x]` Bitti · `[-]` Devam Ediyor · `[ ]` Sırada
+
+- `[x]` **Aşama 0: Kod Tabanı Keşfi & PROGRESS.md Kurulumu**
+  - `PROGRESS.md` oluşturuldu; mevcut mimari, `AI_CONTEXT.md`, `pubspec.yaml`, Android yapılandırması ve hedef dosyalar incelendi.
+- `[x]` **Aşama 1: Kritik Hata Düzeltmeleri**
+  - `lib/services/ai_vision_service.dart`: Sabit `450.75 TL` / `14500.50` sahte fallback kaldırıldı; Gemini Vision + cihaz içi gerçek OCR (`google_mlkit_text_recognition`) & gelişmiş Türkçe fiş/POS/hesap tutar ayrıştırıcı entegre edildi.
+  - `lib/services/sms_expense_detector.dart`, `lib/main.dart` & `MainActivity.kt`: Pano/SMS algılamanın ilk kopyalamadan sonra takılı kalması giderildi; test/simülasyon metinleri kalıcı kara listeye alınmıyor, gerçek SMS'ler aynı gün içinde deterministik parmak izi ile korunuyor.
+  - `lib/widgets/sms_expense_prompt_dialog.dart`, `account_provider.dart`, `capital_provider.dart`, `dashboard_screen.dart`, `add_transaction_screen.dart`, `transactions_screen.dart`: "Evet, Hemen İşle" akışı atomik hale getirildi; hesap bakiyesi düşümü (`accountsProvider`), gider kaydı (`capitalProvider`), durum yenileme, diyalog kapatma ve SnackBar geri bildirimi tüm ekranlardan sorunsuz çalışıyor; eşzamanlı yükleme/mutasyon yarış koşulları düzeltildi.
+- `[-]` **Aşama 2: Minimalist Neobank Dashboard & Kompakt 4x1 Android Ana Ekran Widget'ı**
+  - `lib/features/dashboard/presentation/dashboard_screen.dart`: Şişkin/tekrarlı kartların temizlenmesi (`_SparklineChart`, tekrarlı `_IncomeExpenseRow`, `_BurnRateCard` kaldırılması); temiz Başlık, Hero Bakiye Kartı + kompakt Nakit Akışı şeridi, 4 Hızlı İşlem (`Para Ekle`, `Gider Ekle`, `Transfer`, `Sesli/AI Giriş`), birleştirilmiş `_BudgetHealthCard`, tek satır `_SmartInsightPill`, `_UpcomingBillsPreview` ve `_RecentTransactionsSection`; sıfır RenderFlex overflow.
+  - Android Ana Ekran Widget'ı (`leita_wallet_widget.xml`, `leita_wallet_widget_info.xml`, `LeitaWalletWidgetProvider.kt`, `MainActivity.kt`): 4x2 yerine kompakt **4x1** tasarım (`minHeight="50dp"`, `targetCellWidth="4"`, `targetCellHeight="1"`), solda Net Toplam Bakiye, sağda doğrudan ilgili akışı açan `+ Gelir`, `- Gider`, `🎙️ Sesli/AI` deep-link kısayolları.
+- `[ ]` **Aşama 3: Hibrit Banka Çözümü (Sesle Harcama/Hesap, Banka Bildirim Dinleyici, Kamera ile Fiş Tarama)**
+  - Sesle Harcama & Hesap Oluşturma (`speech_to_text` + `lib/services/voice_expense_service.dart`): Gemini AI + çevrimdışı Türkçe NLP/regex ayrıştırıcı ile sesli komutlardan tutar, tür, kategori, banka/hesap ve not doldurma.
+  - Android Banka Bildirim Dinleyici (`NotificationListenerService` Kotlin + `MethodChannel`): Türk bankalarının push bildirimlerini yakalama, Ayarlar üzerinden izin yönlendirmesi, `SmsExpenseDetector` ile ayrıştırıp onay diyaloğu açma.
+  - Fiziksel Fiş / POS Slibi Kamera Taraması: AI Tarama menüsüne Galeri yanına doğrudan Kamera (`ImageSource.camera`) seçeneği eklenmesi.
+- `[ ]` **Aşama 4: Biyometrik Kilit & 4 Haneli PIN Güvenliği**
+  - `local_auth` + güvenli PIN saklama (`flutter_secure_storage` / hash'li depolama — düz metin PIN yok).
+  - `lib/services/biometric_service.dart` & `lib/features/auth/presentation/biometric_lock_screen.dart`: Parmak izi / Yüz tanıma + 4 haneli PIN yedeği, Ayarlar'dan açma/kapama ve PIN belirleme/değiştirme, soğuk başlatma ve arka plandan dönüşte kilitleme.
+- `[ ]` **Aşama 5: PDF & Excel/CSV Muhasebe Dışa Aktarma ve Paylaşım**
+  - `pdf`, `printing` / `excel`, `share_plus` entegrasyonu ve `lib/services/report_export_service.dart`.
+  - Türkçe karakter destekli (Unicode TTF fontlu) A4 Aylık Finansal Özet PDF, `.xlsx` ve `.csv` üretimi; Ayarlar (*Veri & Raporlama*) ve Analiz (*Rapor Dışa Aktar*) ekranlarından WhatsApp/E-posta/Drive paylaşımı.
+- `[ ]` **Aşama 6: Release APK Derleme, AI_CONTEXT.md Güncellemesi & GitHub Push**
+  - `android/app/proguard-rules.pro` ve `android/app/build.gradle.kts` release yapılandırması; yerel imzalama keystore + `android/key.properties` (kesinlikle `.gitignore` içinde, repoya gizli bilgi yok).
+  - `flutter analyze` (0 hata/uyarı), `flutter test`, `flutter build apk --release` doğrulamaları.
+  - `AI_CONTEXT.md` & `PROGRESS.md` son güncellemesi, temiz `git status` kontrolü ve `origin main` push.
+
+---
+
+## 📁 Değiştirilen / Oluşturulan Dosyalar & Commit Geçmişi
+
+| Aşama | Durum | Değiştirilen / Oluşturulan Dosyalar | Commit Hash | Özet / Notlar |
+|---|---|---|---|---|
+| Aşama 0 | `[x]` | `PROGRESS.md` | `Phase 1 commit` | Canlı ilerleme takip dokümanı oluşturuldu ve kod tabanı keşfi tamamlandı. |
+| Aşama 1 | `[x]` | `lib/services/ai_vision_service.dart`, `lib/services/sms_expense_detector.dart`, `lib/widgets/sms_expense_prompt_dialog.dart`, `lib/main.dart`, `android/app/src/main/kotlin/com/leita/leita_wallet/MainActivity.kt`, `lib/features/transactions/providers/account_provider.dart`, `lib/features/dashboard/providers/capital_provider.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `lib/features/transactions/presentation/add_transaction_screen.dart`, `lib/features/transactions/presentation/transactions_screen.dart`, `test/services/ai_vision_parser_test.dart`, `test/services/sms_expense_detector_test.dart`, `test/widgets/sms_expense_prompt_dialog_test.dart` | `Phase 1 commit` | Gerçek ML Kit OCR & Türkçe fiş/hesap parser, günlük SMS deduplikasyonu, atomik prompt diyaloğu + provider eşzamanlılık güvenliği ve 37 birim/widget testi tamamlandı. |
+| Aşama 2 | `[-]` | *(Başlıyor)* | `-` | Hedef: `dashboard_screen.dart`, Android 4x1 Widget XML/Kotlin & `MainActivity.kt` |
+| Aşama 3 | `[ ]` | *(Henüz başlanmadı)* | `-` | Hedef: `voice_expense_service.dart`, Kotlin `NotificationListenerService`, Kamera fiş tarama |
+| Aşama 4 | `[ ]` | *(Henüz başlanmadı)* | `-` | Hedef: `biometric_service.dart`, `biometric_lock_screen.dart`, `SettingsScreen` & yaşam döngüsü kilidi |
+| Aşama 5 | `[ ]` | *(Henüz başlanmadı)* | `-` | Hedef: `report_export_service.dart`, Unicode PDF & Excel/CSV, `SettingsScreen` / `AnalyticsScreen` |
+| Aşama 6 | `[ ]` | *(Henüz başlanmadı)* | `-` | Hedef: `proguard-rules.pro`, `build.gradle.kts`, `.gitignore`, Release APK, `AI_CONTEXT.md` |
+
+---
+
+## ✅ Doğrulama Sonuçları (`flutter analyze`, Testler, Release APK)
+
+| Kontrol | Kapsam / Komut | Sonuç | Tarih (UTC) | Detay |
+|---|---|---|---|---|
+| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-11-30T19:33Z` | `No issues found! (ran in 1.8s)` |
+| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (37/37 geçti) | `2026-11-30T19:33Z` | `ai_vision_parser_test.dart`, `sms_expense_detector_test.dart`, `sms_expense_prompt_dialog_test.dart` — 37/37 geçti |
+| Release APK Derleme | `C:\src\flutter\bin\flutter.bat build apk --release` | ⏳ Bekliyor | `-` | Aşama 6'da tam doğrulama yapılacak |
+
+---
+
+## 🧭 Kaldığımız Yer / Sonraki Adım
+
+> **Token tükenmesi veya oturum kesintisi durumunda yeni oturumun sıfır kayıpla devam etmesi için:**
+
+- **Şu Anki Durum (Aşama 1 Tamamlandı & Doğrulandı · Aşama 2 Başlıyor):**
+  - **Aşama 0 & Aşama 1** eksiksiz tamamlandı, `flutter analyze` (0 issue) ve `flutter test` (37/37) ile doğrulandı ve `origin main` dalına commit + push yapıldı.
+- **Hemen Yapılacak Sonraki Adım — Aşama 2 (Minimalist Neobank Dashboard & 4x1 Widget):**
+  1. `lib/features/dashboard/presentation/dashboard_screen.dart` dosyasını `ui-ux-pro-max` + `design-taste-frontend` ilkeleriyle yeniden tasarla: `_SparklineChart` / `_BurnRateCard` / tekrarlı `_IncomeExpenseRow` kartlarını kaldır; temiz Başlık, Hero Bakiye Kartı + kompakt Nakit Akışı şeridi, 4 Hızlı İşlem (`Para Ekle`, `Gider Ekle`, `Transfer`, `Sesli/AI Giriş`), birleştirilmiş `_BudgetHealthCard`, tek satır `_SmartInsightPill`, `_UpcomingBillsPreview` ve `_RecentTransactionsSection` (0 RenderFlex overflow) uygula.
+  2. Android Ana Ekran Widget'ını (`leita_wallet_widget.xml`, `leita_wallet_widget_info.xml`, `LeitaWalletWidgetProvider.kt`, `MainActivity.kt`) 4x2 yerine kompakt **4x1** formata (`minHeight="50dp"`, `targetCellWidth="4"`, `targetCellHeight="1"`) geçir; solda Net Toplam Bakiye, sağda `+ Gelir`, `- Gider`, `🎙️ Sesli/AI` deep-link butonları ekle.
+  3. `flutter analyze`, `flutter test` doğrulamaları sonrası `PROGRESS.md` güncelleyip commit/push yap ve Aşama 3'e geç.

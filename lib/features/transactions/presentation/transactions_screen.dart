@@ -526,6 +526,7 @@ class _AddOrEditAccountSheetState
       );
 
       if (!mounted) return;
+      final parsedBalance = (result['balance'] as num?)?.toDouble() ?? 0.0;
       setState(() {
         _isAiScanning = false;
         if (result['accountName'] != null && result['accountName'].toString().isNotEmpty) {
@@ -539,11 +540,24 @@ class _AddOrEditAccountSheetState
             _selectedType = t;
           }
         }
-        if (result['balance'] != null) {
-          final b = (result['balance'] as num).toDouble();
-          _balanceCtrl.text = b.toStringAsFixed(2).replaceAll('.', ',');
+        if (parsedBalance > 0) {
+          _balanceCtrl.text = parsedBalance.toStringAsFixed(2).replaceAll('.', ',');
         }
       });
+
+      if (parsedBalance <= 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['note']?.toString().isNotEmpty == true
+                  ? result['note'].toString()
+                  : 'Bakiye otomatik okunamadı, lütfen bakiyeyi manuel girin.',
+            ),
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
