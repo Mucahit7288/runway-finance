@@ -1,28 +1,81 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
+
+import 'calculation_utils.dart';
+
+class SubscriptionReminderPayload {
+  final int id;
+  final String name;
+  final double amount;
+  final int paymentDay;
+  final bool isActive;
+  final bool reminderEnabled;
+  final bool isPaidThisMonth;
+
+  const SubscriptionReminderPayload({
+    required this.id,
+    required this.name,
+    required this.amount,
+    required this.paymentDay,
+    required this.isActive,
+    required this.reminderEnabled,
+    required this.isPaidThisMonth,
+  });
+}
 
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
+  static const int _subscriptionIdOffset = 10000;
   static bool _isInitialized = false;
+  static bool _tzInitialized = false;
+
+  static void _ensureTimeZonesInitialized() {
+    if (_tzInitialized) return;
+    tz.initializeTimeZones();
+    try {
+      tz.setLocalLocation(tz.getLocation('Europe/Istanbul'));
+    } catch (_) {
+      tz.setLocalLocation(tz.UTC);
+    }
+    _tzInitialized = true;
+  }
 
   /// Bildirim servisini başlatır
   static Future<void> initialize() async {
+    _ensureTimeZonesInitialized();
     if (_isInitialized) return;
 
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const initSettings = InitializationSettings(android: androidSettings);
+    try {
+      const androidSettings =
+          AndroidInitializationSettings('@mipmap/ic_launcher');
+      const initSettings = InitializationSettings(android: androidSettings);
 
-    await _notificationsPlugin.initialize(initSettings);
+      await _notificationsPlugin.initialize(initSettings);
 
-    // Android 13+ için bildirim izni iste
-    final androidImplementation = _notificationsPlugin
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
-    await androidImplementation?.requestNotificationsPermission();
+      // Android 13+ için bildirim izni iste
+      final androidImplementation =
+          _notificationsPlugin.resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      await androidImplementation?.requestNotificationsPermission();
 
-    _isInitialized = true;
+      _isInitialized = true;
+    } catch (_) {
+      // Widget/unit test ortamında platform channel mevcut olmayabilir
+    }
   }
+
+  static const AndroidNotificationDetails _subscriptionAndroidDetails =
+      AndroidNotificationDetails(
+    'leita_subscriptions',
+    'Abonelik ve Fatura Hatırlatıcıları',
+    channelDescription: 'Sabit gider ödeme günü yaklaşan bildirimler',
+    importance: Importance.high,
+    priority: Priority.high,
+    icon: '@mipmap/ic_launcher',
+  );
 
   /// Anlık test veya hatırlatıcı bildirimi gönderir
   static Future<void> showNotification({
@@ -32,34 +85,128 @@ class NotificationService {
   }) async {
     await initialize();
 
-    const androidDetails = AndroidNotificationDetails(
-      'leita_subscriptions',
-      'Abonelik ve Fatura Hatırlatıcıları',
-      channelDescription: 'Sabit gider ödeme günü yaklaşan bildirimler',
-      importance: Importance.high,
-      priority: Priority.high,
-      icon: '@mipmap/ic_launcher',
-    );
-
-    const details = NotificationDetails(android: androidDetails);
-
-    await _notificationsPlugin.show(id, title, body, details);
+    const details = NotificationDetails(android: _subscriptionAndroidDetails);
+    try {
+      await _notificationsPlugin.show(id, title, body, details);
+    } catch (_) {
+      // Platform channel yoksa sessizce geç
+    }
   }
 
-  /// Abonelik ödeme gününe 2 gün kala bildirim simüle/schedule eder
+  static DateTime _reminderForMonth(int year, int month, int paymentDay) {
+    final normalizedMonthStart = DateTime(year, month, 1);
+    final daysInMonth = DateTime(
+      normalizedMonthStart.year,
+      normalizedMonthStart.month + 1,
+      0,
+    ).day;
+    final clampedDay = paymentDay.clamp(1, daysInMonth);
+    return DateTime(
+      normalizedMonthStart.year,
+      normalizedMonthStart.month,
+      clampedDay - 1,
+      10,
+      0,
+    );
+  }
+
+  /// Bir sonraki hatırlatıcı tarihini hesaplar (ödeme gününden 1 gün önce saat 10:00).
+  static DateTime computeNextReminderDate({
+    required int paymentDay,
+    required bool isPaidThisMonth,
+    DateTime? now,
+  }) {
+    final refNow = now ?? DateTime.now();
+    var targetMonthOffset = isPaidThisMonth ? 1 : 0;
+    var candidate = _reminderForMonth(
+      refNow.year,
+      refNow.month + targetMonthOffset,
+      paymentDay,
+    );
+
+    while (!candidate.isAfter(refNow)) {
+      targetMonthOffset += 1;
+      candidate = _reminderForMonth(
+        refNow.year,
+        refNow.month + targetMonthOffset,
+        paymentDay,
+      );
+    }
+
+    return candidate;
+  }
+
+  /// Abonelik ödeme gününden 1 gün önce saat 10:00 için bildirim planlar.
   static Future<void> scheduleSubscriptionReminder({
     required int id,
     required String subscriptionName,
     required double amount,
     required int paymentDay,
+    bool isPaidThisMonth = false,
   }) async {
     await initialize();
 
-    final title = '🔔 $subscriptionName Ödemesi Yaklaşıyor!';
-    final body =
-        'Her ayın $paymentDay\'i $subscriptionName ödeme günü. Tutarı (₺${amount.toStringAsFixed(2)}) rezerve tutmayı unutmayın!';
+    final scheduledDate = computeNextReminderDate(
+      paymentDay: paymentDay,
+      isPaidThisMonth: isPaidThisMonth,
+    );
+    final tzScheduledDate = tz.TZDateTime(
+      tz.local,
+      scheduledDate.year,
+      scheduledDate.month,
+      scheduledDate.day,
+      scheduledDate.hour,
+      scheduledDate.minute,
+    );
 
-    // Anlık bildirim bildirimi göndererek hatırlatıcıyı doğrula
-    await showNotification(id: id, title: title, body: body);
+    const title = '🔔 Yaklaşan Abonelik Ödemesi';
+    final formattedAmount = CalculationUtils.formatCurrency(amount);
+    final body =
+        'Yarın $subscriptionName aboneliğiniz ($formattedAmount) yenilenecek.';
+
+    const details = NotificationDetails(android: _subscriptionAndroidDetails);
+    try {
+      await _notificationsPlugin.zonedSchedule(
+        _subscriptionIdOffset + id,
+        title,
+        body,
+        tzScheduledDate,
+        details,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    } catch (_) {
+      // Test ortamı veya izin kısıtı durumunda uygulamayı çökertme
+    }
+  }
+
+  /// Planlanmış abonelik bildirimini iptal eder.
+  static Future<void> cancelSubscriptionReminder(int id) async {
+    await initialize();
+    try {
+      await _notificationsPlugin.cancel(_subscriptionIdOffset + id);
+    } catch (_) {
+      // Platform channel yoksa sessizce geç
+    }
+  }
+
+  /// Tüm aboneliklerin bildirimlerini güncel duruma göre senkronize eder.
+  static Future<void> syncSubscriptionReminders(
+    List<SubscriptionReminderPayload> subscriptions,
+  ) async {
+    for (final sub in subscriptions) {
+      if (sub.isActive && sub.reminderEnabled) {
+        await scheduleSubscriptionReminder(
+          id: sub.id,
+          subscriptionName: sub.name,
+          amount: sub.amount,
+          paymentDay: sub.paymentDay,
+          isPaidThisMonth: sub.isPaidThisMonth,
+        );
+      } else {
+        await cancelSubscriptionReminder(sub.id);
+      }
+    }
   }
 }

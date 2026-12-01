@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/database_provider.dart';
+import '../../../core/utils/notification_service.dart';
 import '../../../data/repositories/subscription_repository.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../../transactions/providers/account_provider.dart';
@@ -107,10 +109,70 @@ class SubscriptionsState {
 //  NOTIFIER (Drift SQLite persistence + Mükerrer Ödeme Engeli)
 // ─────────────────────────────────────────────────────────
 class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
+  static const String _disabledRemindersPrefsKey = 'sub_reminder_disabled_ids';
   final SubscriptionRepository _subRepo;
+  Set<String> _disabledReminderIds = {};
 
   SubscriptionsNotifier(this._subRepo) : super(SubscriptionsState.initial()) {
     _loadFromDatabase();
+  }
+
+  Future<Set<String>> _loadDisabledReminderIds() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getStringList(_disabledRemindersPrefsKey)?.toSet() ??
+          <String>{};
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  Future<void> _saveDisabledReminderIds() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        _disabledRemindersPrefsKey,
+        _disabledReminderIds.toList(),
+      );
+    } catch (_) {
+      // Test ortamında SharedPreferences hazır değilse sessizce geç
+    }
+  }
+
+  Future<void> _syncNotificationForItem(SubscriptionItem item) async {
+    final intId = int.tryParse(item.id);
+    if (intId == null) return;
+    if (item.isActive && item.reminderEnabled) {
+      await NotificationService.scheduleSubscriptionReminder(
+        id: intId,
+        subscriptionName: item.name,
+        amount: item.amount,
+        paymentDay: item.paymentDay,
+        isPaidThisMonth: item.isPaidThisMonth,
+      );
+    } else {
+      await NotificationService.cancelSubscriptionReminder(intId);
+    }
+  }
+
+  Future<void> _syncAllNotifications(List<SubscriptionItem> items) async {
+    final payloads = <SubscriptionReminderPayload>[];
+    for (final s in items) {
+      final intId = int.tryParse(s.id);
+      if (intId == null) continue;
+      payloads.add(
+        SubscriptionReminderPayload(
+          id: intId,
+          name: s.name,
+          amount: s.amount,
+          paymentDay: s.paymentDay,
+          isActive: s.isActive,
+          reminderEnabled: s.reminderEnabled,
+          isPaidThisMonth: s.isPaidThisMonth,
+        ),
+      );
+    }
+    await NotificationService.syncSubscriptionReminders(payloads);
   }
 
   Future<void> _loadFromDatabase() async {
@@ -119,6 +181,7 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
       final metas = await _subRepo.getAllSubscriptionMetas();
       final now = DateTime.now();
       final paidIds = await _subRepo.getPaidSubscriptionIdsForMonth(now.year, now.month);
+      _disabledReminderIds = await _loadDisabledReminderIds();
 
       final items = dbSubs.map((s) {
         final meta = metas[s.id];
@@ -136,14 +199,16 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
           }
         }
 
+        final idStr = s.id.toString();
         return SubscriptionItem(
-          id: s.id.toString(),
+          id: idStr,
           name: s.name,
           emoji: emoji,
           category: 'Fatura',
           amount: s.amount,
           paymentDay: s.paymentDay,
           isActive: s.isActive,
+          reminderEnabled: !_disabledReminderIds.contains(idStr),
           isPaidThisMonth: paidIds.contains(s.id),
           accountId: meta?.accountId,
           accountName: meta?.accountName,
@@ -151,6 +216,7 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
       }).toList();
 
       state = SubscriptionsState(items: items, isLoading: false);
+      await _syncAllNotifications(items);
     } catch (_) {
       state = const SubscriptionsState(items: [], isLoading: false);
     }
@@ -168,10 +234,15 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
     );
 
     final newItem = item.copyWith(id: created.id.toString());
+    if (!newItem.reminderEnabled) {
+      _disabledReminderIds.add(newItem.id);
+      await _saveDisabledReminderIds();
+    }
     state = SubscriptionsState(
       items: [...state.items, newItem],
       isLoading: false,
     );
+    await _syncNotificationForItem(newItem);
   }
 
   /// Ödendi / Ödenmedi durumunu güvenle değiştirir (Mükerrer çekimi engeller, iadeyi sağlar)
@@ -218,16 +289,21 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
         );
       }
 
-      // 3. State'i güncelle
+      // 3. State'i güncelle ve gelecek aya ertele
+      SubscriptionItem? updatedItem;
       state = SubscriptionsState(
         items: state.items.map((s) {
           if (s.id == id) {
-            return s.copyWith(isPaidThisMonth: true);
+            updatedItem = s.copyWith(isPaidThisMonth: true);
+            return updatedItem!;
           }
           return s;
         }).toList(),
         isLoading: false,
       );
+      if (updatedItem != null) {
+        await _syncNotificationForItem(updatedItem!);
+      }
       return true;
     } else {
       // ÖDENDİ -> ÖDENMEDİ (İade et)
@@ -253,16 +329,21 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
         }
       }
 
-      // 3. State'i güncelle
+      // 3. State'i güncelle ve hatırlatıcıyı yeniden planla
+      SubscriptionItem? updatedItem;
       state = SubscriptionsState(
         items: state.items.map((s) {
           if (s.id == id) {
-            return s.copyWith(isPaidThisMonth: false);
+            updatedItem = s.copyWith(isPaidThisMonth: false);
+            return updatedItem!;
           }
           return s;
         }).toList(),
         isLoading: false,
       );
+      if (updatedItem != null) {
+        await _syncNotificationForItem(updatedItem!);
+      }
       return false;
     }
   }
@@ -282,28 +363,52 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
       );
     }
 
+    if (item.reminderEnabled) {
+      _disabledReminderIds.remove(item.id);
+    } else {
+      _disabledReminderIds.add(item.id);
+    }
+    await _saveDisabledReminderIds();
+
     state = SubscriptionsState(
       items: state.items.map((s) => s.id == item.id ? item : s).toList(),
       isLoading: false,
     );
+    await _syncNotificationForItem(item);
   }
 
-  void toggleReminder(String id) {
+  Future<void> toggleReminder(String id) async {
+    SubscriptionItem? updatedItem;
     state = SubscriptionsState(
       items: state.items.map((s) {
         if (s.id == id) {
-          return s.copyWith(reminderEnabled: !s.reminderEnabled);
+          updatedItem = s.copyWith(reminderEnabled: !s.reminderEnabled);
+          return updatedItem!;
         }
         return s;
       }).toList(),
       isLoading: false,
     );
+
+    if (updatedItem != null) {
+      if (updatedItem!.reminderEnabled) {
+        _disabledReminderIds.remove(id);
+      } else {
+        _disabledReminderIds.add(id);
+      }
+      await _saveDisabledReminderIds();
+      await _syncNotificationForItem(updatedItem!);
+    }
   }
 
   Future<void> removeSubscription(String id) async {
     final intId = int.tryParse(id);
     if (intId != null) {
       await _subRepo.deleteSubscription(intId);
+      await NotificationService.cancelSubscriptionReminder(intId);
+    }
+    if (_disabledReminderIds.remove(id)) {
+      await _saveDisabledReminderIds();
     }
     state = SubscriptionsState(
       items: state.items.where((s) => s.id != id).toList(),
