@@ -29,3 +29,15 @@
   - Parola tabanlı PBKDF2-HMAC-SHA256 + AES-256-GCM `.leitabackup` şifreli dışa aktarma ve *Birleştir / Üzerine Yaz* geri yükleme sistemi eklendi (`11/11` test geçti).
 - **Genel Doğrulama:** `flutter analyze` -> `No issues found!`, tüm test paketi -> **172/172 geçti**.
 
+---
+
+## Faz 3: UI/UX Mikro-Etkileşimler, Gelişmiş Arama/Filtre & <800 Satır Modülerleştirme
+- **Hızlı İşlem Mikro-Etkileşimleri (`add_transaction_screen.dart` -> 518 satır & `widgets/add_tx_*.dart`):**
+  - Animasyonlu hızlı tutar çipleri (`+50 ₺`, `+100 ₺`, `+250 ₺`, `+500 ₺`) + dokunsal geri bildirim (`HapticFeedback.selectionClick`) eklendi.
+  - Not/iş yeri yazılırken çalışan akıllı kategori önerisi (`suggestCategoryForNote` + `Akıllı Seçim` rozeti) eklendi.
+- **Gelişmiş İşlem Geçmişi Arama, Çoklu Filtre & Kaydırarak Silme (`transactions_screen.dart` -> 168 satır & `wallet_history_tab.dart`):**
+  - Hızlı tutar filtresi (`Tümü`, `500₺+`, `2.000₺+`), `🌙 Dürtüsel` filtresi, `Dismissible` kaydırarak silme ve modern filtre sıfırlama boş durumu eklendi.
+- **Büyük Ekran Modülerleştirmesi (<750 satır hedefi):**
+  - `analytics_screen.dart` (1.460 → **464** satır), `subscriptions_screen.dart` (977 → **120** satır), `debts_screen.dart` (1.027 → **156** satır), `account_detail_screen.dart` (1.563 → **379** satır), `transaction_detail_screen.dart` (2.022 → **466** satır), `settings_screen.dart` (987 → **709** satır), `profile_security_screen.dart` (2.131 → **306** satır).
+
+

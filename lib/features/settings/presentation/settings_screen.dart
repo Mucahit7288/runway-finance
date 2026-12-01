@@ -12,7 +12,6 @@ import '../../../core/utils/crash_log_service.dart';
 import '../../../main.dart';
 import '../../../services/biometric_service.dart';
 import '../../../services/cloud_sync_service.dart';
-import '../../../services/smart_notification_service.dart';
 import '../../../widgets/report_export_sheet.dart';
 import '../../../widgets/sms_expense_prompt_dialog.dart';
 import '../../auth/presentation/login_screen.dart';
@@ -24,8 +23,8 @@ import '../../subscriptions/providers/subscriptions_provider.dart';
 import '../../transactions/providers/account_provider.dart';
 import 'profile_security_screen.dart';
 import 'two_factor_setup_screen.dart';
+import 'widgets/settings_dialogs.dart';
 import 'widgets/settings_encrypted_backup_modal.dart';
-import 'widgets/settings_modals.dart';
 import 'widgets/settings_profile_banner.dart';
 import 'widgets/settings_tiles.dart';
 
@@ -137,7 +136,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
               // 2. Dinamik Güvenlik Durum Banner'ı
               SettingsSecurityBanner(
-                onTap: () => _showPinChangeSheet(context),
+                onTap: () => SettingsDialogs.showPinChangeSheet(context),
               ),
               const SizedBox(height: 20),
 
@@ -215,7 +214,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       ),
                     ),
                     trailing: lockState.hasPin ? 'Düzenle' : 'Ayarla',
-                    onTap: () => _showPinChangeSheet(context),
+                    onTap: () => SettingsDialogs.showPinChangeSheet(context),
                   ),
                   const SettingsDivider(),
                   SettingsNavRow(
@@ -263,7 +262,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       ),
                     ),
                     trailing: 'Düzenle',
-                    onTap: () => _showSpendingLimitsSheet(context),
+                    onTap: () =>
+                        SettingsDialogs.showSpendingLimitsSheet(context, ref),
                   ),
                 ],
               ),
@@ -278,14 +278,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     icon: Icons.payments_outlined,
                     title: 'Para Birimi',
                     trailing: _selectedCurrency,
-                    onTap: () => _showCurrencySheet(context),
+                    onTap: () => SettingsDialogs.showCurrencySheet(
+                      context,
+                      currentCode: _selectedCurrency.split(' ').first,
+                      onSelected: (code, sym) =>
+                          setState(() => _selectedCurrency = '$code ($sym)'),
+                    ),
                   ),
                   const SettingsDivider(),
                   SettingsNavRow(
                     icon: Icons.translate_outlined,
                     title: 'Dil',
                     trailing: currentLangLabel,
-                    onTap: () => _showLanguageSheet(context),
+                    onTap: () => SettingsDialogs.showLanguageSheet(context, ref),
                   ),
                   const SettingsDivider(),
                   SettingsToggleRow(
@@ -303,7 +308,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     icon: Icons.contrast_outlined,
                     title: 'Tema',
                     trailing: currentThemeLabel,
-                    onTap: () => _showThemeSheet(context),
+                    onTap: () => SettingsDialogs.showThemeSheet(context),
                   ),
                 ],
               ),
@@ -335,7 +340,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     ),
                     trailing:
                         authState.geminiApiKey.isEmpty ? 'Ekle' : 'Düzenle',
-                    onTap: () => _showGeminiApiKeyDialog(context),
+                    onTap: () =>
+                        SettingsDialogs.showGeminiApiKeyDialog(context, ref),
                   ),
                 ],
               ),
@@ -384,7 +390,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     title: 'Akıllı Bildirim Testi',
                     subtitle: 'Gün sonu & limit özet bildirimini tetikle',
                     trailing: 'Gönder',
-                    onTap: () => _handleSmartNotificationTest(context, state),
+                    onTap: () => SettingsDialogs.handleSmartNotificationTest(
+                      context,
+                      state,
+                    ),
                   ),
                 ],
               ),
@@ -522,14 +531,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     icon: Icons.file_download_outlined,
                     title: 'Çevrimdışı Verileri Dışa Aktar',
                     subtitle: 'CSV ve JSON formatında ham defter',
-                    onTap: () => _exportData(context, state),
+                    onTap: () =>
+                        SettingsDialogs.exportTransactionsCsv(context, state),
                   ),
                   const SettingsDivider(),
                   SettingsNavRow(
                     icon: Icons.enhanced_encryption_outlined,
                     title: 'Şifreli Yerel Yedekleme',
                     subtitle: 'AES-256 cihaz içi arşiv anahtarı',
-                    onTap: () => _showBackupSheet(context, state),
+                    onTap: () => SettingsDialogs.showBackupSheet(context, state),
                   ),
                   const SettingsDivider(),
                   SettingsNavRow(
@@ -628,163 +638,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
   // ── Aksiyonlar ─────────────────────────────────────────────
 
-  Future<void> _handleSmartNotificationTest(
-    BuildContext context,
-    CapitalState state,
-  ) async {
-    final now = DateTime.now();
-    final todayCount = state.recentTransactions.where((t) {
-      return t.date.year == now.year &&
-          t.date.month == now.month &&
-          t.date.day == now.day;
-    }).length;
-
-    await SmartNotificationService.instance
-        .sendDailyOrMonthlySummaryNotification(
-      todaySpent: state.todayTotalExpense,
-      todayTxCount: todayCount,
-      monthSpent: state.currentMonthTotalExpense,
-      force: true,
-    );
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Akıllı sistem bildirimi gönderildi!'),
-          backgroundColor: AppColors.secondary,
-        ),
-      );
-    }
-  }
-
-  void _showPinChangeSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => const SettingsPinChangeSheet(),
-    );
-  }
-
-  void _showCurrencySheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => SettingsCurrencySheet(
-        currentCode: _selectedCurrency.split(' ').first,
-        onSelected: (code, sym) {
-          setState(() => _selectedCurrency = '$code ($sym)');
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Para birimi $code ($sym) olarak ayarlandı.'),
-              backgroundColor: AppColors.secondary,
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  void _showSpendingLimitsSheet(BuildContext context) {
-    final capState = ref.read(capitalProvider);
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => SettingsSpendingLimitsSheet(
-        currentDaily: capState.dailySpendingLimit,
-        currentMonthly: capState.monthlySpendingLimit,
-        onSave: (daily, monthly) {
-          ref
-              .read(capitalProvider.notifier)
-              .setSpendingLimits(daily: daily, monthly: monthly);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Harcama limitleri başarıyla güncellendi! ✓'),
-              backgroundColor: AppColors.secondary,
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  void _showLanguageSheet(BuildContext context) {
-    final currentLang =
-        ref.read(settingsProvider).language == 'en' ? 'English' : 'Türkçe';
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => SettingsLanguageSheet(
-        currentLanguage: currentLang,
-        onSelected: (lang) {
-          final code = lang == 'English' ? 'en' : 'tr';
-          ref.read(settingsProvider.notifier).setLanguage(code);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Uygulama dili $lang olarak güncellendi.'),
-              backgroundColor: AppColors.secondary,
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  void _showThemeSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => const SettingsThemeSheet(),
-    );
-  }
-
-  void _exportData(BuildContext context, CapitalState state) {
-    final rows = <String>['Tarih,Kategori,Tutar,Not'];
-    for (final t in state.recentTransactions) {
-      final date =
-          '${t.date.day.toString().padLeft(2, '0')}.${t.date.month.toString().padLeft(2, '0')}.${t.date.year}';
-      final note = (t.note ?? '').replaceAll(',', ';');
-      rows.add('$date,${t.category},${t.amount.toStringAsFixed(2)},$note');
-    }
-    Clipboard.setData(ClipboardData(text: rows.join('\n')));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('CSV verisi panoya kopyalandı!'),
-        backgroundColor: AppColors.secondary,
-      ),
-    );
-  }
-
-  void _showBackupSheet(BuildContext context, CapitalState state) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => SettingsBackupSheet(state: state),
-    );
-  }
-
   Future<void> _copyCrashLogs(BuildContext context) async {
     HapticFeedback.selectionClick();
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -833,139 +686,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     }
   }
 
-  void _showGeminiApiKeyDialog(BuildContext context) {
-    final currentKey = ref.read(authProvider).geminiApiKey;
-    final controller = TextEditingController(text: currentKey);
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
-          children: [
-            Icon(Icons.auto_awesome, color: AppColors.primary),
-            SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Gemini API Anahtarı',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Banka ekran görüntülerinden ve dekontlardan otomatik veri okumak için Google Gemini API anahtarınızı girin.',
-              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: controller,
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: 'API Key (AIzaSy...)',
-                hintText: 'API anahtarınızı yapıştırın',
-                filled: true,
-                fillColor: AppColors.surfaceContainerLow,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Google AI Studio üzerinden ücretsiz API anahtarı alabilirsiniz.',
-              style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              'İptal',
-              style: TextStyle(color: AppColors.onSurfaceVariant),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () async {
-              final newKey = controller.text.trim();
-              await ref.read(authProvider.notifier).setGeminiApiKey(newKey);
-              if (ctx.mounted) {
-                Navigator.pop(ctx);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Gemini API anahtarı güncellendi.'),
-                      backgroundColor: AppColors.secondary,
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Kaydet'),
-          ),
-        ],
-      ),
-    ).then((_) => controller.dispose());
-  }
-
   Future<void> _handleSignOut() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Oturumu Kapat',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        content: const Text(
-          'Oturumunuz kapatılacak ve giriş ekranına yönlendirileceksiniz. Devam etmek istiyor musunuz?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(
-              'Vazgeç',
-              style: TextStyle(color: AppColors.onSurfaceVariant),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Çıkış Yap'),
-          ),
-        ],
-      ),
-    );
-
+    final confirmed = await SettingsDialogs.showSignOutConfirmDialog(context);
     if (confirmed != true || !mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
