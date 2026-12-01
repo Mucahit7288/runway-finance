@@ -14,6 +14,8 @@ import 'features/settings/presentation/settings_screen.dart';
 import 'features/subscriptions/presentation/subscriptions_screen.dart';
 import 'data/database/app_database.dart';
 import 'features/auth/providers/auth_provider.dart';
+import 'features/auth/providers/security_lock_provider.dart';
+import 'features/auth/presentation/biometric_lock_screen.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'services/sms_expense_detector.dart';
 import 'services/smart_notification_service.dart';
@@ -49,6 +51,7 @@ class LeitaWalletApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
+    final lockState = ref.watch(securityLockProvider);
     final settings = ref.watch(settingsProvider);
 
     return MaterialApp(
@@ -57,9 +60,14 @@ class LeitaWalletApp extends ConsumerWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: settings.themeMode,
-      home: auth.isLoggedIn
-          ? const MainNavigationScreen()
-          : const LoginScreen(),
+      home: !auth.isLoggedIn
+          ? const LoginScreen()
+          : Stack(
+              children: [
+                const MainNavigationScreen(),
+                if (lockState.isLocked) const BiometricLockScreen(),
+              ],
+            ),
     );
   }
 }
@@ -80,6 +88,7 @@ class _MainNavigationScreenState
   int _lastCheckedClipboardTimestamp = 0;
   bool _isSmsPromptOpen = false;
   bool _isHandlingWidgetAction = false;
+  DateTime? _pausedAt;
 
   final List<Widget> _screens = const [
     TransactionsScreen(),    // 0 — Cüzdan
@@ -113,7 +122,15 @@ class _MainNavigationScreenState
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.paused) {
+      _pausedAt = DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      if (_pausedAt != null &&
+          DateTime.now().difference(_pausedAt!) >=
+              const Duration(seconds: 10)) {
+        ref.read(securityLockProvider.notifier).lockIfEnabled();
+      }
+      _pausedAt = null;
       _checkClipboardForSms();
       _checkPendingBankNotification();
       _triggerSilentCloudSync();

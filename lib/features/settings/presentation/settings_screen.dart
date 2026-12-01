@@ -7,6 +7,8 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../auth/providers/security_lock_provider.dart';
+import '../../../services/biometric_service.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../widgets/sms_expense_prompt_dialog.dart';
@@ -30,7 +32,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen>
     with WidgetsBindingObserver {
   static const _nativeChannel = MethodChannel('com.leitawallet/native_bridge');
-  bool _biometricEnabled = true;
   bool _notificationsEnabled = true;
   bool _isNotificationListenerEnabled = false;
   bool _isSigningOut = false;
@@ -112,46 +113,83 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               // 3. Güvenlik ve Giriş Bölümü
               _SectionHeader(label: 'Güvenlik ve Giriş'),
               const SizedBox(height: 8),
-              _SettingsGroup(
-                children: [
-                  _ToggleRow(
-                    icon: Icons.fingerprint,
-                    title: 'Biyometrik Giriş',
-                    subtitle: 'Face ID / Dokunmatik Kimlik',
-                    value: _biometricEnabled,
-                    onChanged: (v) {
-                      HapticFeedback.lightImpact();
-                      setState(() => _biometricEnabled = v);
-                    },
-                  ),
-                  _Divider(),
-                  _NavRow(
-                    icon: Icons.pin_outlined,
-                    title: 'PIN Kodu Değiştir',
-                    subtitle: 'Son değişim: 2 ay önce',
-                    onTap: () => _showPinChangeSheet(context),
-                  ),
-                  _Divider(),
-                  _NavRow(
-                    icon: Icons.phonelink_lock_outlined,
-                    title: 'İki Adımlı Doğrulama',
-                    subtitleWidget: const Text(
-                      'Aktif (Authenticator Uygulaması)',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.secondary,
+              Builder(
+                builder: (context) {
+                  final lockState = ref.watch(securityLockProvider);
+                  return _SettingsGroup(
+                    children: [
+                      _ToggleRow(
+                        icon: Icons.fingerprint,
+                        title: 'Biyometrik Kilit',
+                        subtitle: 'Parmak İzi / Yüz Tanıma ile kilit',
+                        value: lockState.biometricEnabled,
+                        onChanged: (v) async {
+                          HapticFeedback.lightImpact();
+                          final messenger = ScaffoldMessenger.maybeOf(context);
+                          if (v) {
+                            final canBio = await BiometricService.instance
+                                .canCheckBiometrics();
+                            if (!canBio) {
+                              messenger?.showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Bu cihazda kayıtlı parmak izi veya yüz tanıma bulunamadı.',
+                                  ),
+                                  backgroundColor: AppColors.warning,
+                                ),
+                              );
+                              return;
+                            }
+                          }
+                          await ref
+                              .read(securityLockProvider.notifier)
+                              .toggleBiometric(v);
+                        },
                       ),
-                    ),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const TwoFactorSetupScreen(isCurrentlyEnabled: true),
+                      _Divider(),
+                      _NavRow(
+                        icon: Icons.pin_outlined,
+                        title: lockState.hasPin ? 'PIN Kodu Değiştir' : '4 Haneli PIN Belirle',
+                        subtitleWidget: Text(
+                          lockState.hasPin
+                              ? 'Aktif (Tuzlanmış SHA-256 koruma)'
+                              : 'Ayarlanmadı (Opsiyonel yedek kilit)',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: lockState.hasPin
+                                ? AppColors.secondary
+                                : AppColors.onSurfaceVariant,
+                          ),
                         ),
-                      );
-                    },
-                  ),
-                ],
+                        trailing: lockState.hasPin ? 'Düzenle' : 'Ayarla',
+                        onTap: () => _showPinChangeSheet(context),
+                      ),
+                      _Divider(),
+                      _NavRow(
+                        icon: Icons.phonelink_lock_outlined,
+                        title: 'İki Adımlı Doğrulama',
+                        subtitleWidget: const Text(
+                          'Aktif (Authenticator Uygulaması)',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.secondary,
+                          ),
+                        ),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const TwoFactorSetupScreen(
+                                isCurrentlyEnabled: true,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 20),
 
@@ -1644,18 +1682,27 @@ class _LanguageSheet extends StatelessWidget {
   }
 }
 
-class _PinChangeSheet extends StatefulWidget {
+class _PinChangeSheet extends ConsumerStatefulWidget {
   const _PinChangeSheet();
 
   @override
-  State<_PinChangeSheet> createState() => _PinChangeSheetState();
+  ConsumerState<_PinChangeSheet> createState() => _PinChangeSheetState();
 }
 
-class _PinChangeSheetState extends State<_PinChangeSheet> {
-  int _step = 0; // 0: Eski PIN, 1: Yeni PIN, 2: Tekrar PIN
+class _PinChangeSheetState extends ConsumerState<_PinChangeSheet> {
+  int _step = 1; // 0: Eski PIN, 1: Yeni PIN, 2: Tekrar PIN
   String _pin = '';
   String _newPin = '';
   String? _error;
+  bool _hasExistingPin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final hasPin = ref.read(securityLockProvider).hasPin;
+    _hasExistingPin = hasPin;
+    _step = hasPin ? 0 : 1;
+  }
 
   void _onDigit(String d) {
     if (_pin.length >= 4) return;
@@ -1680,15 +1727,24 @@ class _PinChangeSheetState extends State<_PinChangeSheet> {
   }
 
   Future<void> _handleStepComplete() async {
-    await Future.delayed(const Duration(milliseconds: 200));
+    await Future.delayed(const Duration(milliseconds: 160));
     if (!mounted) return;
 
     if (_step == 0) {
-      // Demo: Herhangi bir 4 haneli PIN kabul et
-      setState(() {
-        _step = 1;
-        _pin = '';
-      });
+      final ok = await BiometricService.instance.verifyPin(_pin);
+      if (!mounted) return;
+      if (ok) {
+        setState(() {
+          _step = 1;
+          _pin = '';
+        });
+      } else {
+        HapticFeedback.heavyImpact();
+        setState(() {
+          _error = 'Mevcut PIN kodu hatalı.';
+          _pin = '';
+        });
+      }
     } else if (_step == 1) {
       setState(() {
         _newPin = _pin;
@@ -1697,11 +1753,15 @@ class _PinChangeSheetState extends State<_PinChangeSheet> {
       });
     } else if (_step == 2) {
       if (_pin == _newPin) {
+        final navigator = Navigator.of(context);
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        await ref.read(securityLockProvider.notifier).savePin(_newPin);
+        if (!mounted) return;
         HapticFeedback.mediumImpact();
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
+        navigator.pop();
+        messenger?.showSnackBar(
           const SnackBar(
-            content: Text('PIN kodunuz başarıyla güncellendi!'),
+            content: Text('4 haneli güvenlik PIN kodunuz kaydedildi!'),
             backgroundColor: AppColors.secondary,
           ),
         );
@@ -1815,6 +1875,27 @@ class _PinChangeSheetState extends State<_PinChangeSheet> {
 
             // Sanal Numpad
             _buildNumpad(),
+            if (_hasExistingPin) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () async {
+                  final navigator = Navigator.of(context);
+                  final messenger = ScaffoldMessenger.maybeOf(context);
+                  await ref.read(securityLockProvider.notifier).disablePin();
+                  if (!mounted) return;
+                  navigator.pop();
+                  messenger?.showSnackBar(
+                    const SnackBar(
+                      content: Text('PIN kilidi kaldırıldı.'),
+                    ),
+                  );
+                },
+                child: const Text(
+                  'PIN Kilidini Kaldır',
+                  style: TextStyle(color: AppColors.error),
+                ),
+              ),
+            ],
           ],
         ),
       ),

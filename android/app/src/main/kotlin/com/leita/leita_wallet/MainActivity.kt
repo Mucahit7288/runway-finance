@@ -12,11 +12,11 @@ import android.content.IntentFilter
 import android.os.Build
 import android.provider.Settings
 import android.provider.Telephony
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private val CHANNEL = "com.leitawallet/native_bridge"
     private var methodChannel: MethodChannel? = null
     private var smsReceiver: BroadcastReceiver? = null
