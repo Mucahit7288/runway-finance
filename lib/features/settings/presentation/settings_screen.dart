@@ -27,11 +27,60 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+class _SettingsScreenState extends ConsumerState<SettingsScreen>
+    with WidgetsBindingObserver {
+  static const _nativeChannel = MethodChannel('com.leitawallet/native_bridge');
   bool _biometricEnabled = true;
   bool _notificationsEnabled = true;
+  bool _isNotificationListenerEnabled = false;
   bool _isSigningOut = false;
   String _selectedCurrency = 'TRY (₺)';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshNotificationListenerStatus();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshNotificationListenerStatus();
+    }
+  }
+
+  Future<void> _refreshNotificationListenerStatus() async {
+    try {
+      final enabled = await _nativeChannel.invokeMethod<bool>(
+        'isNotificationListenerEnabled',
+      );
+      if (mounted && enabled != null) {
+        setState(() => _isNotificationListenerEnabled = enabled);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _openNotificationListenerSettings() async {
+    HapticFeedback.selectionClick();
+    try {
+      await _nativeChannel.invokeMethod('openNotificationListenerSettings');
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Bildirim erişim ayarları yalnızca Android cihazda açılabilir.'),
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +254,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: 'Banka SMS Simülatörü',
                     subtitle: 'Gelen banka SMS bildirimini test et',
                     trailing: 'Test Et',
-                    onTap: () => SmsExpensePromptDialog.showSimulationDialog(context),
+                    onTap: () => SmsExpensePromptDialog.showSimulationDialog(context, ref),
+                  ),
+                  _Divider(),
+                  _NavRow(
+                    icon: Icons.notifications_on_outlined,
+                    title: 'Banka Bildirim Dinleyici',
+                    subtitleWidget: Text(
+                      _isNotificationListenerEnabled
+                          ? 'Aktif (Banka bildirimleri otomatik yakalanır)'
+                          : 'İzin Gerekli (Akbank vb. bildirimleri için açın)',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: _isNotificationListenerEnabled
+                            ? AppColors.secondary
+                            : AppColors.warning,
+                      ),
+                    ),
+                    trailing: _isNotificationListenerEnabled ? 'Aktif' : 'İzin Ver',
+                    onTap: _openNotificationListenerSettings,
                   ),
                   _Divider(),
                   _NavRow(

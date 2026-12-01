@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.provider.Settings
 import android.provider.Telephony
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -19,6 +20,7 @@ class MainActivity : FlutterActivity() {
     private val CHANNEL = "com.leitawallet/native_bridge"
     private var methodChannel: MethodChannel? = null
     private var smsReceiver: BroadcastReceiver? = null
+    private var bankNotificationReceiver: BroadcastReceiver? = null
     private var pendingWidgetAction: String? = null
 
     private fun extractWidgetAction(intent: Intent?): String? {
@@ -62,6 +64,20 @@ class MainActivity : FlutterActivity() {
                         result.success(0L)
                     }
                 }
+                "isNotificationListenerEnabled" -> {
+                    result.success(isNotificationListenerEnabled())
+                }
+                "openNotificationListenerSettings" -> {
+                    try {
+                        val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
                 else -> {
                     result.notImplemented()
                 }
@@ -69,6 +85,7 @@ class MainActivity : FlutterActivity() {
         }
 
         registerSmsReceiver()
+        registerBankNotificationReceiver()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -180,9 +197,58 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun isNotificationListenerEnabled(): Boolean {
+        return try {
+            val enabledListeners = Settings.Secure.getString(
+                contentResolver,
+                "enabled_notification_listeners"
+            )
+            enabledListeners?.contains(packageName) == true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun registerBankNotificationReceiver() {
+        try {
+            val filter = IntentFilter(BankNotificationListenerService.ACTION_BANK_NOTIFICATION)
+            bankNotificationReceiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    if (intent?.action == BankNotificationListenerService.ACTION_BANK_NOTIFICATION) {
+                        val text = intent.getStringExtra(BankNotificationListenerService.EXTRA_TEXT)
+                            ?.trim()
+                            .orEmpty()
+                        if (text.isNotEmpty()) {
+                            try {
+                                val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                                prefs.edit().remove("flutter.pending_bank_notification").apply()
+                            } catch (_: Exception) {}
+                            methodChannel?.invokeMethod("onSmsReceived", text)
+                        }
+                    }
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(bankNotificationReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
+                registerReceiver(bankNotificationReceiver, filter)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         smsReceiver?.let {
+            try {
+                unregisterReceiver(it)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+        bankNotificationReceiver?.let {
             try {
                 unregisterReceiver(it)
             } catch (e: Exception) {

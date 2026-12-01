@@ -19,6 +19,7 @@ import '../providers/account_provider.dart';
 import 'account_detail_screen.dart';
 import '../../settings/presentation/profile_security_screen.dart';
 import '../../../main.dart' show walletInitialSubTabProvider;
+import '../../../widgets/voice_command_sheet.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Kategori verileri (İşlem geçmişi için korundu)
@@ -930,13 +931,27 @@ class _AccountsSection extends ConsumerWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Hesaplar & Varlıklar',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
+              const Expanded(
+                child: Text(
+                  'Hesaplar & Varlıklar',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onSurface,
+                  ),
                 ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Sesle hesap ekle',
+                icon: const Icon(
+                  Icons.mic_none_outlined,
+                  size: 20,
+                  color: AppColors.secondary,
+                ),
+                onPressed: () => VoiceCommandSheet.show(context, ref),
               ),
               TextButton.icon(
                 style: TextButton.styleFrom(

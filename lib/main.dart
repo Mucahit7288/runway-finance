@@ -20,6 +20,7 @@ import 'services/smart_notification_service.dart';
 import 'widgets/sms_expense_prompt_dialog.dart';
 import 'features/dashboard/providers/capital_provider.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'services/cloud_sync_service.dart';
 
 /// Global veritabanı provider'ı
@@ -97,6 +98,7 @@ class _MainNavigationScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkInitialWidgetAction();
       _checkClipboardForSms();
+      _checkPendingBankNotification();
       _checkDailySummaryNotification();
       _triggerSilentCloudSync();
       _syncHomeWidgetNow();
@@ -113,6 +115,7 @@ class _MainNavigationScreenState
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkClipboardForSms();
+      _checkPendingBankNotification();
       _triggerSilentCloudSync();
       _syncHomeWidgetNow();
     }
@@ -250,6 +253,21 @@ class _MainNavigationScreenState
           alreadyProcessedToday: alreadyProcessedToday,
         );
       }
+    } catch (_) {}
+  }
+
+  /// Banka bildirim dinleyicisinin uygulama kapalıyken sakladığı bildirimi işler.
+  Future<void> _checkPendingBankNotification() async {
+    if (_isSmsPromptOpen) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final text = prefs.getString('pending_bank_notification')?.trim() ?? '';
+      if (text.isEmpty) return;
+      await prefs.remove('pending_bank_notification');
+      final alreadyProcessed =
+          await SmsExpenseDetector.instance.isProcessedToday(text);
+      await _processIncomingText(text, alreadyProcessedToday: alreadyProcessed);
     } catch (_) {}
   }
 

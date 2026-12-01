@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../services/ai_vision_service.dart';
 import '../../../../widgets/sms_expense_prompt_dialog.dart';
+import '../../../../widgets/voice_command_sheet.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../../transactions/presentation/add_transaction_screen.dart';
 
@@ -22,13 +23,14 @@ class AiQuickEntrySheet {
 
     return showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surfaceContainerLowest,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetCtx) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -68,15 +70,27 @@ class AiQuickEntrySheet {
                   title: 'Sesli Harcama Girişi',
                   subtitle:
                       'Konuşarak tutar, kategori ve banka bilgisini otomatik doldurun',
-                  trailingBadge: 'Aşama 3',
+                  trailingBadge: null,
                   onTap: () {
                     Navigator.pop(sheetCtx);
-                    hostMessenger?.showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Sesli komut girişi Aşama 3\'te aktif edilecek. Şimdilik AI Fiş veya SMS kullanabilirsiniz.',
-                        ),
-                      ),
+                    VoiceCommandSheet.show(context, ref);
+                  },
+                ),
+                const Divider(height: 1, color: AppColors.surfaceVariant),
+                _SheetOptionTile(
+                  icon: Icons.camera_alt_outlined,
+                  iconColor: AppColors.onSurface,
+                  title: 'Kamerayla Fiş / POS Slibi Çek',
+                  subtitle:
+                      'Fiziksel fişin fotoğrafını çek; tutarı Gemini AI ve cihaz içi OCR okusun',
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    _pickAndScanImage(
+                      context: context,
+                      ref: ref,
+                      navigator: hostNavigator,
+                      messenger: hostMessenger,
+                      source: ImageSource.camera,
                     );
                   },
                 ),
@@ -122,9 +136,21 @@ class AiQuickEntrySheet {
     required WidgetRef ref,
     required NavigatorState navigator,
     required ScaffoldMessengerState? messenger,
+    ImageSource source = ImageSource.gallery,
   }) async {
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.gallery);
+    final XFile? picked;
+    try {
+      picked = await picker.pickImage(source: source);
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(
+          content: Text('Görsel seçilemedi. Kamera/galeri iznini kontrol edin.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
     if (picked == null || !context.mounted) return;
 
     showDialog<void>(

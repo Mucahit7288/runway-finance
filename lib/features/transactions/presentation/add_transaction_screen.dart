@@ -12,6 +12,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../settings/presentation/profile_security_screen.dart';
 import '../../../services/ai_vision_service.dart';
 import '../../../widgets/sms_expense_prompt_dialog.dart';
+import '../../../widgets/voice_command_sheet.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Hesap Modeli
@@ -1489,6 +1490,13 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
       ),
       centerTitle: true,
       actions: [
+        IconButton(
+          icon: const Icon(Icons.mic_none_outlined,
+              size: 22, color: AppColors.onSurface),
+          tooltip: 'Sesli komut',
+          onPressed: () =>
+              VoiceCommandSheet.show(context, ref, replaceCurrentRoute: true),
+        ),
         Padding(
           padding: const EdgeInsets.only(right: 14),
           child: GestureDetector(
