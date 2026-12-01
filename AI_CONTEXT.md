@@ -314,5 +314,25 @@ Gelir, gider ve bütçe hareketlerini tutar.
 6. **Aşama 6 — Release APK & ProGuard/R8:**
    - `android/app/proguard-rules.pro`, `android/build.gradle.kts` (`compileSdk = 36` uyumluluğu), `android/app/build.gradle.kts` (R8 minify + resource shrinking + yerel `key.properties` imzalama), `.gitignore` gizlilik kuralları (`.jks`, `key.properties`, `google-services.json` hariç tutulur).
 
+---
+
+## 11. ✨ v1.1 Güncellemesi (Aşama 1–5 Mimarisi)
+
+1. **v1.1 Aşama 1 — Analiz Demo Verisi Temizliği & Hesap Geçmişi (`387381b`):**
+   - `lib/features/analytics/presentation/analytics_screen.dart`: Sabit `18.450 ₺` demo verileri temizlendi; gerçek `capitalProvider` + `accountsProvider` hesaplamaları, önceki dönem karşılaştırması, 6 aylık gerçek trend ve boş durum kartı (`_AnalyticsEmptyState`) eklendi.
+   - `lib/features/transactions/presentation/account_detail_screen.dart`: Hesap detayında gerçek işlemler ve `Tümü` butonunda Cüzdan `İşlem Geçmişi` sekmesine (`walletInitialSubTabProvider = 1`) yönlendirme bağlandı.
+2. **v1.1 Aşama 2 — Gerçek Abonelik Hatırlatıcıları (`4bc356d`):**
+   - `timezone` (`0.10.1`, `Europe/Istanbul`) + `lib/core/utils/notification_service.dart`: `computeNextReminderDate` ile ödeme gününden 1 gün önce saat `10:00` için Android `inexactAllowWhileIdle` modunda `zonedSchedule` planlama.
+   - `lib/features/subscriptions/providers/subscriptions_provider.dart`: Ekleme, güncelleme, ödeme işaretleme/geri alma (`isPaidThisMonth`), hatırlatıcı aç/kapa (`SharedPreferences`: `sub_reminder_disabled_ids`) ve silme durumlarında otomatik planlama/iptal senkronizasyonu.
+3. **v1.1 Aşama 3 — Cüzdan & Ayarlar Modülerleştirme + Dinamik Güvenlik Başlığı (`9089917`):**
+   - `lib/features/transactions/presentation/widgets/{wallet_overview_cards,wallet_accounts_section,wallet_upcoming_section}.dart`: Cüzdan modüllere ayrıldı; `ValueKey` ve `360x780 @ TextScaler(1.25)` overflow koruması uygulandı.
+   - `lib/features/settings/presentation/widgets/{settings_profile_banner,settings_tiles,settings_modals}.dart`: Ayarlar modüllere ayrıldı; `SettingsSecurityBanner` dinamik `securityLockProvider` (`biometricEnabled` / `pinEnabled && hasPin`) durumunu gösterir hale getirildi.
+4. **v1.1 Aşama 4 — Tam Firestore Senkronizasyonu, Tombstone & Güvenlik Kuralları (`6341234`):**
+   - `lib/services/cloud_sync_service.dart`: `users/{uid}/subscriptions` ve `users/{uid}/debts` iki yönlü eşitleme, tüm koleksiyonlarda `SharedPreferences` tombstone silme takibi (`markDeleted`, `getDeletedIds`, `isRemoteDeleted`) ve provider yenileme kancaları eklendi.
+   - `firestore.rules`: Yalnızca sahip kullanıcı (`request.auth.uid == uid`) erişimi, şema/alan doğrulaması (tombstone `SetOptions(merge: true)` dahil) ve varsayılan red kuralları eklendi.
+5. **v1.1 Aşama 5 — Hafif Split-ABI Release APK:**
+   - `flutter build apk --release --split-per-abi` ile ARM64 telefon kurulumuna uygun **`app-arm64-v8a-release.apk` (48.5 MB)**, **`app-armeabi-v7a-release.apk` (42.7 MB)** ve **`app-x86_64-release.apk` (50.6 MB)** üretildi.
+
+
 
 

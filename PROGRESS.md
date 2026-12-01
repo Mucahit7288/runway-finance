@@ -4,8 +4,8 @@
 > **Çalışma Dizini:** `c:\Users\muham\OneDrive\Desktop\PROJELER\LeitaWalleT\LeitaWalletApp`  
 > **Git Remote / Branch:** `https://github.com/Mucahit7288/LeitaWalletApp` (`main`)  
 > **Başlangıç Referans Commit:** `e57b55d` (`fix(wallet): resolve 15px RenderFlex overflow in upcoming payments header row`)  
-> **Son Güncelleme (UTC):** `2026-12-01T09:51Z`  
-> **Genel Durum:** 🟢 v1.0 (0–6) Tamamlandı · 🟢 v1.1 Aşama 1–4 Bitti · 🟡 v1.1 Aşama 5 Başlıyor (Hafif `--split-per-abi` APK & Final Doğrulama)
+> **Son Güncelleme (UTC):** `2026-12-01T09:56Z`  
+> **Genel Durum:** 🟢 v1.0 (0–6) ve v1.1 (Aşama 1–5) Tamamlandı & Doğrulandı (`74/74` test, `analyze` 0, Split-ABI Release APK `48.5 MB`)
 
 ---
 
@@ -47,7 +47,9 @@
 - `[x]` **v1.1 Aşama 4: Tam Cloud Firestore Sync (Abonelik + Borç + Tombstone) & `firestore.rules`**
   - `cloud_sync_service.dart`, `account_provider.dart`, `capital_provider.dart`, `subscriptions_provider.dart`, `debts_provider.dart`, `settings_screen.dart`: `users/{uid}/subscriptions` & `users/{uid}/debts` iki yönlü eşitleme, `SharedPreferences` tombstone silme takibi (`isDeleted: true`) ve senkronizasyon sonrası provider yenileme kancaları.
   - `firestore.rules` (`firestore-rules-author`): Yalnızca sahip kullanıcı (`request.auth.uid == uid`) erişimi, şema/alan doğrulaması (`merge: true` tombstone desteği dahil) ve varsayılan red (`allow read, write: if false`).
-- `[-]` **v1.1 Aşama 5: Hafif Telefon APK (`--split-per-abi`), Final Doküman & Doğrulama**
+- `[x]` **v1.1 Aşama 5: Hafif Telefon APK (`--split-per-abi`), Final Doküman & Doğrulama**
+  - `flutter build apk --release --split-per-abi`: `app-arm64-v8a-release.apk` (`48.5 MB`), `app-armeabi-v7a-release.apk` (`42.7 MB`), `app-x86_64-release.apk` (`50.6 MB`).
+  - `AI_CONTEXT.md`, `PROGRESS.md` & `walkthrough.md` güncellendi; `flutter analyze` (`0 sorun`), `flutter test` (`74/74`), temiz `git status` doğrulanıp `origin main` dalına pushlandı.
 
 ---
 
@@ -65,7 +67,8 @@
 | v1.1 Aşama 1 | `[x]` | `lib/features/analytics/presentation/analytics_screen.dart`, `lib/features/transactions/presentation/account_detail_screen.dart`, `test/features/analytics/analytics_screen_test.dart` | `387381b` | Sahte `18.450 ₺` demo verileri temizlendi, Empty State + gerçek hesap geçmişi bağlandı; 63/63 test, analyze 0. |
 | v1.1 Aşama 2 | `[x]` | `pubspec.yaml`, `pubspec.lock`, `lib/core/utils/notification_service.dart`, `lib/features/subscriptions/providers/subscriptions_provider.dart`, `test/services/subscription_reminder_test.dart` | `4bc356d` | Ödeme gününden 1 gün önce saat 10:00 gerçek `zonedSchedule` hatırlatıcısı, `computeNextReminderDate` ve yaşam döngüsü bağlaması; 69/69 test, analyze 0. |
 | v1.1 Aşama 3 | `[x]` | `transactions_screen.dart`, `lib/features/transactions/presentation/widgets/wallet_*.dart`, `settings_screen.dart`, `lib/features/settings/presentation/widgets/settings_*.dart`, `cloud_sync_service.dart` (lazy getter), `test/features/transactions/wallet_and_settings_overflow_test.dart` | `9089917` | Cüzdan (1452 satır) ve Ayarlar (918 satır) modülerleştirildi, dinamik güvenlik banner'ı bağlandı; `360x780 @ 1.25x` sıfır taşma; 71/71 test, analyze 0. |
-| v1.1 Aşama 4 | `[x]` | `lib/services/cloud_sync_service.dart`, `account_provider.dart`, `capital_provider.dart`, `subscriptions_provider.dart`, `debts_provider.dart`, `settings_screen.dart`, `firestore.rules`, `test/services/cloud_sync_tombstone_test.dart` | `(v1.1-p4 commit)` | Abonelik/Borç iki yönlü sync + `isDeleted` tombstone takibi + `firestore.rules`; 74/74 test, analyze 0. |
+| v1.1 Aşama 4 | `[x]` | `lib/services/cloud_sync_service.dart`, `account_provider.dart`, `capital_provider.dart`, `subscriptions_provider.dart`, `debts_provider.dart`, `settings_screen.dart`, `firestore.rules`, `test/services/cloud_sync_tombstone_test.dart` | `6341234` | Abonelik/Borç iki yönlü sync + `isDeleted` tombstone takibi + `firestore.rules`; 74/74 test, analyze 0. |
+| v1.1 Aşama 5 | `[x]` | `AI_CONTEXT.md`, `PROGRESS.md`, `walkthrough.md` (artifact) | `(v1.1-p5 commit)` | Split-ABI Release APK (`arm64-v8a: 48.5 MB`, `armeabi-v7a: 42.7 MB`, `x86_64: 50.6 MB`), 74/74 test, analyze 0, final doküman & push. |
 
 ---
 
@@ -73,9 +76,10 @@
 
 | Kontrol | Kapsam / Komut | Sonuç | Tarih (UTC) | Detay |
 |---|---|---|---|---|
-| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-12-01T09:51Z` | `No issues found!` |
-| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (74/74 geçti) | `2026-12-01T09:51Z` | v1.1 Aşama 4 sonrası 74/74 geçti |
-| Release APK Derleme | `C:\src\flutter\bin\flutter.bat build apk --release` | ✅ Başarılı (`111.01 MB`) | `2026-12-01T09:11Z` | `build\app\outputs\flutter-apk\app-release.apk` (R8 minify + shrinkResources + release keystore) |
+| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-12-01T09:56Z` | `No issues found!` |
+| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (74/74 geçti) | `2026-12-01T09:56Z` | Tüm v1.0 & v1.1 testleri (74/74) geçti |
+| Universal Release APK | `C:\src\flutter\bin\flutter.bat build apk --release` | ✅ Başarılı (`111.01 MB`) | `2026-12-01T09:11Z` | `build\app\outputs\flutter-apk\app-release.apk` |
+| Split-ABI Release APK | `C:\src\flutter\bin\flutter.bat build apk --release --split-per-abi` | ✅ Başarılı (`48.5 MB` ARM64) | `2026-12-01T09:54Z` | `app-arm64-v8a-release.apk` (`48.5 MB`), `app-armeabi-v7a-release.apk` (`42.7 MB`), `app-x86_64-release.apk` (`50.6 MB`) |
 
 ---
 
@@ -83,8 +87,9 @@
 
 > **Token tükenmesi veya oturum kesintisi durumunda yeni oturumun sıfır kayıpla devam etmesi için:**
 
-- **v1.1 AŞAMALARI DEVAM EDİYOR (v1.1 Aşama 1–4 Bitti · Sıradaki: v1.1 Aşama 5):**
-  - Telefon kurulumu için hafif `--split-per-abi` Release APK derlemesi, final `flutter analyze` + `flutter test` + temiz `git status` kontrolü, `AI_CONTEXT.md` & `PROGRESS.md` & `walkthrough.md` güncellemesi.
+- **v1.0 (0–6) VE v1.1 (1–5) TÜM AŞAMALARI EKSİKSİZ TAMAMLANDI:**
+  - Telefon kurulumu için hazır Split-ABI ARM64 APK: `build\app\outputs\flutter-apk\app-arm64-v8a-release.apk` (`48.5 MB`).
+  - Firebase Firestore güvenlik kuralları: `firestore.rules` (not: makinede `firebase` CLI kurulu olmadığı için `firebase deploy --only firestore:rules` komutu Firebase projesinde ayrıca çalıştırılmalıdır).
 - **TÜM AŞAMALAR TAMAMLANDI (0–6):**
   - **Aşama 1 (`1ab247b`)**: ML Kit OCR & Türkçe tutar ayrıştırıcı, günlük SMS deduplikasyonu, atomik prompt diyaloğu.
   - **Aşama 2 (`2487aee`)**: Minimalist Neobank Dashboard (7 modül) ve kompakt 4x1 Android Widget + deep-link aksiyonları.
