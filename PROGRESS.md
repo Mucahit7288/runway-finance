@@ -4,8 +4,8 @@
 > **Çalışma Dizini:** `c:\Users\muham\OneDrive\Desktop\PROJELER\LeitaWalleT\LeitaWalletApp`  
 > **Git Remote / Branch:** `https://github.com/Mucahit7288/LeitaWalletApp` (`main`)  
 > **Başlangıç Referans Commit:** `e57b55d` (`fix(wallet): resolve 15px RenderFlex overflow in upcoming payments header row`)  
-> **Son Güncelleme (UTC):** `2026-12-01T09:47Z`  
-> **Genel Durum:** 🟢 v1.0 (0–6) Tamamlandı · 🟢 v1.1 Aşama 1–3 Bitti · 🟡 v1.1 Aşama 4 Başlıyor (Tam Cloud Firestore Sync & `firestore.rules`)
+> **Son Güncelleme (UTC):** `2026-12-01T09:51Z`  
+> **Genel Durum:** 🟢 v1.0 (0–6) Tamamlandı · 🟢 v1.1 Aşama 1–4 Bitti · 🟡 v1.1 Aşama 5 Başlıyor (Hafif `--split-per-abi` APK & Final Doğrulama)
 
 ---
 
@@ -44,8 +44,10 @@
 - `[x]` **v1.1 Aşama 3: Cüzdan & Ayarlar Dengeli Minimalist Sadeleştirme & Modülerleştirme**
   - `transactions_screen.dart` -> `widgets/{wallet_overview_cards,wallet_accounts_section,wallet_upcoming_section}.dart` (`ValueKey` ve overflow korumalı satırlar/FittedBox, tüm özellikler korundu).
   - `settings_screen.dart` -> `widgets/{settings_profile_banner,settings_tiles,settings_modals}.dart`; `SettingsSecurityBanner` gerçek `securityLockProvider` (`biometricEnabled` / `pinEnabled && hasPin`) durumuna bağlandı; `360x780 @ TextScaler(1.25)` testleri geçti.
-- `[-]` **v1.1 Aşama 4: Tam Cloud Firestore Sync (Abonelik + Borç + Tombstone) & `firestore.rules`**
-- `[ ]` **v1.1 Aşama 5: Hafif Telefon APK (`--split-per-abi`), Final Doküman & Doğrulama**
+- `[x]` **v1.1 Aşama 4: Tam Cloud Firestore Sync (Abonelik + Borç + Tombstone) & `firestore.rules`**
+  - `cloud_sync_service.dart`, `account_provider.dart`, `capital_provider.dart`, `subscriptions_provider.dart`, `debts_provider.dart`, `settings_screen.dart`: `users/{uid}/subscriptions` & `users/{uid}/debts` iki yönlü eşitleme, `SharedPreferences` tombstone silme takibi (`isDeleted: true`) ve senkronizasyon sonrası provider yenileme kancaları.
+  - `firestore.rules` (`firestore-rules-author`): Yalnızca sahip kullanıcı (`request.auth.uid == uid`) erişimi, şema/alan doğrulaması (`merge: true` tombstone desteği dahil) ve varsayılan red (`allow read, write: if false`).
+- `[-]` **v1.1 Aşama 5: Hafif Telefon APK (`--split-per-abi`), Final Doküman & Doğrulama**
 
 ---
 
@@ -62,7 +64,8 @@
 | Aşama 6 | `[x]` | `.gitignore`, `android/build.gradle.kts`, `android/app/build.gradle.kts`, `android/app/proguard-rules.pro`, `AI_CONTEXT.md`, `PROGRESS.md` | `bb5776a` | ProGuard/R8 kuralları, yerel release imzalama, Release APK (`111.01 MB`), 61/61 test, analyze 0. |
 | v1.1 Aşama 1 | `[x]` | `lib/features/analytics/presentation/analytics_screen.dart`, `lib/features/transactions/presentation/account_detail_screen.dart`, `test/features/analytics/analytics_screen_test.dart` | `387381b` | Sahte `18.450 ₺` demo verileri temizlendi, Empty State + gerçek hesap geçmişi bağlandı; 63/63 test, analyze 0. |
 | v1.1 Aşama 2 | `[x]` | `pubspec.yaml`, `pubspec.lock`, `lib/core/utils/notification_service.dart`, `lib/features/subscriptions/providers/subscriptions_provider.dart`, `test/services/subscription_reminder_test.dart` | `4bc356d` | Ödeme gününden 1 gün önce saat 10:00 gerçek `zonedSchedule` hatırlatıcısı, `computeNextReminderDate` ve yaşam döngüsü bağlaması; 69/69 test, analyze 0. |
-| v1.1 Aşama 3 | `[x]` | `transactions_screen.dart`, `lib/features/transactions/presentation/widgets/wallet_*.dart`, `settings_screen.dart`, `lib/features/settings/presentation/widgets/settings_*.dart`, `cloud_sync_service.dart` (lazy getter), `test/features/transactions/wallet_and_settings_overflow_test.dart` | `(v1.1-p3 commit)` | Cüzdan (1452 satır) ve Ayarlar (918 satır) modülerleştirildi, dinamik güvenlik banner'ı bağlandı; `360x780 @ 1.25x` sıfır taşma; 71/71 test, analyze 0. |
+| v1.1 Aşama 3 | `[x]` | `transactions_screen.dart`, `lib/features/transactions/presentation/widgets/wallet_*.dart`, `settings_screen.dart`, `lib/features/settings/presentation/widgets/settings_*.dart`, `cloud_sync_service.dart` (lazy getter), `test/features/transactions/wallet_and_settings_overflow_test.dart` | `9089917` | Cüzdan (1452 satır) ve Ayarlar (918 satır) modülerleştirildi, dinamik güvenlik banner'ı bağlandı; `360x780 @ 1.25x` sıfır taşma; 71/71 test, analyze 0. |
+| v1.1 Aşama 4 | `[x]` | `lib/services/cloud_sync_service.dart`, `account_provider.dart`, `capital_provider.dart`, `subscriptions_provider.dart`, `debts_provider.dart`, `settings_screen.dart`, `firestore.rules`, `test/services/cloud_sync_tombstone_test.dart` | `(v1.1-p4 commit)` | Abonelik/Borç iki yönlü sync + `isDeleted` tombstone takibi + `firestore.rules`; 74/74 test, analyze 0. |
 
 ---
 
@@ -70,8 +73,8 @@
 
 | Kontrol | Kapsam / Komut | Sonuç | Tarih (UTC) | Detay |
 |---|---|---|---|---|
-| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-12-01T09:46Z` | `No issues found!` |
-| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (71/71 geçti) | `2026-12-01T09:46Z` | v1.1 Aşama 3 sonrası 71/71 geçti |
+| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-12-01T09:51Z` | `No issues found!` |
+| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (74/74 geçti) | `2026-12-01T09:51Z` | v1.1 Aşama 4 sonrası 74/74 geçti |
 | Release APK Derleme | `C:\src\flutter\bin\flutter.bat build apk --release` | ✅ Başarılı (`111.01 MB`) | `2026-12-01T09:11Z` | `build\app\outputs\flutter-apk\app-release.apk` (R8 minify + shrinkResources + release keystore) |
 
 ---
@@ -80,8 +83,8 @@
 
 > **Token tükenmesi veya oturum kesintisi durumunda yeni oturumun sıfır kayıpla devam etmesi için:**
 
-- **v1.1 AŞAMALARI DEVAM EDİYOR (v1.1 Aşama 1–3 Bitti · Sıradaki: v1.1 Aşama 4):**
-  - `CloudSyncService` içine Abonelik (`users/{uid}/subscriptions`), Borç/Alacak (`users/{uid}/debts`) iki yönlü eşitleme ve Tombstone silme takibi (`isDeleted: true`) ekleme, `firestore-rules-author` alt ajanı ile `firestore.rules` oluşturma; ardından Aşama 5 (hafif `--split-per-abi` APK).
+- **v1.1 AŞAMALARI DEVAM EDİYOR (v1.1 Aşama 1–4 Bitti · Sıradaki: v1.1 Aşama 5):**
+  - Telefon kurulumu için hafif `--split-per-abi` Release APK derlemesi, final `flutter analyze` + `flutter test` + temiz `git status` kontrolü, `AI_CONTEXT.md` & `PROGRESS.md` & `walkthrough.md` güncellemesi.
 - **TÜM AŞAMALAR TAMAMLANDI (0–6):**
   - **Aşama 1 (`1ab247b`)**: ML Kit OCR & Türkçe tutar ayrıştırıcı, günlük SMS deduplikasyonu, atomik prompt diyaloğu.
   - **Aşama 2 (`2487aee`)**: Minimalist Neobank Dashboard (7 modül) ve kompakt 4x1 Android Widget + deep-link aksiyonları.

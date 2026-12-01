@@ -1,0 +1,363 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model (LeitaWalleT CloudSyncService)
+    // ===============================================================
+    //
+    // Note: CloudSyncService writes with SetOptions(merge: true).
+    // When a tombstone write merges into an existing active document,
+    // request.resource.data on update retains the previous active fields
+    // alongside isDeleted == true and updatedAt. Validators below
+    // accommodate both standalone tombstones and merged active->tombstone
+    // transitions while still enforcing strict field allowlists, types,
+    // and bounds on every present field.
+    //
+    // Collection: users/{uid}/accounts/{docId}
+    //   Active record fields:
+    //     - id: int (> 0, immutable on update)
+    //     - name: string (1..120)
+    //     - type: string (1..40)
+    //     - balance: number
+    //     - iban: string (0..64)
+    //     - isActive: bool
+    //     - createdAt: string (1..64)
+    //     - isDeleted: bool (false)
+    //     - updatedAt: timestamp
+    //   Tombstone record fields (isDeleted == true):
+    //     - id: int (> 0, immutable on update)
+    //     - isDeleted: bool (true)
+    //     - updatedAt: timestamp
+    //
+    // Collection: users/{uid}/transactions/{docId}
+    //   Active record fields:
+    //     - id: int (> 0, immutable on update)
+    //     - amount: number (>= 0)
+    //     - category: string (1..80)
+    //     - date: string (1..64)
+    //     - note: string (0..500)
+    //     - isIncome: bool
+    //     - isImpulse: bool
+    //     - isDeleted: bool (false)
+    //     - updatedAt: timestamp
+    //   Tombstone record fields (isDeleted == true):
+    //     - id: int (> 0, immutable on update)
+    //     - isDeleted: bool (true)
+    //     - updatedAt: timestamp
+    //
+    // Collection: users/{uid}/subscriptions/{docId}
+    //   Active record fields:
+    //     - id: int (> 0, immutable on update)
+    //     - name: string (1..120)
+    //     - amount: number (>= 0)
+    //     - paymentDay: int (1..31)
+    //     - isActive: bool
+    //     - emoji: string (1..16)
+    //     - accountId: int or null
+    //     - accountName: string (0..120)
+    //     - isDeleted: bool (false)
+    //     - updatedAt: timestamp
+    //   Tombstone record fields (isDeleted == true):
+    //     - id: int (> 0, immutable on update)
+    //     - isActive: bool (false)
+    //     - isDeleted: bool (true)
+    //     - updatedAt: timestamp
+    //
+    // Collection: users/{uid}/debts/{docId}
+    //   Active record fields:
+    //     - id: int (> 0, immutable on update)
+    //     - personName: string (1..120)
+    //     - amount: number (>= 0)
+    //     - isDebt: bool
+    //     - isOwedToMe: bool
+    //     - dueDate: string (1..64) or null
+    //     - isSettled: bool
+    //     - isDeleted: bool (false)
+    //     - updatedAt: timestamp
+    //   Tombstone record fields (isDeleted == true):
+    //     - id: int (> 0, immutable on update)
+    //     - isDeleted: bool (true)
+    //     - updatedAt: timestamp
+    //
+    // Document: users/{uid}/settings/data
+    //   Fields:
+    //     - dailySpendingLimit: number (>= 0)
+    //     - monthlySpendingLimit: number (>= 0)
+    //     - themeMode: string (1..20)
+    //     - language: string (1..10)
+    //     - geminiApiKey: string (0..256)
+    //     - updatedAt: timestamp
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNonNegativeNumber(val) {
+      return val is number && val >= 0;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidAccountActive(data) {
+      return hasRequiredFields([
+               'id', 'name', 'type', 'balance', 'iban',
+               'isActive', 'createdAt', 'isDeleted', 'updatedAt'
+             ]) &&
+             data.id is int && data.id > 0 &&
+             isValidString(data.name, 1, 120) &&
+             isValidString(data.type, 1, 40) &&
+             data.balance is number &&
+             isValidString(data.iban, 0, 64) &&
+             data.isActive is bool &&
+             isValidString(data.createdAt, 1, 64) &&
+             data.isDeleted is bool && data.isDeleted == false &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidAccountTombstone(data) {
+      return hasRequiredFields(['id', 'isDeleted', 'updatedAt']) &&
+             data.id is int && data.id > 0 &&
+             data.isDeleted is bool && data.isDeleted == true &&
+             data.updatedAt is timestamp &&
+             (!('name' in data) || isValidString(data.name, 1, 120)) &&
+             (!('type' in data) || isValidString(data.type, 1, 40)) &&
+             (!('balance' in data) || data.balance is number) &&
+             (!('iban' in data) || isValidString(data.iban, 0, 64)) &&
+             (!('isActive' in data) || data.isActive is bool) &&
+             (!('createdAt' in data) || isValidString(data.createdAt, 1, 64));
+    }
+
+    function isValidAccount(data) {
+      return hasOnlyAllowedFields([
+               'id', 'name', 'type', 'balance', 'iban',
+               'isActive', 'createdAt', 'isDeleted', 'updatedAt'
+             ]) &&
+             (data.get('isDeleted', false) == true
+               ? isValidAccountTombstone(data)
+               : isValidAccountActive(data));
+    }
+
+    function isValidTransactionActive(data) {
+      return hasRequiredFields([
+               'id', 'amount', 'category', 'date', 'note',
+               'isIncome', 'isImpulse', 'isDeleted', 'updatedAt'
+             ]) &&
+             data.id is int && data.id > 0 &&
+             isNonNegativeNumber(data.amount) &&
+             isValidString(data.category, 1, 80) &&
+             isValidString(data.date, 1, 64) &&
+             isValidString(data.note, 0, 500) &&
+             data.isIncome is bool &&
+             data.isImpulse is bool &&
+             data.isDeleted is bool && data.isDeleted == false &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidTransactionTombstone(data) {
+      return hasRequiredFields(['id', 'isDeleted', 'updatedAt']) &&
+             data.id is int && data.id > 0 &&
+             data.isDeleted is bool && data.isDeleted == true &&
+             data.updatedAt is timestamp &&
+             (!('amount' in data) || isNonNegativeNumber(data.amount)) &&
+             (!('category' in data) || isValidString(data.category, 1, 80)) &&
+             (!('date' in data) || isValidString(data.date, 1, 64)) &&
+             (!('note' in data) || isValidString(data.note, 0, 500)) &&
+             (!('isIncome' in data) || data.isIncome is bool) &&
+             (!('isImpulse' in data) || data.isImpulse is bool);
+    }
+
+    function isValidTransaction(data) {
+      return hasOnlyAllowedFields([
+               'id', 'amount', 'category', 'date', 'note',
+               'isIncome', 'isImpulse', 'isDeleted', 'updatedAt'
+             ]) &&
+             (data.get('isDeleted', false) == true
+               ? isValidTransactionTombstone(data)
+               : isValidTransactionActive(data));
+    }
+
+    function isValidSubscriptionActive(data) {
+      return hasRequiredFields([
+               'id', 'name', 'amount', 'paymentDay', 'isActive',
+               'emoji', 'accountId', 'accountName', 'isDeleted', 'updatedAt'
+             ]) &&
+             data.id is int && data.id > 0 &&
+             isValidString(data.name, 1, 120) &&
+             isNonNegativeNumber(data.amount) &&
+             data.paymentDay is int && data.paymentDay >= 1 && data.paymentDay <= 31 &&
+             data.isActive is bool &&
+             isValidString(data.emoji, 1, 16) &&
+             (data.accountId == null || data.accountId is int) &&
+             isValidString(data.accountName, 0, 120) &&
+             data.isDeleted is bool && data.isDeleted == false &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriptionTombstone(data) {
+      return hasRequiredFields(['id', 'isActive', 'isDeleted', 'updatedAt']) &&
+             data.id is int && data.id > 0 &&
+             data.isActive is bool && data.isActive == false &&
+             data.isDeleted is bool && data.isDeleted == true &&
+             data.updatedAt is timestamp &&
+             (!('name' in data) || isValidString(data.name, 1, 120)) &&
+             (!('amount' in data) || isNonNegativeNumber(data.amount)) &&
+             (!('paymentDay' in data) || (data.paymentDay is int && data.paymentDay >= 1 && data.paymentDay <= 31)) &&
+             (!('emoji' in data) || isValidString(data.emoji, 1, 16)) &&
+             (!('accountId' in data) || data.accountId == null || data.accountId is int) &&
+             (!('accountName' in data) || isValidString(data.accountName, 0, 120));
+    }
+
+    function isValidSubscription(data) {
+      return hasOnlyAllowedFields([
+               'id', 'name', 'amount', 'paymentDay', 'isActive',
+               'emoji', 'accountId', 'accountName', 'isDeleted', 'updatedAt'
+             ]) &&
+             (data.get('isDeleted', false) == true
+               ? isValidSubscriptionTombstone(data)
+               : isValidSubscriptionActive(data));
+    }
+
+    function isValidDebtActive(data) {
+      return hasRequiredFields([
+               'id', 'personName', 'amount', 'isDebt', 'isOwedToMe',
+               'dueDate', 'isSettled', 'isDeleted', 'updatedAt'
+             ]) &&
+             data.id is int && data.id > 0 &&
+             isValidString(data.personName, 1, 120) &&
+             isNonNegativeNumber(data.amount) &&
+             data.isDebt is bool &&
+             data.isOwedToMe is bool &&
+             (data.dueDate == null || isValidString(data.dueDate, 1, 64)) &&
+             data.isSettled is bool &&
+             data.isDeleted is bool && data.isDeleted == false &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidDebtTombstone(data) {
+      return hasRequiredFields(['id', 'isDeleted', 'updatedAt']) &&
+             data.id is int && data.id > 0 &&
+             data.isDeleted is bool && data.isDeleted == true &&
+             data.updatedAt is timestamp &&
+             (!('personName' in data) || isValidString(data.personName, 1, 120)) &&
+             (!('amount' in data) || isNonNegativeNumber(data.amount)) &&
+             (!('isDebt' in data) || data.isDebt is bool) &&
+             (!('isOwedToMe' in data) || data.isOwedToMe is bool) &&
+             (!('dueDate' in data) || data.dueDate == null || isValidString(data.dueDate, 1, 64)) &&
+             (!('isSettled' in data) || data.isSettled is bool);
+    }
+
+    function isValidDebt(data) {
+      return hasOnlyAllowedFields([
+               'id', 'personName', 'amount', 'isDebt', 'isOwedToMe',
+               'dueDate', 'isSettled', 'isDeleted', 'updatedAt'
+             ]) &&
+             (data.get('isDeleted', false) == true
+               ? isValidDebtTombstone(data)
+               : isValidDebtActive(data));
+    }
+
+    function isValidSettings(data) {
+      return hasOnlyAllowedFields([
+               'dailySpendingLimit', 'monthlySpendingLimit',
+               'themeMode', 'language', 'geminiApiKey', 'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'dailySpendingLimit', 'monthlySpendingLimit',
+               'themeMode', 'language', 'geminiApiKey', 'updatedAt'
+             ]) &&
+             isNonNegativeNumber(data.dailySpendingLimit) &&
+             isNonNegativeNumber(data.monthlySpendingLimit) &&
+             isValidString(data.themeMode, 1, 20) &&
+             isValidString(data.language, 1, 10) &&
+             isValidString(data.geminiApiKey, 0, 256) &&
+             data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // User-Scoped Collections & Settings
+    // ===============================================================
+
+    match /users/{uid} {
+      match /accounts/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidAccount(request.resource.data);
+        allow update: if isOwner(uid) &&
+                         areImmutableFieldsUnchanged(['id']) &&
+                         isValidAccount(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /transactions/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidTransaction(request.resource.data);
+        allow update: if isOwner(uid) &&
+                         areImmutableFieldsUnchanged(['id']) &&
+                         isValidTransaction(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /subscriptions/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidSubscription(request.resource.data);
+        allow update: if isOwner(uid) &&
+                         areImmutableFieldsUnchanged(['id']) &&
+                         isValidSubscription(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /debts/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDebt(request.resource.data);
+        allow update: if isOwner(uid) &&
+                         areImmutableFieldsUnchanged(['id']) &&
+                         isValidDebt(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /settings/data {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidSettings(request.resource.data);
+        allow update: if isOwner(uid) && isValidSettings(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+    }
+  }
+}

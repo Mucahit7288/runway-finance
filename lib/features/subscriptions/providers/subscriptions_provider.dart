@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/utils/notification_service.dart';
 import '../../../data/repositories/subscription_repository.dart';
+import '../../../services/cloud_sync_service.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../../transactions/providers/account_provider.dart';
 
@@ -401,10 +402,13 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
     }
   }
 
+  Future<void> reload() => _loadFromDatabase();
+
   Future<void> removeSubscription(String id) async {
     final intId = int.tryParse(id);
     if (intId != null) {
       await _subRepo.deleteSubscription(intId);
+      await CloudSyncService.markDeleted('subscriptions', intId);
       await NotificationService.cancelSubscriptionReminder(intId);
     }
     if (_disabledReminderIds.remove(id)) {

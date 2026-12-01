@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../data/repositories/account_repository.dart';
+import '../../../services/cloud_sync_service.dart';
 
 export '../../../data/repositories/account_repository.dart'
     show AccountItem, AccountType;
@@ -130,6 +131,7 @@ class AccountsNotifier extends StateNotifier<List<AccountItem>> {
     return _runSerialized(() async {
       if (!mounted) return;
       await _repo.deleteAccount(id);
+      await CloudSyncService.markDeleted('accounts', id);
       if (mounted) {
         state = state.where((a) => a.id != id).toList();
       }

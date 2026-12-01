@@ -17,6 +17,8 @@ import '../../auth/presentation/login_screen.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/providers/security_lock_provider.dart';
 import '../../dashboard/providers/capital_provider.dart';
+import '../../debts/providers/debts_provider.dart';
+import '../../subscriptions/providers/subscriptions_provider.dart';
 import '../../transactions/providers/account_provider.dart';
 import 'profile_security_screen.dart';
 import 'two_factor_setup_screen.dart';
@@ -753,6 +755,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
     if (mounted) {
       await ref.read(accountsProvider.notifier).loadAccounts();
+      await ref.read(capitalProvider.notifier).reload();
+      await ref.read(subscriptionsProvider.notifier).reload();
+      await ref.read(debtsProvider.notifier).reload();
 
       final statusMsg = CloudSyncService.instance.statusMessage;
       messenger.showSnackBar(

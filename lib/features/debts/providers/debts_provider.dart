@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/database_provider.dart';
 import '../../../data/repositories/debt_repository.dart';
+import '../../../services/cloud_sync_service.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Model
@@ -144,10 +145,13 @@ class DebtsNotifier extends StateNotifier<DebtsState> {
     );
   }
 
+  Future<void> reload() => _loadFromDatabase();
+
   Future<void> deleteDebt(String id) async {
     final intId = int.tryParse(id);
     if (intId != null) {
       await _debtRepo.deleteDebt(intId);
+      await CloudSyncService.markDeleted('debts', intId);
     }
 
     state = DebtsState(

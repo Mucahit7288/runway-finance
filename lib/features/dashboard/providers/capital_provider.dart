@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../data/repositories/capital_repository.dart';
 import '../../../data/repositories/transaction_repository.dart';
+import '../../../services/cloud_sync_service.dart';
 import '../../../services/smart_notification_service.dart';
 
 // ─────────────────────────────────────────────────────────
@@ -193,6 +194,8 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
     return next;
   }
 
+  Future<void> reload() => _loadFromDatabase();
+
   Future<void> _loadFromDatabase() async {
     try {
       final activeInflow = await _capitalRepo.getActiveCapital();
@@ -340,6 +343,7 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
     final intId = int.tryParse(id);
     if (intId != null) {
       await _txRepo.deleteTransaction(intId);
+      await CloudSyncService.markDeleted('transactions', intId);
     }
     if (!mounted) return;
     final target = state.recentTransactions.cast<TransactionEntry?>().firstWhere(
