@@ -10,16 +10,12 @@ import '../../../core/utils/calculation_utils.dart';
 import '../../../services/ai_vision_service.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/capital_provider.dart';
-import '../../subscriptions/providers/subscriptions_provider.dart';
 import 'add_transaction_screen.dart';
 import 'transaction_detail_screen.dart';
-import '../../debts/presentation/debts_screen.dart';
-import '../../debts/providers/debts_provider.dart';
 import '../providers/account_provider.dart';
-import 'account_detail_screen.dart';
 import '../../settings/presentation/profile_security_screen.dart';
 import '../../../main.dart' show walletInitialSubTabProvider;
-import '../../../widgets/voice_command_sheet.dart';
+import 'widgets/wallet_overview_cards.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Kategori verileri (İşlem geçmişi için korundu)
@@ -129,9 +125,18 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
               child: TabBarView(
                 controller: _tabController,
                 children: [
-                  // Tab 1: Cüzdan Genel Bakış (HTML tasarımı)
-                  _WalletOverviewTab(),
-                  // Tab 2: İşlem Geçmişi (eski ekran)
+                  // Tab 1: Cüzdan Genel Bakış
+                  WalletOverviewTab(
+                    onAddAccount: () => _showAddOrEditAccountSheet(context, ref),
+                    onEditAccount: (account) => _showAddOrEditAccountSheet(
+                      context,
+                      ref,
+                      accountToEdit: account,
+                    ),
+                    onDeleteAccount: (account) =>
+                        _confirmDeleteAccount(context, ref, account),
+                  ),
+                  // Tab 2: İşlem Geçmişi
                   _TransactionHistoryTab(),
                 ],
               ),
@@ -194,191 +199,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
       MaterialPageRoute(
         builder: (_) => const AddTransactionScreen(),
         fullscreenDialog: true,
-      ),
-    );
-  }
-}
-
-// ══════════════════════════════════════════════════════════
-//  TAB 1: CÜZDAN GENEL BAKIŞ
-// ══════════════════════════════════════════════════════════
-
-class _WalletOverviewTab extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final capitalState = ref.watch(capitalProvider);
-    final subsState = ref.watch(subscriptionsProvider);
-    final accounts = ref.watch(accountsProvider);
-    final totalAccountsBalance = ref.watch(totalAccountsBalanceProvider);
-
-    // Toplam aktif varlık = Kullanıcı hesap eklediyse hesap bakiyeleri toplamı, yoksa sermaye
-    final totalAsset = accounts.isNotEmpty
-        ? totalAccountsBalance
-        : capitalState.remainingCapital;
-    // Toplam borç = aboneliklerin ödenmemişlerinin toplamı
-    final totalSubscriptionDebt = subsState.remainingThisMonth;
-
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 1. Toplam Net Varlık Kartı
-          _NetWorthCard(
-            totalAsset: totalAsset,
-            totalDebt: totalSubscriptionDebt,
-          ),
-          const SizedBox(height: 20),
-
-          // 2. Hesaplar & Varlıklar (Gerçek CRUD)
-          const _AccountsSection(),
-          const SizedBox(height: 20),
-
-          // 3. Borçlar ve Taksitler (Dinamik / Boş Durumlu)
-          const _DebtsSection(),
-          const SizedBox(height: 20),
-
-          // 4. Yaklaşan Ödemeler (Overflow Düzeltmeli & Boş Durumlu)
-          _UpcomingPaymentsSection(subsState: subsState),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Toplam Net Varlık Kartı ───────────────────────────────────────────────────
-
-class _NetWorthCard extends ConsumerWidget {
-  final double totalAsset;
-  final double totalDebt;
-
-  const _NetWorthCard({required this.totalAsset, required this.totalDebt});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Başlık + rozet
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'TOPLAM NET VARLIK',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.secondaryFixed,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.account_balance_wallet_outlined, size: 14, color: AppColors.onSurface),
-                    SizedBox(width: 4),
-                    Text(
-                      'Aktif Varlık',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // Tutar
-          Text(
-            CalculationUtils.formatCurrency(totalAsset),
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 32,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.8,
-              color: AppColors.onSurface,
-            ),
-          ),
-          const SizedBox(height: 2),
-          const Text(
-            'Toplam aktif varlıklar ve borç dengesi',
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Hızlı Aksiyon Butonları
-          Row(
-            children: [
-              Expanded(
-                child: _QuickActionPill(
-                  label: 'Yükle',
-                  icon: Icons.add_circle_outline,
-                  isPrimary: false,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AddTransactionScreen(
-                        initialType: TxType.income,
-                      ),
-                      fullscreenDialog: true,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _QuickActionPill(
-                  label: 'Gönder',
-                  icon: Icons.arrow_outward,
-                  isPrimary: false,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AddTransactionScreen(
-                        initialType: TxType.transfer,
-                      ),
-                      fullscreenDialog: true,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _QuickActionPill(
-                  label: 'Kart Ekle',
-                  icon: Icons.credit_card,
-                  isPrimary: true,
-                  onTap: () => _showAddOrEditAccountSheet(context, ref),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -658,84 +478,91 @@ class _AddOrEditAccountSheetState
         top: 20,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.outlineVariant,
-                borderRadius: BorderRadius.circular(2),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            isEdit ? 'Hesabı Düzenle' : 'Yeni Hesap Ekle',
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+            const SizedBox(height: 16),
+            Text(
+              isEdit ? 'Hesabı Düzenle' : 'Yeni Hesap Ekle',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Banka hesabı, kredi kartı veya nakit cüzdanınızı tanımlayın.',
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.onSurfaceVariant,
+            const SizedBox(height: 4),
+            const Text(
+              'Banka hesabı, kredi kartı veya nakit cüzdanınızı tanımlayın.',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.onSurfaceVariant,
+              ),
             ),
-          ),
-          if (!isEdit) ...[
-            const SizedBox(height: 12),
-            InkWell(
-              onTap: _isAiScanning ? null : _scanAccountWithAi,
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.primary.withValues(alpha: 0.08),
-                      AppColors.surfaceContainerHigh,
+            if (!isEdit) ...[
+              const SizedBox(height: 12),
+              InkWell(
+                onTap: _isAiScanning ? null : _scanAccountWithAi,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primary.withValues(alpha: 0.08),
+                        AppColors.surfaceContainerHigh,
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.15),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (_isAiScanning)
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else
+                        const Icon(Icons.auto_awesome,
+                            size: 20, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          _isAiScanning
+                              ? 'Görsel Analiz Ediliyor...'
+                              : '📸 Ekran Görüntüsü ile Otomatik Ekle (AI)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.15),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (_isAiScanning)
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    else
-                      const Icon(Icons.auto_awesome, size: 20, color: AppColors.primary),
-                    const SizedBox(width: 8),
-                    Text(
-                      _isAiScanning
-                          ? 'Görsel Analiz Ediliyor...'
-                          : '📸 Ekran Görüntüsü ile Otomatik Ekle (AI)',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
                 ),
               ),
-            ),
-          ],
+            ],
           const SizedBox(height: 16),
           // Tür Seçimi
           SingleChildScrollView(
@@ -855,992 +682,7 @@ class _AddOrEditAccountSheetState
           ),
         ],
       ),
-    );
-  }
-}
-
-class _QuickActionPill extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool isPrimary;
-  final VoidCallback onTap;
-
-  const _QuickActionPill({
-    required this.label,
-    required this.icon,
-    required this.isPrimary,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: isPrimary ? AppColors.onSurface : AppColors.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(50),
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          onTap();
-        },
-        borderRadius: BorderRadius.circular(50),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: isPrimary ? Colors.white : AppColors.onSurface,
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: isPrimary ? Colors.white : AppColors.onSurface,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
-    );
-  }
-}
-
-// ── Hesaplar & Varlıklar (Dinamik CRUD) ────────────────────────────────────────
-
-class _AccountsSection extends ConsumerWidget {
-  const _AccountsSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final accounts = ref.watch(accountsProvider);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Başlık + Hesap Ekle Butonu
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Expanded(
-                child: Text(
-                  'Hesaplar & Varlıklar',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
-                  ),
-                ),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Sesle hesap ekle',
-                icon: const Icon(
-                  Icons.mic_none_outlined,
-                  size: 20,
-                  color: AppColors.secondary,
-                ),
-                onPressed: () => VoiceCommandSheet.show(context, ref),
-              ),
-              TextButton.icon(
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  foregroundColor: AppColors.secondary,
-                ),
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text(
-                  'Hesap Ekle',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                onPressed: () => _showAddOrEditAccountSheet(context, ref),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        if (accounts.isEmpty)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppColors.surfaceVariant.withValues(alpha: 0.6),
-              ),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.surfaceContainerHigh,
-                  ),
-                  child: const Icon(
-                    Icons.account_balance_wallet_outlined,
-                    size: 24,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Henüz hesap eklenmedi',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Banka hesabı, kredi kartı veya nakit cüzdanınızı ekleyerek bakiyelerinizi yönetin.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.onSurface,
-                    side: const BorderSide(color: AppColors.outlineVariant),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                  ),
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text('İlk Hesabını Ekle'),
-                  onPressed: () => _showAddOrEditAccountSheet(context, ref),
-                ),
-              ],
-            ),
-          )
-        else
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              children: accounts.asMap().entries.map((entry) {
-                final i = entry.key;
-                final acc = entry.value;
-                final isLast = i == accounts.length - 1;
-                return _AccountTile(
-                  account: acc,
-                  isLast: isLast,
-                );
-              }).toList(),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _AccountTile extends ConsumerWidget {
-  final AccountItem account;
-  final bool isLast;
-
-  const _AccountTile({
-    required this.account,
-    required this.isLast,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final subtitleText = account.iban != null && account.iban!.isNotEmpty
-        ? '${account.type} · ${account.iban}'
-        : account.type;
-
-    return Column(
-      children: [
-        InkWell(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            final accountInfo = AccountInfo(
-              bankName: account.name,
-              accountType: account.type,
-              iban: account.iban ?? 'TR --',
-              branch: 'Merkez',
-              accountNo: '${account.id}',
-              balance: account.balance,
-              icon: account.icon,
-              isActive: account.isActive,
-              recentTransactions: const [],
-            );
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => AccountDetailScreen(account: accountInfo),
-              ),
-            );
-          },
-          borderRadius: isLast
-              ? const BorderRadius.only(
-                  bottomLeft: Radius.circular(12),
-                  bottomRight: Radius.circular(12),
-                )
-              : BorderRadius.zero,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.surfaceContainer,
-                  ),
-                  child: Icon(account.icon, size: 20, color: AppColors.onSurface),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        account.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.onSurface,
-                        ),
-                      ),
-                      Text(
-                        subtitleText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  CalculationUtils.formatCurrency(account.balance),
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
-                  ),
-                ),
-                PopupMenuButton<String>(
-                  icon: const Icon(
-                    Icons.more_vert,
-                    size: 18,
-                    color: AppColors.outline,
-                  ),
-                  tooltip: 'Hesap İşlemleri',
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  onSelected: (val) {
-                    if (val == 'edit') {
-                      _showAddOrEditAccountSheet(
-                        context,
-                        ref,
-                        accountToEdit: account,
-                      );
-                    } else if (val == 'delete') {
-                      _confirmDeleteAccount(context, ref, account);
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(
-                      value: 'edit',
-                      child: Row(
-                        children: [
-                          Icon(Icons.edit_outlined, size: 16),
-                          SizedBox(width: 8),
-                          Text('Düzenle'),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Row(
-                        children: [
-                          Icon(Icons.delete_outline,
-                              size: 16, color: AppColors.error),
-                          SizedBox(width: 8),
-                          Text('Sil',
-                              style: TextStyle(color: AppColors.error)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (!isLast)
-          const Divider(
-            height: 1,
-            indent: 66,
-            color: AppColors.surfaceVariant,
-          ),
-      ],
-    );
-  }
-}
-
-// ── Borçlar ve Taksitler ──────────────────────────────────────────────────────
-
-class _DebtsSection extends ConsumerWidget {
-  const _DebtsSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final debtsState = ref.watch(debtsProvider);
-    final subsState = ref.watch(subscriptionsProvider);
-    final remaining = debtsState.totalPayable > 0
-        ? debtsState.totalPayable
-        : subsState.remainingThisMonth;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Borçlar ve Taksitler',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
-                ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Toplam: ${CalculationUtils.formatCurrency(remaining)}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const DebtsScreen(),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Yönet',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.onSurface,
-                            ),
-                          ),
-                          SizedBox(width: 2),
-                          Icon(
-                            Icons.chevron_right,
-                            size: 14,
-                            color: AppColors.onSurface,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        if (debtsState.items.isEmpty)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppColors.surfaceVariant.withValues(alpha: 0.6),
-              ),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.surfaceContainerHigh,
-                  ),
-                  child: const Icon(
-                    Icons.credit_card_off_outlined,
-                    size: 22,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Kayıtlı borç veya taksit yok',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Borç ve taksitlerinizi \'Yönet\' butonuna basarak ekleyebilirsiniz.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          )
-        else
-          Column(
-            children: debtsState.items.map((debt) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _DebtCard(
-                  icon: debt.isDebt
-                      ? Icons.credit_score_outlined
-                      : Icons.savings_outlined,
-                  title: debt.personName,
-                  subtitle: debt.isDebt ? 'Borcum Var' : 'Alacağım Var',
-                  badge: debt.isSettled ? 'Kapandı' : 'Aktif',
-                  badgeColor:
-                      debt.isSettled ? AppColors.secondary : AppColors.error,
-                  badgeBg: debt.isSettled
-                      ? AppColors.secondaryContainer
-                      : AppColors.errorContainer,
-                  progressPercent: debt.isSettled ? 1.0 : 0.5,
-                  progressColor:
-                      debt.isSettled ? AppColors.secondary : AppColors.error,
-                  leftLabel: debt.dueDate != null
-                      ? 'Vade: ${debt.dueDate!.day}.${debt.dueDate!.month}.${debt.dueDate!.year}'
-                      : 'Vadesiz',
-                  rightLabel: CalculationUtils.formatCurrency(debt.amount),
-                  rightLabelBold: true,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const DebtsScreen(),
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-      ],
-    );
-  }
-}
-
-class _DebtCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String badge;
-  final Color badgeColor;
-  final Color badgeBg;
-  final double progressPercent;
-  final Color progressColor;
-  final String leftLabel;
-  final String rightLabel;
-  final bool rightLabelBold;
-  final VoidCallback? onTap;
-
-  const _DebtCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.badge,
-    required this.badgeColor,
-    required this.badgeBg,
-    required this.progressPercent,
-    required this.progressColor,
-    required this.leftLabel,
-    required this.rightLabel,
-    required this.rightLabelBold,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surfaceContainerLowest,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap != null ? () {
-          HapticFeedback.selectionClick();
-          onTap!();
-        } : null,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: onTap == null ? [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ] : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.surfaceContainer,
-                ),
-                child: Icon(icon, size: 20, color: AppColors.onSurface),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.onSurface,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // Badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  badge,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: badgeColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Progress bar
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: progressPercent.clamp(0.0, 1.0),
-              minHeight: 6,
-              backgroundColor: AppColors.surfaceContainerHigh,
-              valueColor: AlwaysStoppedAnimation<Color>(progressColor),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                leftLabel,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-              Text(
-                rightLabel,
-                style: TextStyle(
-                  fontSize: rightLabelBold ? 14 : 11,
-                  fontWeight: rightLabelBold ? FontWeight.w600 : FontWeight.normal,
-                  color: AppColors.onSurface,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-        ), // Container
-      ), // InkWell
-    ); // Material
-  }
-}
-
-// ── Yaklaşan Ödemeler ─────────────────────────────────────────────────────────
-
-class _UpcomingPaymentsSection extends ConsumerWidget {
-  final SubscriptionsState subsState;
-  const _UpcomingPaymentsSection({required this.subsState});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Yaklaşan 14 gün içindeki abonelikler
-    final upcoming = subsState.items
-        .where((s) => s.isActive && !s.isPaidThisMonth && s.daysUntilPayment <= 14)
-        .toList()
-      ..sort((a, b) => a.daysUntilPayment.compareTo(b.daysUntilPayment));
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Expanded(
-                child: Text(
-                  'Yaklaşan Ödemeler',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Flexible(
-                fit: FlexFit.loose,
-                child: Text(
-                  'BU HAFTA',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.5,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        if (upcoming.isEmpty)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppColors.surfaceVariant.withValues(alpha: 0.6),
-              ),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.surfaceContainerHigh,
-                  ),
-                  child: const Icon(
-                    Icons.event_available_outlined,
-                    size: 22,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Yaklaşan ödeme bulunmuyor',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Önümüzdeki 14 gün içinde vadesi gelen bir faturanız veya aboneliğiniz yok.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          )
-        else
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              children: upcoming.asMap().entries.map((entry) {
-                final i = entry.key;
-                final sub = entry.value;
-                final isLast = i == upcoming.length - 1;
-                return _UpcomingPaymentTile(
-                  sub: sub,
-                  isLast: isLast,
-                  onPay: () async {
-                    final success = await ref
-                        .read(subscriptionsProvider.notifier)
-                        .togglePaid(
-                          sub.id,
-                          accountsNotifier:
-                              ref.read(accountsProvider.notifier),
-                          capitalNotifier:
-                              ref.read(capitalProvider.notifier),
-                        );
-                    if (context.mounted && success) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content:
-                            Text('${sub.name} ödendi ve bakiyeden düşüldü!'),
-                        backgroundColor: AppColors.secondary,
-                      ));
-                    }
-                  },
-                );
-              }).toList(),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _UpcomingPaymentTile extends StatelessWidget {
-  final SubscriptionItem sub;
-  final bool isLast;
-  final VoidCallback onPay;
-
-  const _UpcomingPaymentTile({
-    required this.sub,
-    required this.isLast,
-    required this.onPay,
-  });
-
-  String _dateLabel() {
-    final now = DateTime.now();
-    final days = sub.daysUntilPayment;
-    final target = now.add(Duration(days: days));
-    const months = [
-      '', 'OCA', 'ŞUB', 'MAR', 'NİS', 'MAY', 'HAZ',
-      'TEM', 'AĞU', 'EYL', 'EKİ', 'KAS', 'ARA',
-    ];
-    return '${target.day} ${months[target.month]}';
-  }
-
-  IconData _iconForSub() {
-    final n = sub.name.toLowerCase();
-    if (n.contains('elektrik') || n.contains('fatura')) return Icons.bolt_outlined;
-    if (n.contains('internet') || n.contains('fiber')) return Icons.wifi_outlined;
-    if (n.contains('kredi') || n.contains('kart')) return Icons.credit_card_outlined;
-    return Icons.calendar_today_outlined;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isUrgent = sub.daysUntilPayment <= 3;
-
-    return Column(
-      children: [
-        InkWell(
-          onTap: onPay,
-          borderRadius: isLast
-              ? const BorderRadius.only(
-                  bottomLeft: Radius.circular(12),
-                  bottomRight: Radius.circular(12),
-                )
-              : BorderRadius.zero,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.surfaceContainer,
-                  ),
-                  child: Icon(_iconForSub(), size: 18, color: AppColors.onSurface),
-                ),
-                const SizedBox(width: 12),
-                // Ortadaki Column - Overflow korumalı (Expanded + Flexible)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              sub.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.onSurface,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceContainerHigh,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              _dateLabel(),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        sub.category,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Tutar - Taşma korumalı
-                Flexible(
-                  fit: FlexFit.loose,
-                  child: Text(
-                    CalculationUtils.formatCurrency(sub.amount),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Öde / Detay butonu
-                GestureDetector(
-                  onTap: onPay,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isUrgent ? AppColors.onSurface : AppColors.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      isUrgent ? 'Öde' : 'Detay',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: isUrgent ? Colors.white : AppColors.onSurface,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (!isLast)
-          const Divider(
-            height: 1,
-            indent: 60,
-            color: AppColors.surfaceVariant,
-          ),
-      ],
     );
   }
 }
@@ -2097,12 +939,15 @@ class _DateGroup extends StatelessWidget {
         Container(
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppColors.surfaceVariant.withValues(alpha: 0.55),
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+                color: Colors.black.withValues(alpha: 0.025),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -2166,6 +1011,7 @@ class _TransactionTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 14),
                 Expanded(
+                  flex: 3,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2174,6 +1020,7 @@ class _TransactionTile extends StatelessWidget {
                           Flexible(
                             child: Text(
                               tx.category,
+                              maxLines: 1,
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
@@ -2193,6 +1040,8 @@ class _TransactionTile extends StatelessWidget {
                               ),
                               child: const Text(
                                 '🌙 Dürtüsel',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 9,
                                   color: AppColors.error,
@@ -2215,27 +1064,40 @@ class _TransactionTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      isIncome
-                          ? '+ ${CalculationUtils.formatCurrency(tx.amount)}'
-                          : '- ${CalculationUtils.formatCurrency(tx.amount)}',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: isIncome ? AppColors.secondary : AppColors.onSurface,
+                const SizedBox(width: 8),
+                Flexible(
+                  flex: 2,
+                  fit: FlexFit.loose,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        isIncome
+                            ? '+ ${CalculationUtils.formatCurrency(tx.amount)}'
+                            : '- ${CalculationUtils.formatCurrency(tx.amount)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: isIncome
+                              ? AppColors.secondary
+                              : AppColors.onSurface,
+                        ),
                       ),
-                    ),
-                    Text(
-                      '${tx.date.hour.toString().padLeft(2, '0')}:${tx.date.minute.toString().padLeft(2, '0')}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.onSurfaceVariant,
+                      Text(
+                        '${tx.date.hour.toString().padLeft(2, '0')}:${tx.date.minute.toString().padLeft(2, '0')}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -2316,14 +1178,19 @@ class _ManualExpenseFormState extends ConsumerState<_ManualExpenseForm> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  _isIncome ? 'Gelir Ekle' : 'Gider Ekle',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                Expanded(
+                  child: Text(
+                    _isIncome ? 'Gelir Ekle' : 'Gider Ekle',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurface,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   decoration: BoxDecoration(
                     color: AppColors.surfaceContainerLow,

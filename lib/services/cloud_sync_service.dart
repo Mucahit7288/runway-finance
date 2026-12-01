@@ -27,8 +27,8 @@ class CloudSyncService extends ChangeNotifier {
 
   static const String _kLastSyncKey = 'cloud_last_sync_iso';
 
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
+  FirebaseAuth get _auth => FirebaseAuth.instance;
 
   CloudSyncStatus _status = CloudSyncStatus.idle;
   String _statusMessage = '';
