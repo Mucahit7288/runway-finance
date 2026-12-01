@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/utils/calculation_utils.dart';
+import '../../../core/utils/crash_log_service.dart';
 import '../../../main.dart';
 import '../../../services/biometric_service.dart';
 import '../../../services/cloud_sync_service.dart';
@@ -22,6 +24,7 @@ import '../../subscriptions/providers/subscriptions_provider.dart';
 import '../../transactions/providers/account_provider.dart';
 import 'profile_security_screen.dart';
 import 'two_factor_setup_screen.dart';
+import 'widgets/settings_encrypted_backup_modal.dart';
 import 'widgets/settings_modals.dart';
 import 'widgets/settings_profile_banner.dart';
 import 'widgets/settings_tiles.dart';
@@ -41,6 +44,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   static const _nativeChannel = MethodChannel('com.leitawallet/native_bridge');
   bool _notificationsEnabled = true;
   bool _isNotificationListenerEnabled = false;
+  bool _flagSecureEnabled = false;
   bool _isSigningOut = false;
   String _selectedCurrency = 'TRY (₺)';
 
@@ -49,6 +53,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _refreshNotificationListenerStatus();
+    _loadFlagSecurePreference();
+  }
+
+  Future<void> _loadFlagSecurePreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final enabled = prefs.getBool('security_flag_secure') ?? false;
+      if (mounted) {
+        setState(() => _flagSecureEnabled = enabled);
+      }
+    } catch (_) {}
   }
 
   @override
@@ -157,6 +172,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       await ref
                           .read(securityLockProvider.notifier)
                           .toggleBiometric(v);
+                    },
+                  ),
+                  const SettingsDivider(),
+                  SettingsToggleRow(
+                    icon: Icons.privacy_tip_outlined,
+                    title: 'Ekran Önizleme Koruması',
+                    subtitle:
+                        'Son uygulamalar ekranında içeriği gizle (FLAG_SECURE)',
+                    value: _flagSecureEnabled,
+                    onChanged: (v) async {
+                      HapticFeedback.lightImpact();
+                      setState(() => _flagSecureEnabled = v);
+                      try {
+                        final prefs = await SharedPreferences.getInstance();
+                        await prefs.setBool('security_flag_secure', v);
+                        await _nativeChannel.invokeMethod(
+                          'setScreenSecurity',
+                          {'enabled': v},
+                        );
+                      } catch (_) {}
                     },
                   ),
                   const SettingsDivider(),
@@ -496,6 +531,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     subtitle: 'AES-256 cihaz içi arşiv anahtarı',
                     onTap: () => _showBackupSheet(context, state),
                   ),
+                  const SettingsDivider(),
+                  SettingsNavRow(
+                    icon: Icons.lock_outline,
+                    title: 'Şifreli Yerel Yedek (.leitabackup)',
+                    subtitle: 'AES-256 parola korumalı dışa/içe aktarım',
+                    onTap: () => SettingsEncryptedBackupModal.show(context),
+                  ),
+                  const SettingsDivider(),
+                  SettingsNavRow(
+                    icon: Icons.bug_report_outlined,
+                    title: 'Hata Günlüğü (Crash-Guard)',
+                    subtitle: 'Son yerel hataları tek dokunuşla kopyala',
+                    trailing: 'Kopyala',
+                    onTap: () => _copyCrashLogs(context),
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
@@ -732,6 +782,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => SettingsBackupSheet(state: state),
+    );
+  }
+
+  Future<void> _copyCrashLogs(BuildContext context) async {
+    HapticFeedback.selectionClick();
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final text = await CrashLogService.instance.exportAsText();
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    messenger?.showSnackBar(
+      const SnackBar(
+        content: Text('Hata günlüğü panoya kopyalandı'),
+        backgroundColor: AppColors.secondary,
+      ),
     );
   }
 

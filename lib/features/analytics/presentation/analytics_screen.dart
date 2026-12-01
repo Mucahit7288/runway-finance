@@ -10,6 +10,7 @@ import '../../settings/presentation/profile_security_screen.dart';
 import '../../transactions/presentation/add_transaction_screen.dart';
 import '../../transactions/providers/account_provider.dart';
 import '../../../widgets/report_export_sheet.dart';
+import 'widgets/financial_intelligence_cards.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Dönem seçimi state
@@ -160,7 +161,11 @@ class AnalyticsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
 
-                // 6. Finansal İçgörüler
+                // 6. Finansal Zeka
+                const FinancialIntelligenceSection(),
+                const SizedBox(height: 16),
+
+                // 7. Finansal İçgörüler
                 _InsightsSection(insights: insights),
               ],
             ],

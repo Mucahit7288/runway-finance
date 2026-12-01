@@ -14,3 +14,18 @@
   - `Firebase.initializeApp()` ve `CloudSyncService.instance.init()` çağrıları `try/catch` korumasına alındı.
   - Küresel `CrashLogService` (`FlutterError.onError` + `PlatformDispatcher.instance.onError` yerel günlüğü) eklendi.
 - **Doğrulama:** `app-release.apk` (`112.8 MB`) emülatöre kurulup başlatıldı; `PID=6587` kararlı çalıştı, `AndroidRuntime` / `flutter` çökmesi **0**, ekran görüntüsü doğrulandı.
+
+---
+
+## Faz 2: Çekirdek Özellikler, Akıllı Otomasyon, Finansal Zeka & Güvenlik
+- **Türkçe Banka SMS / Bildirim Ayrıştırıcı (`sms_expense_detector.dart`, `sms_expense_prompt_dialog.dart`, `test/sms_parser_test.dart`):** Ziraat, Garanti BBVA, İş Bankası, Yapı Kredi, Akbank, Enpara, Papara, QNB, VakıfBank, Halkbank, DenizBank, TEB, Kuveyt Türk ve Tosla için tek çekim, taksitli (`installmentInfo`), iade/iptal (`isRefund`) ve gelen/giden FAST/EFT/Havale (`isIncome`, `transactionKind`) ayrıştırması eklendi; OTP/kampanya engellemesi güçlendirildi (`60` yeni senaryo + `10` mevcut SMS testi geçti).
+- **Android Share Sheet, OCR Ön İşleme & Çevrimdışı Fiş Kuyruğu (`AndroidManifest.xml`, `MainActivity.kt`, `ai_vision_service.dart`, `offline_receipt_queue_service.dart`, `offline_queue_banner.dart`, `main.dart`):**
+  - WhatsApp/banka uygulamalarından paylaşılan görsel, PDF (`application/pdf`) ve metinler doğrudan yakalanır; düşük ışıkta EXIF doğrultma + boyutlandırma + kontrast artırma ön işlemesinden geçirilir.
+  - İnternet yokken paylaşılan fişler `OfflineReceiptQueueNotifier` içinde yerel kuyruğa alınır, bağlantı geldiğinde otomatik Gemini/OCR analizine gönderilir ve Dashboard'da `OfflineQueueBanner` ile görünür (`test/services/offline_receipt_queue_test.dart`: `3/3`).
+- **Finansal Zeka Motoru & Analiz Kartları (`financial_intelligence_service.dart`, `financial_intelligence_cards.dart`):**
+  - Tekrarlayan abonelik/fatura aday dedektörü, nakit yanma hızı + ay sonu bakiye tahmini, `23:00–04:00` gece dürtüsel harcama analizi, **0–100 Sermaye Sağlık Skoru**, etkileşimli **What-If Tasarruf Simülatörü** (`3 aylık` ve `1 yıllık` birikim), anomali & abonelik fiyat artışı uyarıları eklendi (`17/17` test geçti).
+- **Ekran Önizleme Koruması & Şifreli Yedek (`MainActivity.kt`, `encrypted_backup_service.dart`, `settings_encrypted_backup_modal.dart`, `settings_screen.dart`):**
+  - Ayarlar'a `FLAG_SECURE` (*Ekran Önizleme Koruması*) anahtarı ve 1 dokunuşla **Hata Günlüğü (Crash-Guard)** kopyalama eklendi (`crash_log_service_test.dart`: `7/7`).
+  - Parola tabanlı PBKDF2-HMAC-SHA256 + AES-256-GCM `.leitabackup` şifreli dışa aktarma ve *Birleştir / Üzerine Yaz* geri yükleme sistemi eklendi (`11/11` test geçti).
+- **Genel Doğrulama:** `flutter analyze` -> `No issues found!`, tüm test paketi -> **172/172 geçti**.
+

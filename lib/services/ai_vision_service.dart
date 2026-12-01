@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:image/image.dart' as img;
 
 /// Gemini AI Görsel & Cihaz İçi ML Kit OCR Analiz Servisi
 class AiVisionService {
@@ -152,19 +153,70 @@ Lütfen görseldeki:
     }
   }
 
-  /// SMS, Bildirim veya Fiş/Dekont Görselinden Gider Bilgilerini Çıkarır
+  /// Düşük ışıklı veya yüksek çözünürlüklü fiş görsellerini OCR / Gemini öncesi optimize eder.
+  @visibleForTesting
+  Uint8List preprocessReceiptBytes(Uint8List inputBytes) {
+    final decoded = img.decodeImage(inputBytes);
+    if (decoded == null) return inputBytes;
+
+    var processed = img.bakeOrientation(decoded);
+    const maxDim = 1800;
+    if (processed.width > maxDim || processed.height > maxDim) {
+      processed = processed.width >= processed.height
+          ? img.copyResize(processed, width: maxDim)
+          : img.copyResize(processed, height: maxDim);
+    }
+
+    // Düşük ışıkta kontrastı güçlendirerek fiş yazısını netleştir
+    processed = img.contrast(processed, contrast: 122);
+    return Uint8List.fromList(img.encodeJpg(processed, quality: 90));
+  }
+
+  /// Görseli ön işleyip geçici dosyaya yazar (PDF dosyaları olduğu gibi döner).
+  Future<File> preprocessReceiptImage(File source) async {
+    if (source.path.toLowerCase().endsWith('.pdf')) return source;
+    try {
+      final rawBytes = await source.readAsBytes();
+      final outBytes = preprocessReceiptBytes(rawBytes);
+      if (identical(outBytes, rawBytes)) return source;
+      final outFile = File(
+        '${Directory.systemTemp.path}${Platform.pathSeparator}'
+        'leita_preproc_${DateTime.now().microsecondsSinceEpoch}.jpg',
+      );
+      await outFile.writeAsBytes(outBytes, flush: true);
+      return outFile;
+    } catch (e) {
+      debugPrint('AiVisionService ön işleme atlandı: $e');
+      return source;
+    }
+  }
+
+  /// SMS, Bildirim veya Fiş/Dekont Görselinden / PDF'inden Gider Bilgilerini Çıkarır
   Future<Map<String, dynamic>> analyzeExpenseScreenshot({
     required File image,
     required String apiKey,
   }) async {
+    final preparedFile = await preprocessReceiptImage(image);
+    final isPdf = preparedFile.path.toLowerCase().endsWith('.pdf');
     final cleanKey = apiKey.trim();
     if (cleanKey.isEmpty) {
-      return _analyzeExpenseWithOcr(image);
+      if (isPdf) {
+        return {
+          'title': 'PDF Dekont',
+          'amount': 0.0,
+          'category': 'Diğer',
+          'bankOrAccountName': '',
+          'date': DateTime.now().toIso8601String().substring(0, 10),
+          'note': 'PDF dekont analizi için Gemini API anahtarı gereklidir.',
+          'ocrUsed': false,
+        };
+      }
+      return _analyzeExpenseWithOcr(preparedFile);
     }
 
     try {
-      final imageBytes = await image.readAsBytes();
-      final mimeType = _getMimeType(image.path);
+      final imageBytes = await preparedFile.readAsBytes();
+      final mimeType = _getMimeType(preparedFile.path);
 
       final prompt = '''
 Bu görsel bir banka harcama SMS'i, mobil bildirim, banka dekontu, kredi kartı ekstresi veya alışveriş fişi ekran görüntüsüdür.
@@ -216,8 +268,8 @@ Lütfen görseldeki:
 
       final jsonMap = _cleanAndParseJson(responseText);
       final amount = _toDouble(jsonMap['amount']);
-      if (amount <= 0) {
-        final ocrFallback = await _analyzeExpenseWithOcr(image);
+      if (amount <= 0 && !isPdf) {
+        final ocrFallback = await _analyzeExpenseWithOcr(preparedFile);
         final ocrAmount = _toDouble(ocrFallback['amount']);
         if (ocrAmount > 0) {
           return {
@@ -253,7 +305,18 @@ Lütfen görseldeki:
       };
     } catch (e) {
       debugPrint('AiVisionService analyzeExpenseScreenshot hatası: $e');
-      return _analyzeExpenseWithOcr(image);
+      if (isPdf) {
+        return {
+          'title': 'PDF Dekont',
+          'amount': 0.0,
+          'category': 'Diğer',
+          'bankOrAccountName': '',
+          'date': DateTime.now().toIso8601String().substring(0, 10),
+          'note': 'PDF dekont analiz edilemedi (çevrimdışı veya API hatası).',
+          'ocrUsed': false,
+        };
+      }
+      return _analyzeExpenseWithOcr(preparedFile);
     }
   }
 
@@ -308,7 +371,6 @@ Lütfen görseldeki:
   // ── Saf Dart OCR Metin Çözümleyiciler (Test Edilebilir) ────
 
   /// OCR ile çıkarılan fiş, POS slip veya banka bildirimi metninden gider alanlarını ayıklar.
-  @visibleForTesting
   Map<String, dynamic> parseExpenseText(String ocrText) {
     final today = DateTime.now().toIso8601String().substring(0, 10);
     final cleanText = ocrText.trim();
@@ -400,6 +462,7 @@ Lütfen görseldeki:
 
   String _getMimeType(String path) {
     final lower = path.toLowerCase();
+    if (lower.endsWith('.pdf')) return 'application/pdf';
     if (lower.endsWith('.png')) return 'image/png';
     if (lower.endsWith('.webp')) return 'image/webp';
     return 'image/jpeg';

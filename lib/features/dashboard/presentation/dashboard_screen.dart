@@ -6,6 +6,7 @@ import '../providers/capital_provider.dart';
 import 'widgets/budget_health_card.dart';
 import 'widgets/dashboard_header.dart';
 import 'widgets/hero_balance_card.dart';
+import 'widgets/offline_queue_banner.dart';
 import 'widgets/quick_actions_row.dart';
 import 'widgets/recent_transactions_section.dart';
 import 'widgets/smart_insight_pill.dart';
@@ -30,7 +31,8 @@ class DashboardScreen extends ConsumerWidget {
             children: [
               // 1. Minimalist Başlık & Kısayollar
               const DashboardHeader(),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+              const OfflineQueueBanner(),
 
               // 2. Birleşik Varlık & Nakit Akışı Hero Kartı
               HeroBalanceCard(capitalState: capitalState),

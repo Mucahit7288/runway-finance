@@ -29,6 +29,42 @@ class SmsExpensePromptDialog {
       backgroundColor: Colors.transparent,
       builder: (sheetCtx) {
         var isSubmitting = false;
+        final isRefund = expense.isRefund;
+        final isIncome = !isRefund && expense.isIncome;
+        final rawInstallment = expense.installmentInfo?.trim();
+        final installmentText =
+            (rawInstallment != null && rawInstallment.isNotEmpty)
+                ? rawInstallment
+                : null;
+
+        final headerTitle = isRefund
+            ? '↩️ SMS ile İade Algılandı!'
+            : isIncome
+                ? '💚 SMS ile Gelen Transfer Algılandı!'
+                : '💬 SMS ile Gider Algılandı!';
+        final headerSubtitle = isRefund
+            ? 'Bu iade tutarını hesaba ve deftere işlemek ister misiniz?'
+            : isIncome
+                ? 'Bu gelen transferi hesaba ve sermayeye işlemek ister misiniz?'
+                : 'Bu harcamayı deftere işlemek ister misiniz?';
+        final kindBadge = isRefund
+            ? 'İade'
+            : isIncome
+                ? 'Gelir / FAST'
+                : null;
+        final accentColor = isRefund ? AppColors.info : AppColors.secondary;
+        final headerIcon = isRefund
+            ? Icons.replay_rounded
+            : isIncome
+                ? Icons.south_west_rounded
+                : Icons.sms_outlined;
+        final isPositiveFlow = isRefund || isIncome;
+        final amountText = isPositiveFlow
+            ? '+${CalculationUtils.formatCurrency(expense.amount)}'
+            : CalculationUtils.formatCurrency(expense.amount);
+        final amountColor =
+            isPositiveFlow ? AppColors.secondary : AppColors.error;
+
         return StatefulBuilder(
           builder: (stfCtx, setSheetState) {
             return Consumer(
@@ -65,12 +101,12 @@ class SmsExpensePromptDialog {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: AppColors.secondary.withValues(alpha: 0.12),
+                              color: accentColor.withValues(alpha: 0.12),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
-                              Icons.sms_outlined,
-                              color: AppColors.secondary,
+                            child: Icon(
+                              headerIcon,
+                              color: accentColor,
                               size: 24,
                             ),
                           ),
@@ -79,22 +115,41 @@ class SmsExpensePromptDialog {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
-                                    const Flexible(
-                                      child: Text(
-                                        '💬 SMS ile Gider Algılandı!',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.onSurface,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                    Text(
+                                      headerTitle,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.onSurface,
                                       ),
                                     ),
-                                    if (isSimulation) ...[
-                                      const SizedBox(width: 6),
+                                    if (kindBadge != null)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: accentColor
+                                              .withValues(alpha: 0.12),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          kindBadge,
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: accentColor,
+                                          ),
+                                        ),
+                                      ),
+                                    if (isSimulation)
                                       Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 6,
@@ -115,12 +170,12 @@ class SmsExpensePromptDialog {
                                           ),
                                         ),
                                       ),
-                                    ],
                                   ],
                                 ),
-                                const Text(
-                                  'Bu harcamayı deftere işlemek ister misiniz?',
-                                  style: TextStyle(
+                                const SizedBox(height: 2),
+                                Text(
+                                  headerSubtitle,
+                                  style: const TextStyle(
                                     fontSize: 12,
                                     color: AppColors.onSurfaceVariant,
                                   ),
@@ -180,21 +235,52 @@ class SmsExpensePromptDialog {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surfaceContainerHigh,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    expense.category,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                                Flexible(
+                                  child: Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    alignment: WrapAlignment.end,
+                                    children: [
+                                      if (installmentText != null)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.info
+                                                .withValues(alpha: 0.12),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            installmentText,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppColors.info,
+                                            ),
+                                          ),
+                                        ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.surfaceContainerHigh,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          expense.category,
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -216,12 +302,11 @@ class SmsExpensePromptDialog {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  CalculationUtils.formatCurrency(
-                                      expense.amount),
-                                  style: const TextStyle(
+                                  amountText,
+                                  style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.error,
+                                    color: amountColor,
                                   ),
                                 ),
                               ],
@@ -306,144 +391,186 @@ class SmsExpensePromptDialog {
                                           Navigator.of(sheetCtx).pop();
                                         }
                                         onProcessed?.call();
-                                        if (context.mounted) {
-                                          pageNavigator?.push(
-                                            MaterialPageRoute(
-                                              builder: (_) =>
-                                                  AddTransactionScreen(
-                                                initialAmount: expense.amount,
-                                                initialCategory:
-                                                    expense.category,
-                                                initialNote: expense.note,
-                                                initialBankOrAccountName:
-                                                    expense.bankName,
+                                          if (context.mounted) {
+                                            final initialType = isPositiveFlow
+                                                ? TxType.income
+                                                : (expense.transactionKind ==
+                                                        'transfer_out'
+                                                    ? TxType.transfer
+                                                    : TxType.expense);
+                                            pageNavigator?.push(
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    AddTransactionScreen(
+                                                  initialType: initialType,
+                                                  initialAmount: expense.amount,
+                                                  initialCategory:
+                                                      expense.category,
+                                                  initialNote: expense.note,
+                                                  initialBankOrAccountName:
+                                                      expense.bankName,
+                                                ),
+                                                fullscreenDialog: true,
                                               ),
-                                              fullscreenDialog: true,
-                                            ),
-                                          );
-                                        }
-                                      } catch (e) {
-                                        if (sheetCtx.mounted) {
-                                          setSheetState(
-                                              () => isSubmitting = false);
-                                        }
-                                      }
-                                    },
-                              child: const Text('Düzenle'),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            flex: 2,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.secondary,
-                                foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              onPressed: isSubmitting
-                                  ? null
-                                  : () async {
-                                      if (isSubmitting) return;
-                                      isSubmitting = true;
-                                      setSheetState(() {});
-                                      final activeMessenger = pageMessenger ??
-                                          ScaffoldMessenger.maybeOf(sheetCtx);
-                                      final accountsNotifier = sheetRef
-                                          .read(accountsProvider.notifier);
-                                      final capitalNotifier = sheetRef
-                                          .read(capitalProvider.notifier);
-                                      try {
-                                        var accounts =
-                                            sheetRef.read(accountsProvider);
-                                        if (accounts.isEmpty) {
-                                          await accountsNotifier
-                                              .loadAccounts();
-                                          if (consumerCtx.mounted) {
-                                            accounts =
-                                                sheetRef.read(accountsProvider);
-                                          }
-                                        }
-
-                                        final normalizedBank = expense.bankName
-                                            .trim()
-                                            .toLowerCase();
-                                        AccountItem? matchedAccount;
-                                        if (accounts.isNotEmpty) {
-                                          if (normalizedBank.isNotEmpty &&
-                                              normalizedBank != 'banka') {
-                                            matchedAccount = accounts
-                                                .cast<AccountItem?>()
-                                                .firstWhere(
-                                              (a) {
-                                                if (a == null) return false;
-                                                final accName =
-                                                    a.name.toLowerCase();
-                                                return accName.contains(
-                                                        normalizedBank) ||
-                                                    normalizedBank
-                                                        .contains(accName);
-                                              },
-                                              orElse: () => null,
                                             );
                                           }
-                                          matchedAccount ??= accounts.first;
+                                        } catch (e) {
+                                          if (sheetCtx.mounted) {
+                                            setSheetState(
+                                                () => isSubmitting = false);
+                                          }
                                         }
+                                      },
+                                child: const Text('Düzenle'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 2,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: accentColor,
+                                  foregroundColor: Colors.white,
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                onPressed: isSubmitting
+                                    ? null
+                                    : () async {
+                                        if (isSubmitting) return;
+                                        isSubmitting = true;
+                                        setSheetState(() {});
+                                        final activeMessenger = pageMessenger ??
+                                            ScaffoldMessenger.maybeOf(sheetCtx);
+                                        final accountsNotifier = sheetRef
+                                            .read(accountsProvider.notifier);
+                                        final capitalNotifier = sheetRef
+                                            .read(capitalProvider.notifier);
+                                        try {
+                                          var accounts =
+                                              sheetRef.read(accountsProvider);
+                                          if (accounts.isEmpty) {
+                                            await accountsNotifier
+                                                .loadAccounts();
+                                            if (consumerCtx.mounted) {
+                                              accounts = sheetRef
+                                                  .read(accountsProvider);
+                                            }
+                                          }
 
-                                        if (matchedAccount != null) {
-                                          await accountsNotifier
-                                              .deductFromAccount(
-                                            matchedAccount.id,
-                                            expense.amount,
+                                          final normalizedBank = expense
+                                              .bankName
+                                              .trim()
+                                              .toLowerCase();
+                                          AccountItem? matchedAccount;
+                                          if (accounts.isNotEmpty) {
+                                            if (normalizedBank.isNotEmpty &&
+                                                normalizedBank != 'banka') {
+                                              matchedAccount = accounts
+                                                  .cast<AccountItem?>()
+                                                  .firstWhere(
+                                                (a) {
+                                                  if (a == null) return false;
+                                                  final accName =
+                                                      a.name.toLowerCase();
+                                                  return accName.contains(
+                                                          normalizedBank) ||
+                                                      normalizedBank
+                                                          .contains(accName);
+                                                },
+                                                orElse: () => null,
+                                              );
+                                            }
+                                            matchedAccount ??= accounts.first;
+                                          }
+
+                                          final selectedAccountId =
+                                              matchedAccount?.id;
+                                          if (isPositiveFlow) {
+                                            if (selectedAccountId != null) {
+                                              await accountsNotifier
+                                                  .refundToAccount(
+                                                selectedAccountId,
+                                                expense.amount,
+                                              );
+                                            }
+                                            if (isRefund) {
+                                              await capitalNotifier
+                                                  .refundExpense(
+                                                amount: expense.amount,
+                                                noteSubstring: expense.merchant,
+                                              );
+                                            } else {
+                                              await capitalNotifier
+                                                  .addCapitalInflow(
+                                                expense.amount,
+                                              );
+                                            }
+                                          } else {
+                                            if (selectedAccountId != null) {
+                                              await accountsNotifier
+                                                  .deductFromAccount(
+                                                selectedAccountId,
+                                                expense.amount,
+                                              );
+                                            }
+                                            final installmentPart =
+                                                (installmentText != null &&
+                                                        !expense.note.contains(
+                                                            installmentText))
+                                                    ? ' [$installmentText]'
+                                                    : '';
+                                            await capitalNotifier
+                                                .addManualExpense(
+                                              category: expense.category,
+                                              amount: expense.amount,
+                                              note:
+                                                  '${expense.note}$installmentPart${matchedAccount != null ? " (${matchedAccount.name})" : ""}',
+                                            );
+                                          }
+
+                                          if (!isSimulation) {
+                                            await SmsExpenseDetector.instance
+                                                .markProcessedToday(
+                                              expense.rawText,
+                                            );
+                                          }
+
+                                          if (sheetCtx.mounted) {
+                                            Navigator.of(sheetCtx).pop();
+                                          }
+                                          onProcessed?.call();
+
+                                          final successMessage = isRefund
+                                              ? '${expense.merchant} iadesi (${CalculationUtils.formatCurrency(expense.amount)}) hesaba işlendi!'
+                                              : isIncome
+                                                  ? '${expense.merchant} gelen transferi (${CalculationUtils.formatCurrency(expense.amount)}) deftere işlendi!'
+                                                  : '${expense.merchant} harcaması (${CalculationUtils.formatCurrency(expense.amount)}) deftere işlendi!';
+
+                                          activeMessenger?.showSnackBar(
+                                            SnackBar(
+                                              content: Text(successMessage),
+                                              backgroundColor: accentColor,
+                                            ),
+                                          );
+                                        } catch (e) {
+                                          if (sheetCtx.mounted) {
+                                            setSheetState(
+                                                () => isSubmitting = false);
+                                          }
+                                          activeMessenger?.showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'Harcama işlenirken hata oluştu: $e',
+                                              ),
+                                              backgroundColor: AppColors.error,
+                                            ),
                                           );
                                         }
-
-                                        await capitalNotifier.addManualExpense(
-                                          category: expense.category,
-                                          amount: expense.amount,
-                                          note:
-                                              '${expense.note}${matchedAccount != null ? " (${matchedAccount.name})" : ""}',
-                                        );
-
-                                        if (!isSimulation) {
-                                          await SmsExpenseDetector.instance
-                                              .markProcessedToday(
-                                            expense.rawText,
-                                          );
-                                        }
-
-                                        if (sheetCtx.mounted) {
-                                          Navigator.of(sheetCtx).pop();
-                                        }
-                                        onProcessed?.call();
-
-                                        activeMessenger?.showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              '${expense.merchant} harcaması (${CalculationUtils.formatCurrency(expense.amount)}) deftere işlendi!',
-                                            ),
-                                            backgroundColor: AppColors.secondary,
-                                          ),
-                                        );
-                                      } catch (e) {
-                                        if (sheetCtx.mounted) {
-                                          setSheetState(
-                                              () => isSubmitting = false);
-                                        }
-                                        activeMessenger?.showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              'Harcama işlenirken hata oluştu: $e',
-                                            ),
-                                            backgroundColor: AppColors.error,
-                                          ),
-                                        );
-                                      }
-                                    },
+                                      },
                               child: isSubmitting
                                   ? const SizedBox(
                                       width: 18,
