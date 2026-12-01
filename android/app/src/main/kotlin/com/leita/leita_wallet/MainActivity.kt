@@ -191,7 +191,12 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
             }
-            registerReceiver(smsReceiver, filter)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(smsReceiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
+                registerReceiver(smsReceiver, filter)
+            }
         } catch (e: Exception) {
             e.printStackTrace()
         }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/providers/settings_provider.dart';
+import 'core/utils/crash_log_service.dart';
 import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/dashboard/presentation/widgets/ai_quick_entry_sheet.dart';
 import 'features/transactions/presentation/add_transaction_screen.dart';
@@ -40,8 +41,28 @@ final walletInitialSubTabProvider = StateProvider<int>((ref) => 0);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
-  await CloudSyncService.instance.init();
+  CrashLogService.installGlobalHandlers();
+
+  try {
+    await Firebase.initializeApp();
+  } catch (e, st) {
+    await CrashLogService.instance.recordError(
+      e,
+      st,
+      source: 'FirebaseInit',
+    );
+  }
+
+  try {
+    await CloudSyncService.instance.init();
+  } catch (e, st) {
+    await CrashLogService.instance.recordError(
+      e,
+      st,
+      source: 'CloudSyncInit',
+    );
+  }
+
   runApp(const ProviderScope(child: LeitaWalletApp()));
 }
 
