@@ -39,6 +39,9 @@ dependencies:
   speech_to_text: ^7.5.0
   local_auth: ^3.0.2
   crypto: ^3.0.8
+  pdf: ^3.12.0
+  excel: ^4.0.6
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -74,3 +77,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/
+    - assets/fonts/

@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../../settings/presentation/profile_security_screen.dart';
+import '../../../widgets/report_export_sheet.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Dönem seçimi state
@@ -63,7 +64,7 @@ class AnalyticsScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: _buildAppBar(context),
+      appBar: _buildAppBar(context, ref),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -109,7 +110,7 @@ class AnalyticsScreen extends ConsumerWidget {
     );
   }
 
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
+  PreferredSizeWidget _buildAppBar(BuildContext context, WidgetRef ref) {
     return AppBar(
       backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
       elevation: 0,
@@ -126,6 +127,15 @@ class AnalyticsScreen extends ConsumerWidget {
         ),
       ),
       actions: [
+        IconButton(
+          icon: const Icon(
+            Icons.ios_share_outlined,
+            size: 20,
+            color: AppColors.onSurface,
+          ),
+          tooltip: 'Rapor Dışa Aktar',
+          onPressed: () => ReportExportSheet.show(context, ref),
+        ),
         Padding(
           padding: const EdgeInsets.only(right: 16),
           child: GestureDetector(

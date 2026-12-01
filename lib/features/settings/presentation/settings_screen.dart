@@ -12,6 +12,7 @@ import '../../../services/biometric_service.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../widgets/sms_expense_prompt_dialog.dart';
+import '../../../widgets/report_export_sheet.dart';
 import '../../../services/smart_notification_service.dart';
 import '../../../services/cloud_sync_service.dart';
 import '../../../main.dart';
@@ -440,6 +441,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         onTap: () => _handleManualCloudSync(context),
                       );
                     },
+                  ),
+                  _Divider(),
+                  _NavRow(
+                    icon: Icons.picture_as_pdf_outlined,
+                    title: 'PDF / Excel Finansal Rapor',
+                    subtitle: 'Aylık özet ve işlem tablosunu dışa aktar & paylaş',
+                    trailing: 'Rapor Al',
+                    onTap: () => ReportExportSheet.show(context, ref),
                   ),
                   _Divider(),
                   _NavRow(
