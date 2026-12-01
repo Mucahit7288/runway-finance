@@ -295,6 +295,7 @@ void main() {
 
       final now = DateTime.now();
       final nightTxDate = DateTime(now.year, now.month, now.day, 2, 15);
+      final morningTxDate = DateTime(now.year, now.month, now.day, 10, 30);
 
       final accountRepo = _FakeAccountRepository([
         AccountItem(
@@ -319,7 +320,7 @@ void main() {
           id: 2,
           category: 'Kahve',
           amount: 95.0,
-          date: now,
+          date: morningTxDate,
           note: 'Sabah kahvesi',
         ),
       ]);

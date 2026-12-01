@@ -9,12 +9,16 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.provider.Telephony
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.io.FileOutputStream
 
 class MainActivity : FlutterFragmentActivity() {
     private val CHANNEL = "com.leitawallet/native_bridge"
@@ -22,6 +26,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var smsReceiver: BroadcastReceiver? = null
     private var bankNotificationReceiver: BroadcastReceiver? = null
     private var pendingWidgetAction: String? = null
+    private var pendingSharedContent: Map<String, String>? = null
 
     private fun extractWidgetAction(intent: Intent?): String? {
         val action = intent?.getStringExtra("widget_action")?.trim()
@@ -29,9 +34,74 @@ class MainActivity : FlutterFragmentActivity() {
         return if (!action.isNullOrEmpty() && action != "open_home") action else null
     }
 
+    private fun applyScreenSecurity(enabled: Boolean) {
+        runOnUiThread {
+            try {
+                if (enabled) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun extractSharedContent(intent: Intent?): Map<String, String>? {
+        if (intent?.action != Intent.ACTION_SEND) return null
+        val mime = intent.type?.lowercase() ?: ""
+        return try {
+            if (mime == "text/plain") {
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
+                if (!text.isNullOrEmpty()) {
+                    intent.removeExtra(Intent.EXTRA_TEXT)
+                    mapOf("type" to "text", "text" to text, "mimeType" to mime)
+                } else null
+            } else {
+                @Suppress("DEPRECATION")
+                val uri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+                if (uri != null) {
+                    val resolvedMime = contentResolver.getType(uri) ?: mime
+                    val ext = when {
+                        resolvedMime.contains("pdf") -> "pdf"
+                        resolvedMime.contains("png") -> "png"
+                        resolvedMime.contains("webp") -> "webp"
+                        else -> "jpg"
+                    }
+                    val targetFile = File(cacheDir, "shared_receipt_${System.currentTimeMillis()}.$ext")
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(targetFile).use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    intent.removeExtra(Intent.EXTRA_STREAM)
+                    if (targetFile.exists() && targetFile.length() > 0) {
+                        mapOf(
+                            "type" to "file",
+                            "path" to targetFile.absolutePath,
+                            "mimeType" to resolvedMime
+                        )
+                    } else null
+                } else null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         pendingWidgetAction = pendingWidgetAction ?: extractWidgetAction(intent)
+        pendingSharedContent = pendingSharedContent ?: extractSharedContent(intent)
+        try {
+            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            val flagSecureEnabled = prefs.getBoolean("flutter.security_flag_secure", false)
+            applyScreenSecurity(flagSecureEnabled)
+        } catch (_: Exception) {}
+
         methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
 
         methodChannel?.setMethodCallHandler { call, result ->
@@ -50,6 +120,20 @@ class MainActivity : FlutterFragmentActivity() {
                     val action = pendingWidgetAction
                     pendingWidgetAction = null
                     result.success(action)
+                }
+                "getInitialSharedContent" -> {
+                    val shared = pendingSharedContent
+                    pendingSharedContent = null
+                    result.success(shared)
+                }
+                "setScreenSecurity" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: false
+                    applyScreenSecurity(enabled)
+                    try {
+                        val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                        prefs.edit().putBoolean("flutter.security_flag_secure", enabled).apply()
+                    } catch (_: Exception) {}
+                    result.success(true)
                 }
                 "getClipboardTimestamp" -> {
                     try {
@@ -97,6 +181,14 @@ class MainActivity : FlutterFragmentActivity() {
                 methodChannel?.invokeMethod("onWidgetAction", action)
             } else {
                 pendingWidgetAction = action
+            }
+        }
+        val shared = extractSharedContent(intent)
+        if (shared != null) {
+            if (methodChannel != null) {
+                methodChannel?.invokeMethod("onSharedContent", shared)
+            } else {
+                pendingSharedContent = shared
             }
         }
     }
@@ -191,7 +283,12 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
             }
-            registerReceiver(smsReceiver, filter)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(smsReceiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
+                registerReceiver(smsReceiver, filter)
+            }
         } catch (e: Exception) {
             e.printStackTrace()
         }

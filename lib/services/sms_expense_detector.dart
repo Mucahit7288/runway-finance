@@ -13,6 +13,10 @@ class ParsedSmsExpense {
   final DateTime date;
   final String rawText;
   final String note;
+  final bool isIncome;
+  final bool isRefund;
+  final String? installmentInfo;
+  final String transactionKind;
 
   const ParsedSmsExpense({
     required this.bankName,
@@ -22,6 +26,10 @@ class ParsedSmsExpense {
     required this.date,
     required this.rawText,
     required this.note,
+    this.isIncome = false,
+    this.isRefund = false,
+    this.installmentInfo,
+    this.transactionKind = 'expense',
   });
 
   Map<String, dynamic> toJson() => {
@@ -32,9 +40,25 @@ class ParsedSmsExpense {
         'date': date.toIso8601String(),
         'rawText': rawText,
         'note': note,
+        'isIncome': isIncome,
+        'isRefund': isRefund,
+        'installmentInfo': installmentInfo,
+        'transactionKind': transactionKind,
       };
 
   factory ParsedSmsExpense.fromJson(Map<String, dynamic> json) {
+    const validKinds = {
+      'expense',
+      'installment',
+      'refund',
+      'transfer_out',
+      'transfer_in',
+    };
+    final rawKind = json['transactionKind']?.toString();
+    final kind = (rawKind != null && validKinds.contains(rawKind))
+        ? rawKind
+        : 'expense';
+
     return ParsedSmsExpense(
       bankName: json['bankName']?.toString() ?? 'Banka',
       merchant: json['merchant']?.toString() ?? 'Harcama',
@@ -45,6 +69,10 @@ class ParsedSmsExpense {
           : DateTime.now(),
       rawText: json['rawText']?.toString() ?? '',
       note: json['note']?.toString() ?? 'SMS Harcaması',
+      isIncome: json['isIncome'] is bool ? json['isIncome'] as bool : false,
+      isRefund: json['isRefund'] is bool ? json['isRefund'] as bool : false,
+      installmentInfo: json['installmentInfo']?.toString(),
+      transactionKind: kind,
     );
   }
 }
@@ -64,69 +92,367 @@ class SmsExpenseDetector {
     'gemini-flash-latest',
   ];
 
-  // Bilinen Türk bankaları
-  static const List<String> _knownBanks = [
-    'Garanti BBVA',
-    'QNB Finansbank',
-    'Ziraat Bankası',
-    'Yapı Kredi',
-    'İş Bankası',
-    'Kuveyt Türk',
-    'Akbank',
-    'Ziraat',
-    'Garanti',
-    'Enpara',
-    'QNB',
-    'Papara',
-    'VakıfBank',
-    'Halkbank',
-    'DenizBank',
-    'TEB',
-    'İNG',
-    'Fibabanka',
-    'Albaraka',
-    'Hayhay',
-    'Tosla',
+  // Banka kalıpları: (Kanonik Banka Adı, eşleştirilecek ASCII-katlanmış Regex)
+  static final List<({String name, RegExp pattern})> _bankPatterns = [
+    (
+      name: 'Garanti BBVA',
+      pattern: RegExp(r'\bgaranti\s*bbva\b|\bgarantibbva\b|\bgaranti\s+bankasi\b|\bgaranti\b'),
+    ),
+    (
+      name: 'QNB Finansbank',
+      pattern: RegExp(r'\bqnb\s*finansbank\b|\bqnb\s*bank\b|\bfinansbank\b|\bcardfinans\b|\bqnb\b'),
+    ),
+    (
+      name: 'Ziraat Bankası',
+      pattern: RegExp(r'\bziraat\s+bankasi\b|\bziraat\s+katilim\b|\bziraat\s+mobil\b|\bziraat\b|\bbankkart\b'),
+    ),
+    (
+      name: 'Yapı Kredi',
+      pattern: RegExp(r'\byapi\s*kredi\b|\byapi\s+ve\s+kredi\b|\bworldcard\b'),
+    ),
+    (
+      name: 'İş Bankası',
+      pattern: RegExp(r'\bturkiye\s+is\s+bankasi\b|\bis\s+bankasi\b|\bisbankasi\b|\bisbank\b|\biscep\b|\bmaximum\s+kart\b'),
+    ),
+    (
+      name: 'Kuveyt Türk',
+      pattern: RegExp(r'\bkuveyt\s*turk\b|\bsaglam\s+kart\b'),
+    ),
+    (
+      name: 'Akbank',
+      pattern: RegExp(r'\bakbank\b|\baxess\b'),
+    ),
+    (
+      name: 'Enpara',
+      pattern: RegExp(r'\benpara(?:\.com)?\b'),
+    ),
+    (
+      name: 'Papara',
+      pattern: RegExp(r'\bpapara\b'),
+    ),
+    (
+      name: 'VakıfBank',
+      pattern: RegExp(r'\bvakif\s*bank\b|\bvakif\s+katilim\b|\bvakiflar\s+bankasi\b'),
+    ),
+    (
+      name: 'Halkbank',
+      pattern: RegExp(r'\bhalk\s*bankasi\b|\bhalk\s*bank\b|\bparaf\b'),
+    ),
+    (
+      name: 'DenizBank',
+      pattern: RegExp(r'\bdeniz\s*bank\b'),
+    ),
+    (
+      name: 'TEB',
+      pattern: RegExp(r'\bcepteteb\b|\bturk\s+ekonomi\s+bankasi\b|\bteb\b'),
+    ),
+    (
+      name: 'Tosla',
+      pattern: RegExp(r'\btosla\b'),
+    ),
+    (
+      name: 'İNG',
+      pattern: RegExp(r'\bing\s*bank\b|\bingbank\b|\bing\b'),
+    ),
+    (
+      name: 'Fibabanka',
+      pattern: RegExp(r'\bfibabanka\b'),
+    ),
+    (
+      name: 'Albaraka',
+      pattern: RegExp(r'\balbaraka\b'),
+    ),
+    (
+      name: 'Hayhay',
+      pattern: RegExp(r'\bhayhay\b'),
+    ),
   ];
 
-  // Finansal tetikleyici kelimeler ('ile' gibi genel kelimeler çıkarıldı)
-  static const List<String> _financialKeywords = [
+  // Finansal tetikleyici kelimeler (ASCII-katlanmış metin üzerinde kontrol edilir)
+  static const List<String> _financialKeywordsAscii = [
     'harcama',
-    'işlem',
     'islem',
-    'çekim',
     'cekim',
-    'ödeme',
     'odeme',
-    'kartınız',
     'kartiniz',
-    'kartıyla',
     'kartiyla',
-    'hesabınızdan',
+    'kartiniza',
     'hesabinizdan',
-    'satış',
+    'hesabiniza',
     'satis',
-    'tutarında',
     'tutarinda',
     'tutar',
     'bakiyeniz',
     'onay',
-    '₺',
+    'taksit',
+    'iade',
+    'iptal',
+    'geri odeme',
+    'eft',
+    'havale',
+    'para transferi',
+    'gonderildi',
+    'aktarildi',
+    'yatti',
+    'yatirildi',
+    'alisveris',
+    'cuzdan',
   ];
 
   static final RegExp _shortCurrencyOrPosRegex = RegExp(
-    r'(?:^|[\s\d.,*])(tl|try|pos)(?:$|[\s.,!?:;/])',
+    r'(?:^|[\s\d.,*])(tl|try|pos|fast)(?:$|[\s.,!?:;/])',
     caseSensitive: false,
   );
 
-  bool _hasFinancialTrigger(String cleanText) {
-    final lower = cleanText.toLowerCase();
-    for (final kw in _financialKeywords) {
-      if (lower.contains(kw)) {
+  // OTP / doğrulama kodu / promosyon / başarısız işlem filtreleri (ASCII-katlanmış)
+  static final List<RegExp> _otpAndNonTransactionPatterns = [
+    RegExp(r'\bdogrulama\s+kod\w*\b'),
+    RegExp(r'\btek\s+kullanimlik\b'),
+    RegExp(r'\bguvenlik\s+(?:kod\w*|sifre\w*)\b'),
+    RegExp(r'\bonay\s+(?:kod\w*|sifre\w*)\b'),
+    RegExp(r'\b(?:islem|giris|sms)\s+(?:kod\w*|sifre\w*)\b'),
+    RegExp(r'\bgecici\s+sifre\w*\b'),
+    RegExp(r'\b(?:sifre|kod)(?:niz|n)?\s*:\s*\d{4,8}\b'),
+    RegExp(r'\bkimseyle\s+paylasmayin\w*\b'),
+    RegExp(r'\bgecerlilik\s+suresi\b'),
+    RegExp(r'\b3d[\s-]?secure\b.*\b(?:sifre\w*|kod\w*|dogrulama|onay)\b'),
+    RegExp(r'\b(?:sifre\w*|kod\w*|dogrulama)\b.*\b3d[\s-]?secure\b'),
+    RegExp(r'\botp\b'),
+    // Promosyon / kampanya / spam
+    RegExp(r'\bkampanya\w*\b'),
+    RegExp(r'\bfirsat\w*\b'),
+    RegExp(r'\bmujde\b'),
+    RegExp(r'\bcekilis\w*\b'),
+    RegExp(r'\bkazanin\b|\bkazanabilirsiniz\b|\bkazanma\b'),
+    RegExp(r'\bbasvurun\b|\bhemen\s+basvur\w*\b'),
+    RegExp(r'\bindirim\s+kodu\b|\bkupon\s+kodu\b|\bhediye\s+ceki\b'),
+    RegExp(r'\bfaizsiz\s+kredi\b|\bkredi\s+teklif\w*\b'),
+    RegExp(r'\bharcamaniza\b.*\b(?:bonus|puan|chip|iade|hediye|indirim)\b'),
+    RegExp(r"\b\d+\s*(?:tl|try|ay)?(?:'?[ae])?\s*varan\s+(?:kredi|taksit|indirim|bonus|puan|iade|hediye)\b"),
+    // Başarısız / yetersiz bakiye / ekstre hatırlatma
+    RegExp(r'\byetersiz\s+bakiye\b|\bbakiye\s+yetersiz\b|\byetersiz\s+limit\b|\blimit\s+yetersiz\b'),
+    RegExp(r'\bgerceklestirilemedi\b|\bonaylanmadi\b|\breddedildi\b|\bbasarisiz\b|\byapilamadi\b'),
+    RegExp(r'\bekstreniz\s+kesilmistir\b'),
+  ];
+
+  static final RegExp _statementReminderRegex = RegExp(
+    r'\bson\s+odeme\s+tarihi\b.*\basgari\b|\basgari\b.*\bson\s+odeme\s+tarihi\b',
+  );
+  static final RegExp _completedPaymentRegex = RegExp(
+    r'\b(?:odendi|tahsil\s+edildi|odeme\s+yapildi|odemeniz\s+alinmistir)\b',
+  );
+
+  /// Türkçe İ/I/ı büyük-küçük harf farkını normalize eder (birleşik nokta \u0307 temizlenir)
+  String _normalizeTurkishLower(String text) {
+    return text
+        .replaceAll('\u0130', 'i')
+        .toLowerCase()
+        .replaceAll('\u0307', '');
+  }
+
+  /// Türkçe karakterleri ASCII karşılıklarına katlar (eşleştirme dayanıklılığı için)
+  String _foldToAscii(String turkishLower) {
+    return turkishLower
+        .replaceAll('ı', 'i')
+        .replaceAll('ş', 's')
+        .replaceAll('ğ', 'g')
+        .replaceAll('ü', 'u')
+        .replaceAll('ö', 'o')
+        .replaceAll('ç', 'c');
+  }
+
+  bool _isNonTransactionOrSpam(String asciiFolded) {
+    for (final pattern in _otpAndNonTransactionPatterns) {
+      if (pattern.hasMatch(asciiFolded)) {
         return true;
       }
     }
-    return _shortCurrencyOrPosRegex.hasMatch(cleanText);
+    if (_statementReminderRegex.hasMatch(asciiFolded) &&
+        !_completedPaymentRegex.hasMatch(asciiFolded)) {
+      return true;
+    }
+    return false;
+  }
+
+  bool _hasFinancialTrigger(String cleanText, String asciiFolded) {
+    if (cleanText.contains('₺')) return true;
+    for (final kw in _financialKeywordsAscii) {
+      if (asciiFolded.contains(kw)) {
+        return true;
+      }
+    }
+    return _shortCurrencyOrPosRegex.hasMatch(asciiFolded);
+  }
+
+  String _detectBankName(String asciiFolded) {
+    String bestBank = 'Banka';
+    int bestIndex = 1 << 30;
+    int bestLength = 0;
+
+    for (final entry in _bankPatterns) {
+      final match = entry.pattern.firstMatch(asciiFolded);
+      if (match != null) {
+        final idx = match.start;
+        final len = match.end - match.start;
+        if (idx < bestIndex || (idx == bestIndex && len > bestLength)) {
+          bestIndex = idx;
+          bestLength = len;
+          bestBank = entry.name;
+        }
+      }
+    }
+    return bestBank;
+  }
+
+  String? _extractInstallmentInfo(String asciiFolded) {
+    // Örn: "2/6 taksit", "2 / 6. taksit"
+    final fractionMatch = RegExp(
+      r'\b(\d{1,2})\s*/\s*(\d{1,2})\s*\.?\s*taksit\b',
+    ).firstMatch(asciiFolded);
+    if (fractionMatch != null) {
+      return '${fractionMatch.group(1)}/${fractionMatch.group(2)} Taksit';
+    }
+
+    // Örn: "3 taksit", "6 taksitli", "12 ay taksit"
+    final countMatch = RegExp(
+      r'\b(\d{1,2})\s*(?:ay\s*)?taksit(?:li)?\b',
+    ).firstMatch(asciiFolded);
+    if (countMatch != null) {
+      final count = int.tryParse(countMatch.group(1) ?? '');
+      if (count != null && count >= 2 && count <= 60) {
+        return '$count Taksit';
+      }
+    }
+
+    // Örn: "taksit sayisi: 6", "taksit: 3"
+    final labeledMatch = RegExp(
+      r'\btaksit(?:\s+sayisi)?\s*[:=]\s*(\d{1,2})\b',
+    ).firstMatch(asciiFolded);
+    if (labeledMatch != null) {
+      final count = int.tryParse(labeledMatch.group(1) ?? '');
+      if (count != null && count >= 2 && count <= 60) {
+        return '$count Taksit';
+      }
+    }
+
+    // Örn: "2. taksit"
+    final ordinalMatch = RegExp(
+      r'\b(\d{1,2})\.\s*taksit\b',
+    ).firstMatch(asciiFolded);
+    if (ordinalMatch != null) {
+      return '${ordinalMatch.group(1)}. Taksit';
+    }
+
+    if (RegExp(r'\btaksit\s+tutari\b|\btaksitli\b').hasMatch(asciiFolded)) {
+      return 'Taksitli';
+    }
+
+    return null;
+  }
+
+  ({
+    String transactionKind,
+    bool isIncome,
+    bool isRefund,
+    String? installmentInfo,
+  }) _classifyTransaction(String asciiFolded) {
+    // 1. İade / İptal kontrolü (en yüksek öncelik)
+    final hasRefundKeyword = RegExp(
+      r'\b(?:iade|iadesi|iadedir|geri\s+odeme|geri\s+odendi)\b|'
+      r'\b(?:hesabiniza|kartiniza|cuzdaniniza)\s+iade\b|'
+      r'\biptal\s+(?:edil\w*|islem\w*)\b|'
+      r'\b(?:islem\w*|alisveris\w*|satis\w*|siparis\w*)\s+iptal\b',
+    ).hasMatch(asciiFolded);
+
+    if (hasRefundKeyword) {
+      return (
+        transactionKind: 'refund',
+        isIncome: true,
+        isRefund: true,
+        installmentInfo: null,
+      );
+    }
+
+    // 2. FAST / EFT / Havale transfer kontrolü ("fast food" hariç)
+    final hasFastTransfer =
+        RegExp(r'\bfast\b(?!\s+food\b)').hasMatch(asciiFolded) &&
+            RegExp(
+              r'\b(?:gelen|giden|ile|transfer\w*|gonder\w*|aktar\w*|geldi|yatti|hesab\w*|cikis\w*|alici|gonderen|odeme)\b',
+            ).hasMatch(asciiFolded);
+    final hasEftOrHavale =
+        RegExp(r'\b(?:eft|havale|para\s+transferi)\b').hasMatch(asciiFolded);
+    final hasGenericAccountTransfer = RegExp(
+      r'\b(?:hesabiniza|cuzdaniniza)\b.*\b(?:geldi|yatti|yatirildi|aktarildi|yuklendi)\b|'
+      r'\bhesabinizdan\b.*\b(?:gonderildi|aktarildi|cikisi)\b|'
+      r'\bpara\s+gonder\w*\b|'
+      r'\b(?:gonderildi|gonderdiniz)\b(?!.*\b(?:kargo|siparis)\b)',
+    ).hasMatch(asciiFolded);
+
+    if (hasFastTransfer || hasEftOrHavale || hasGenericAccountTransfer) {
+      final isIncoming = RegExp(
+        r'\bgelen\s+(?:fast|eft|havale|transfer)\b|'
+        r'\b(?:hesabiniza|hesabina|cuzdaniniza)\b|'
+        r'\b(?:geldi|yatti|yatirildi|alindi|gonderen)\b',
+      ).hasMatch(asciiFolded);
+
+      final isOutgoing = RegExp(
+        r'\bgiden\s+(?:fast|eft|havale|transfer)\b|'
+        r'\b(?:eft|havale|fast)\s+cikis\w*\b|'
+        r'\b(?:hesabinizdan|gonderildi|gonderdiniz|gonderim|gonderilen|cikisi|alici)\b',
+      ).hasMatch(asciiFolded);
+
+      if (isIncoming && !isOutgoing) {
+        return (
+          transactionKind: 'transfer_in',
+          isIncome: true,
+          isRefund: false,
+          installmentInfo: null,
+        );
+      }
+      if (isOutgoing) {
+        return (
+          transactionKind: 'transfer_out',
+          isIncome: false,
+          isRefund: false,
+          installmentInfo: null,
+        );
+      }
+      // Yalnızca "aktarıldı" ve "hesabınıza" belirsizse veya alıcı yönlüyse
+      if (asciiFolded.contains('aktarildi') &&
+          !asciiFolded.contains('hesabinizdan')) {
+        return (
+          transactionKind: 'transfer_in',
+          isIncome: true,
+          isRefund: false,
+          installmentInfo: null,
+        );
+      }
+      return (
+        transactionKind: 'transfer_out',
+        isIncome: false,
+        isRefund: false,
+        installmentInfo: null,
+      );
+    }
+
+    // 3. Taksitli alışveriş kontrolü
+    final installmentInfo = _extractInstallmentInfo(asciiFolded);
+    if (installmentInfo != null) {
+      return (
+        transactionKind: 'installment',
+        isIncome: false,
+        isRefund: false,
+        installmentInfo: installmentInfo,
+      );
+    }
+
+    // 4. Standart tek çekim harcama
+    return (
+      transactionKind: 'expense',
+      isIncome: false,
+      isRefund: false,
+      installmentInfo: null,
+    );
   }
 
   /// Gelen bir metni (SMS/Bildirim/Pano) analiz eder
@@ -137,29 +463,35 @@ class SmsExpenseDetector {
     final clean = text.trim();
     if (clean.isEmpty) return null;
 
-    final lower = clean.toLowerCase();
+    final turkishLower = _normalizeTurkishLower(clean);
+    final asciiFolded = _foldToAscii(turkishLower);
+
+    // 0. OTP / Doğrulama kodu / Kampanya / Başarısız işlem reddi
+    if (_isNonTransactionOrSpam(asciiFolded)) return null;
 
     // 1. Finansal kelime kontrolü
-    if (!_hasFinancialTrigger(clean)) return null;
+    if (!_hasFinancialTrigger(clean, asciiFolded)) return null;
 
     // 2. Banka Adı Tespiti
-    String detectedBank = 'Banka';
-    for (final bank in _knownBanks) {
-      if (lower.contains(bank.toLowerCase())) {
-        detectedBank = bank;
-        break;
-      }
-    }
+    final detectedBank = _detectBankName(asciiFolded);
 
-    // 3. Tutar Tespiti (Regex)
-    double? detectedAmount = _extractAmount(clean);
+    // 3. İşlem Sınıflandırması (Harcama / Taksit / İade / FAST-EFT-Havale)
+    final classification = _classifyTransaction(asciiFolded);
 
-    // 4. Mağaza / Merchant ve Kategori Tespiti
-    final merchantAndCategory = _extractMerchantAndCategory(clean);
-    String detectedMerchant = merchantAndCategory['merchant']!;
-    String detectedCategory = merchantAndCategory['category']!;
+    // 4. Tutar Tespiti (Regex)
+    final double? detectedAmount = _extractAmount(clean);
 
-    // 5. Eğer Regex tutar bulamadıysa ve Gemini API anahtarı varsa AI'ya sor
+    // 5. Mağaza / Merchant ve Kategori Tespiti
+    final merchantAndCategory = _extractMerchantAndCategory(
+      clean,
+      turkishLower,
+      asciiFolded,
+      transactionKind: classification.transactionKind,
+    );
+    final String detectedMerchant = merchantAndCategory['merchant']!;
+    final String detectedCategory = merchantAndCategory['category']!;
+
+    // 6. Eğer Regex tutar bulamadıysa ve Gemini API anahtarı varsa AI'ya sor
     if ((detectedAmount == null || detectedAmount <= 0) &&
         geminiApiKey != null &&
         geminiApiKey.trim().isNotEmpty) {
@@ -173,6 +505,14 @@ class SmsExpenseDetector {
       return null;
     }
 
+    final noteSuffix = switch (classification.transactionKind) {
+      'installment' => ' (${classification.installmentInfo}) (Otomatik SMS)',
+      'refund' => ' (İade) (Otomatik SMS)',
+      'transfer_in' => ' (Gelen Transfer) (Otomatik SMS)',
+      'transfer_out' => ' (Giden Transfer) (Otomatik SMS)',
+      _ => ' (Otomatik SMS)',
+    };
+
     return ParsedSmsExpense(
       bankName: detectedBank,
       merchant: detectedMerchant,
@@ -180,7 +520,11 @@ class SmsExpenseDetector {
       category: detectedCategory,
       date: DateTime.now(),
       rawText: clean,
-      note: '$detectedBank - $detectedMerchant (Otomatik SMS)',
+      note: '$detectedBank - $detectedMerchant$noteSuffix',
+      isIncome: classification.isIncome,
+      isRefund: classification.isRefund,
+      installmentInfo: classification.installmentInfo,
+      transactionKind: classification.transactionKind,
     );
   }
 
@@ -189,7 +533,7 @@ class SmsExpenseDetector {
   double? extractAmountForTest(String text) => _extractAmount(text);
 
   double? _extractAmount(String text) {
-    // Tarih, saat ve maskeli kart numaralarını tutar eşleşmesinden hariç tut
+    // Tarih, saat, IBAN ve maskeli kart numaralarını tutar eşleşmesinden hariç tut
     var sanitized = text;
     sanitized = sanitized.replaceAll(
       RegExp(r'\b\d{1,4}[./-]\d{1,2}[./-]\d{2,4}\b'),
@@ -199,6 +543,11 @@ class SmsExpenseDetector {
       RegExp(r'\b\d{1,2}:\d{2}(?::\d{2})?\b'),
       ' ',
     );
+    sanitized = sanitized.replaceAll(
+      RegExp(r'\bTR\d{2}(?:\s*\d{4}){5}\s*\d{2}\b', caseSensitive: false),
+      ' ',
+    );
+    sanitized = sanitized.replaceAll(RegExp(r'\b\d{4,6}[*xX•]{2,}\d{4}\b'), ' ');
     sanitized = sanitized.replaceAll(RegExp(r'[*xX]{2,}\s*\d{4}'), ' ');
     sanitized = sanitized.replaceAll(
       RegExp(
@@ -245,115 +594,181 @@ class SmsExpenseDetector {
   }
 
   /// Mağaza ve kategori çıkarımı
-  Map<String, String> _extractMerchantAndCategory(String text) {
-    final lower = text.toLowerCase();
-
+  Map<String, String> _extractMerchantAndCategory(
+    String text,
+    String turkishLower,
+    String asciiFolded, {
+    String transactionKind = 'expense',
+  }) {
     // Market
-    if (lower.contains('migros') || lower.contains('mıgros')) {
+    if (asciiFolded.contains('migros')) {
       return {'merchant': 'Migros', 'category': 'Market'};
     }
-    if (lower.contains('bim ') || lower.contains('bım ') || lower.contains('bim.')) {
+    if (RegExp(r'\bbim\b').hasMatch(asciiFolded)) {
       return {'merchant': 'BİM', 'category': 'Market'};
     }
-    if (lower.contains('a101')) {
+    if (asciiFolded.contains('a101')) {
       return {'merchant': 'A101', 'category': 'Market'};
     }
-    if (lower.contains('şok') || lower.contains('sok market')) {
+    if (RegExp(r'\bşok\b').hasMatch(turkishLower) ||
+        asciiFolded.contains('sok market')) {
       return {'merchant': 'Şok Market', 'category': 'Market'};
     }
-    if (lower.contains('carrefour')) {
+    if (asciiFolded.contains('carrefour')) {
       return {'merchant': 'CarrefourSA', 'category': 'Market'};
     }
-    if (lower.contains('file market') || lower.contains('fıle')) {
+    if (asciiFolded.contains('file market') ||
+        RegExp(r'\bfile\b').hasMatch(asciiFolded)) {
       return {'merchant': 'File Market', 'category': 'Market'};
     }
-    if (lower.contains('tarım kredi')) {
+    if (asciiFolded.contains('tarim kredi')) {
       return {'merchant': 'Tarım Kredi Koop.', 'category': 'Market'};
     }
 
     // Yeme-İçme
-    if (lower.contains('getir')) {
-      return {'merchant': 'Getir', 'category': 'Yemek'};
-    }
-    if (lower.contains('yemeksepeti')) {
-      return {'merchant': 'Yemeksepeti', 'category': 'Yemek'};
-    }
-    if (lower.contains('trendyol yemek')) {
+    if (asciiFolded.contains('trendyol yemek')) {
       return {'merchant': 'Trendyol Yemek', 'category': 'Yemek'};
     }
-    if (lower.contains('starbucks')) {
+    if (asciiFolded.contains('getir')) {
+      return {'merchant': 'Getir', 'category': 'Yemek'};
+    }
+    if (asciiFolded.contains('yemeksepeti')) {
+      return {'merchant': 'Yemeksepeti', 'category': 'Yemek'};
+    }
+    if (asciiFolded.contains('starbucks')) {
       return {'merchant': 'Starbucks', 'category': 'Yemek'};
     }
-    if (lower.contains('mcdonald') || lower.contains('burger king') || lower.contains('popeyes')) {
+    if (asciiFolded.contains('mcdonald') ||
+        asciiFolded.contains('burger king') ||
+        asciiFolded.contains('popeyes')) {
       return {'merchant': 'Fast Food', 'category': 'Yemek'};
     }
-    if (lower.contains('restoran') || lower.contains('cafe') || lower.contains('lokanta')) {
+    if (asciiFolded.contains('restoran') ||
+        asciiFolded.contains('cafe') ||
+        asciiFolded.contains('lokanta') ||
+        asciiFolded.contains('kahve dunyasi')) {
       return {'merchant': 'Kafe / Restoran', 'category': 'Yemek'};
     }
 
     // Ulaşım / Akaryakıt
-    if (lower.contains('shell')) {
+    if (RegExp(r'\bshell\b').hasMatch(asciiFolded)) {
       return {'merchant': 'Shell Akaryakıt', 'category': 'Ulaşım'};
     }
-    if (lower.contains('opet')) {
+    if (RegExp(r'\bopet\b').hasMatch(asciiFolded)) {
       return {'merchant': 'Opet Akaryakıt', 'category': 'Ulaşım'};
     }
-    if (lower.contains('petrol ofisi') || lower.contains('po ')) {
+    if (asciiFolded.contains('petrol ofisi') ||
+        RegExp(r'\bpo\b').hasMatch(asciiFolded)) {
       return {'merchant': 'Petrol Ofisi', 'category': 'Ulaşım'};
     }
-    if (lower.contains('bp ') || lower.contains('total')) {
+    if (RegExp(r'\bbp\b|\btotal\b').hasMatch(asciiFolded)) {
       return {'merchant': 'Akaryakıt İstasyonu', 'category': 'Ulaşım'};
     }
-    if (lower.contains('uber') || lower.contains('bitaksi') || lower.contains('taksi')) {
+    if (RegExp(r'\buber\b|\bbitaksi\b|\btaksi\b').hasMatch(asciiFolded)) {
       return {'merchant': 'Taksi / Yolculuk', 'category': 'Ulaşım'};
     }
-    if (lower.contains('thy') || lower.contains('pegasus') || lower.contains('bilet')) {
+    if (RegExp(r'\bthy\b|\bturk hava yollari\b|\bpegasus\b|\bbilet\w*\b')
+        .hasMatch(asciiFolded)) {
       return {'merchant': 'Bilet / Ulaşım', 'category': 'Ulaşım'};
     }
 
     // Alışveriş / E-Ticaret
-    if (lower.contains('trendyol')) {
+    if (asciiFolded.contains('trendyol')) {
       return {'merchant': 'Trendyol', 'category': 'Alışveriş'};
     }
-    if (lower.contains('hepsiburada')) {
+    if (asciiFolded.contains('hepsiburada')) {
       return {'merchant': 'Hepsiburada', 'category': 'Alışveriş'};
     }
-    if (lower.contains('amazon')) {
+    if (RegExp(r'\bamazon\b').hasMatch(asciiFolded)) {
       return {'merchant': 'Amazon', 'category': 'Alışveriş'};
     }
-    if (lower.contains('zara') || lower.contains('h&m') || lower.contains('boyner') || lower.contains('lcw')) {
+    if (RegExp(r'\bn11\b').hasMatch(asciiFolded) ||
+        asciiFolded.contains('ciceksepeti')) {
+      return {'merchant': 'E-Ticaret', 'category': 'Alışveriş'};
+    }
+    if (RegExp(r'\bzara\b|\bh&m\b|\bboyner\b|\blcw\b|\blc\s*waikiki\b')
+        .hasMatch(asciiFolded)) {
       return {'merchant': 'Giyim Mağazası', 'category': 'Alışveriş'};
     }
-    if (lower.contains('teknosa') || lower.contains('mediamarkt') || lower.contains('vatan')) {
+    if (RegExp(r'\bteknosa\b|\bmediamarkt\b|\bmedia\s*markt\b|\bvatan\b')
+        .hasMatch(asciiFolded)) {
       return {'merchant': 'Elektronik Mağazası', 'category': 'Alışveriş'};
     }
 
-    // Fatura
-    if (lower.contains('turkcell') || lower.contains('vodafone') || lower.contains('türk telekom')) {
+    // Fatura & Abonelik
+    if (asciiFolded.contains('turkcell') ||
+        asciiFolded.contains('vodafone') ||
+        asciiFolded.contains('turk telekom')) {
       return {'merchant': 'GSM / İletişim', 'category': 'Fatura'};
     }
-    if (lower.contains('enerjisa') || lower.contains('ck boğaziçi') || lower.contains('elektrik')) {
+    if (asciiFolded.contains('enerjisa') ||
+        asciiFolded.contains('ck bogazici') ||
+        asciiFolded.contains('elektrik')) {
       return {'merchant': 'Elektrik Faturası', 'category': 'Fatura'};
     }
-    if (lower.contains('igdaş') || lower.contains('doğalgaz')) {
+    if (asciiFolded.contains('igdas') || asciiFolded.contains('dogalgaz')) {
       return {'merchant': 'Doğalgaz Faturası', 'category': 'Fatura'};
     }
-    if (lower.contains('iski') || lower.contains('su faturası')) {
+    if (RegExp(r'\biski\b').hasMatch(asciiFolded) ||
+        asciiFolded.contains('su faturasi')) {
       return {'merchant': 'Su Faturası', 'category': 'Fatura'};
     }
-    if (lower.contains('netflix') || lower.contains('spotify') || lower.contains('youtube')) {
+    if (RegExp(r'\bnetflix\b|\bspotify\b|\byoutube\b|\bapple\b|\bexxen\b|\bblutv\b')
+        .hasMatch(asciiFolded)) {
       return {'merchant': 'Dijital Abonelik', 'category': 'Abonelik'};
     }
 
+    // Transfer yönü için gönderici / alıcı adı çıkarma
+    if (transactionKind == 'transfer_in') {
+      final senderMatch = RegExp(
+        r'(?:Gönderen|Gonderen)\s*:\s*([A-ZÇĞİÖŞÜa-zçğıöşü\.\-\s]{2,35}?)(?=\s*(?:,|;|\n|:|\badına\b|\badina\b|\bhesabından\b|\bhesabindan\b|\btarafından\b|\btarafindan\b|\bTutar\b|\bIBAN\b|\bAçıklama\b|\bAciklama\b|\d[\d.,\s]*(?:TL|TRY|₺)|$))',
+        caseSensitive: false,
+      ).firstMatch(text);
+      final sender = senderMatch?.group(1)?.trim();
+      return {
+        'merchant': (sender != null && sender.isNotEmpty) ? sender : 'Gelen Transfer',
+        'category': 'Transfer',
+      };
+    }
+    if (transactionKind == 'transfer_out') {
+      final recipientMatch = RegExp(
+        r'(?:Alıcı|Alici)\s*:\s*([A-ZÇĞİÖŞÜa-zçğıöşü\.\-\s]{2,35}?)(?=\s*(?:,|;|\n|:|\badına\b|\badina\b|\bhesabına\b|\bhesabina\b|\bTutar\b|\bIBAN\b|\bAçıklama\b|\bAciklama\b|\d[\d.,\s]*(?:TL|TRY|₺)|$))',
+        caseSensitive: false,
+      ).firstMatch(text);
+      final recipient = recipientMatch?.group(1)?.trim();
+      return {
+        'merchant':
+            (recipient != null && recipient.isNotEmpty) ? recipient : 'Giden Transfer',
+        'category': 'Transfer',
+      };
+    }
+
     // Genel cümlenin içinden harcama yeri kalıbını çekmeye çalış
-    final match = RegExp(
-      r'(?:ile|kartınızla|kartınız ile)\s+([A-ZÇĞİÖŞÜa-zçğıöşü0-9\s\.\-]{3,35})\s+(?:işyerinden|mağazasından|harcama)',
-    ).firstMatch(text);
-    if (match != null && match.groupCount >= 1) {
-      final extracted = match.group(1)?.trim();
-      if (extracted != null && extracted.isNotEmpty && extracted.length > 2) {
-        return {'merchant': extracted, 'category': 'Alışveriş'};
+    final merchantPatterns = [
+      RegExp(
+        r'(?:ile|kartınızla|kartinizla|kartınız ile|kartiniz ile)\s+([A-ZÇĞİÖŞÜa-zçğıöşü0-9\s\.\-&]{3,35}?)\s+(?:işyerinden|isyerinden|işyerinde|isyerinde|mağazasından|magazasindan|firmasından|firmasindan|harcama)',
+        caseSensitive: false,
+      ),
+      RegExp(
+        r'(?:İşyeri|Isyeri|Üye İşyeri|Uye Isyeri)\s*:\s*([A-ZÇĞİÖŞÜa-zçğıöşü0-9\.\-\s&]{2,35}?)(?=\s*(?:,|;|\n|:|\bTutar\b|\bTarih\b|\d+[.,]?\d*\s*(?:TL|TRY|₺)|$))',
+        caseSensitive: false,
+      ),
+    ];
+    for (final p in merchantPatterns) {
+      final match = p.firstMatch(text);
+      if (match != null && match.groupCount >= 1) {
+        final extracted = match.group(1)?.trim();
+        if (extracted != null && extracted.isNotEmpty && extracted.length > 2) {
+          return {
+            'merchant': extracted,
+            'category': transactionKind == 'refund' ? 'İade' : 'Alışveriş',
+          };
+        }
       }
+    }
+
+    if (transactionKind == 'refund') {
+      return {'merchant': 'İade / İptal', 'category': 'İade'};
     }
 
     return {'merchant': 'Banka Harcaması', 'category': 'Diğer'};
@@ -417,7 +832,7 @@ Aşağıdaki banka SMS metnini analiz et ve JSON nesnesi olarak döndür:
   // ── Günlük Deterministik FNV-1a Tekilleştirme ─────────────
 
   String _normalizeForFingerprint(String text) {
-    return text.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+    return _normalizeTurkishLower(text).trim().replaceAll(RegExp(r'\s+'), ' ');
   }
 
   /// Metin için deterministik 64-bit FNV-1a hex parmak izi üretir (yeniden başlatmalarda kararlıdır).

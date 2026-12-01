@@ -4,8 +4,8 @@
 > **Çalışma Dizini:** `c:\Users\muham\OneDrive\Desktop\PROJELER\LeitaWalleT\LeitaWalletApp`  
 > **Git Remote / Branch:** `https://github.com/Mucahit7288/LeitaWalletApp` (`main`)  
 > **Başlangıç Referans Commit:** `e57b55d` (`fix(wallet): resolve 15px RenderFlex overflow in upcoming payments header row`)  
-> **Son Güncelleme (UTC):** `2026-12-01T09:56Z`  
-> **Genel Durum:** 🟢 v1.0 (0–6) ve v1.1 (Aşama 1–5) Tamamlandı & Doğrulandı (`74/74` test, `analyze` 0, Split-ABI Release APK `48.5 MB`)
+> **Son Güncelleme (UTC):** `2026-12-01T22:41Z`  
+> **Genel Durum:** 🟢 v1.0 (0–6), v1.1 (1–5) ve **v1.2 Otonom Gece Yükseltmesi** Tamamlandı & `main` Dalına Birleştirildi (`175/175` test, `analyze` 0, Emülatör `integration_test` + `monkey` 0 çökme, Split-ABI APK `49.46 MB`)
 
 ---
 
@@ -68,7 +68,8 @@
 | v1.1 Aşama 2 | `[x]` | `pubspec.yaml`, `pubspec.lock`, `lib/core/utils/notification_service.dart`, `lib/features/subscriptions/providers/subscriptions_provider.dart`, `test/services/subscription_reminder_test.dart` | `4bc356d` | Ödeme gününden 1 gün önce saat 10:00 gerçek `zonedSchedule` hatırlatıcısı, `computeNextReminderDate` ve yaşam döngüsü bağlaması; 69/69 test, analyze 0. |
 | v1.1 Aşama 3 | `[x]` | `transactions_screen.dart`, `lib/features/transactions/presentation/widgets/wallet_*.dart`, `settings_screen.dart`, `lib/features/settings/presentation/widgets/settings_*.dart`, `cloud_sync_service.dart` (lazy getter), `test/features/transactions/wallet_and_settings_overflow_test.dart` | `9089917` | Cüzdan (1452 satır) ve Ayarlar (918 satır) modülerleştirildi, dinamik güvenlik banner'ı bağlandı; `360x780 @ 1.25x` sıfır taşma; 71/71 test, analyze 0. |
 | v1.1 Aşama 4 | `[x]` | `lib/services/cloud_sync_service.dart`, `account_provider.dart`, `capital_provider.dart`, `subscriptions_provider.dart`, `debts_provider.dart`, `settings_screen.dart`, `firestore.rules`, `test/services/cloud_sync_tombstone_test.dart` | `6341234` | Abonelik/Borç iki yönlü sync + `isDeleted` tombstone takibi + `firestore.rules`; 74/74 test, analyze 0. |
-| v1.1 Aşama 5 | `[x]` | `AI_CONTEXT.md`, `PROGRESS.md`, `walkthrough.md` (artifact) | `(v1.1-p5 commit)` | Split-ABI Release APK (`arm64-v8a: 48.5 MB`, `armeabi-v7a: 42.7 MB`, `x86_64: 50.6 MB`), 74/74 test, analyze 0, final doküman & push. |
+| v1.1 Aşama 5 | `[x]` | `AI_CONTEXT.md`, `PROGRESS.md`, `walkthrough.md` (artifact) | `1cd6837` | Split-ABI Release APK (`arm64-v8a: 48.5 MB`, `armeabi-v7a: 42.7 MB`, `x86_64: 50.6 MB`), 74/74 test, analyze 0, final doküman & push. |
+| v1.2 Faz 1–4 | `[x]` | ProGuard R8 + `CrashLogService`, `test/sms_parser_test.dart` (60), Share Sheet + offline kuyruk + ön işleme, `financial_intelligence_service.dart`, `FLAG_SECURE` + PBKDF2/AES `.leitabackup`, <750 satır modülerleştirme, `integration_test/app_test.dart`, Koyu Tema & `AUTONOMOUS_CHANGELOG.md` | `autonomous/nightly-v1.2 -> main` | Açılış çökmesi çözüldü (`PID` hayatta); `175/175` test + emülatör `360x640` integration_test + 400 olaylı `monkey` (0 çökme), `analyze` 0, **`app-arm64-v8a-release.apk` (`49.46 MB`)**. |
 
 ---
 
@@ -76,10 +77,12 @@
 
 | Kontrol | Kapsam / Komut | Sonuç | Tarih (UTC) | Detay |
 |---|---|---|---|---|
-| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-12-01T09:56Z` | `No issues found!` |
-| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (74/74 geçti) | `2026-12-01T09:56Z` | Tüm v1.0 & v1.1 testleri (74/74) geçti |
-| Universal Release APK | `C:\src\flutter\bin\flutter.bat build apk --release` | ✅ Başarılı (`111.01 MB`) | `2026-12-01T09:11Z` | `build\app\outputs\flutter-apk\app-release.apk` |
-| Split-ABI Release APK | `C:\src\flutter\bin\flutter.bat build apk --release --split-per-abi` | ✅ Başarılı (`48.5 MB` ARM64) | `2026-12-01T09:54Z` | `app-arm64-v8a-release.apk` (`48.5 MB`), `app-armeabi-v7a-release.apk` (`42.7 MB`), `app-x86_64-release.apk` (`50.6 MB`) |
+| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-12-01T22:39Z` | `No issues found!` |
+| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (175/175 geçti) | `2026-12-01T22:39Z` | Tüm v1.0, v1.1 ve v1.2 testleri (175/175) geçti |
+| Emülatör Integration Testi | `flutter test integration_test/app_test.dart -d emulator-5554` (`360x640`) | ✅ Başarılı (1/1 geçti) | `2026-12-01T22:33Z` | Android 34 emülatöründe 5 sekme taşmasız gezildi |
+| Emülatör Monkey Stres Testi | `adb shell monkey -p com.leita.leita_wallet ... -v 400` | ✅ Başarılı (0 çökme) | `2026-12-01T22:38Z` | 400 rastgele dokunma/kaydırma/navigasyon sonrası `PID=7458` hayatta |
+| Universal Release APK | `C:\src\flutter\bin\flutter.bat build apk --release` | ✅ Başarılı (`114.53 MB`) | `2026-12-01T22:36Z` | `build\app\outputs\flutter-apk\app-release.apk` |
+| Split-ABI Release APK | `C:\src\flutter\bin\flutter.bat build apk --release --split-per-abi` | ✅ Başarılı (`49.46 MB` ARM64) | `2026-12-01T22:37Z` | `app-arm64-v8a-release.apk` (`49.46 MB`), `app-armeabi-v7a-release.apk` (`43.65 MB`), `app-x86_64-release.apk` (`51.5 MB`) |
 
 ---
 

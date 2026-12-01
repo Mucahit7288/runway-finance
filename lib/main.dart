@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/providers/settings_provider.dart';
+import 'core/utils/crash_log_service.dart';
 import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/dashboard/presentation/widgets/ai_quick_entry_sheet.dart';
 import 'features/transactions/presentation/add_transaction_screen.dart';
@@ -17,6 +20,8 @@ import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/providers/security_lock_provider.dart';
 import 'features/auth/presentation/biometric_lock_screen.dart';
 import 'features/auth/presentation/login_screen.dart';
+import 'services/ai_vision_service.dart';
+import 'services/offline_receipt_queue_service.dart';
 import 'services/sms_expense_detector.dart';
 import 'services/smart_notification_service.dart';
 import 'widgets/sms_expense_prompt_dialog.dart';
@@ -40,8 +45,61 @@ final walletInitialSubTabProvider = StateProvider<int>((ref) => 0);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
-  await CloudSyncService.instance.init();
+  CrashLogService.installGlobalHandlers();
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    CrashLogService.instance.recordError(
+      details.exceptionAsString(),
+      details.stack,
+      source: 'ErrorWidget',
+    );
+    return Material(
+      color: const Color(0xFFF7F9FB),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.shield_outlined, size: 40, color: Color(0xFFBA1A1A)),
+              const SizedBox(height: 12),
+              const Text(
+                'Beklenmeyen bir görünüm hatası yakalandı',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Hata yerel günlüğe kaydedildi. Ayarlar > Hata Günlüğü bölümünden kopyalayabilirsiniz.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: Color(0xFF45464D)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  };
+
+  try {
+    await Firebase.initializeApp();
+  } catch (e, st) {
+    await CrashLogService.instance.recordError(
+      e,
+      st,
+      source: 'FirebaseInit',
+    );
+  }
+
+  try {
+    await CloudSyncService.instance.init();
+  } catch (e, st) {
+    await CrashLogService.instance.recordError(
+      e,
+      st,
+      source: 'CloudSyncInit',
+    );
+  }
+
   runApp(const ProviderScope(child: LeitaWalletApp()));
 }
 
@@ -106,10 +164,12 @@ class _MainNavigationScreenState
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkInitialWidgetAction();
+      _checkInitialSharedContent();
       _checkClipboardForSms();
       _checkPendingBankNotification();
       _checkDailySummaryNotification();
       _triggerSilentCloudSync();
+      _processOfflineReceiptQueue();
       _syncHomeWidgetNow();
     });
   }
@@ -134,6 +194,7 @@ class _MainNavigationScreenState
       _checkClipboardForSms();
       _checkPendingBankNotification();
       _triggerSilentCloudSync();
+      _processOfflineReceiptQueue();
       _syncHomeWidgetNow();
     }
   }
@@ -175,8 +236,144 @@ class _MainNavigationScreenState
         }
       } else if (call.method == 'onWidgetAction') {
         await _handleWidgetAction(call.arguments?.toString());
+      } else if (call.method == 'onSharedContent') {
+        if (call.arguments is Map) {
+          await _handleSharedContent(
+            Map<String, dynamic>.from(call.arguments as Map),
+          );
+        }
       }
     });
+  }
+
+  Future<void> _checkInitialSharedContent() async {
+    try {
+      final raw = await _nativeChannel.invokeMethod<dynamic>(
+        'getInitialSharedContent',
+      );
+      if (raw is Map) {
+        await _handleSharedContent(Map<String, dynamic>.from(raw));
+      }
+    } catch (_) {
+      // Non-Android / test ortamlarında kanal yoksayılır
+    }
+  }
+
+  Future<void> _processOfflineReceiptQueue() async {
+    try {
+      final apiKey = ref.read(authProvider).geminiApiKey;
+      final count = await ref
+          .read(offlineReceiptQueueProvider.notifier)
+          .processQueue(apiKey: apiKey);
+      if (count > 0 && mounted) {
+        await _presentNextCompletedQueueItem();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _presentNextCompletedQueueItem() async {
+    if (!mounted || _isSmsPromptOpen) return;
+    final completed = ref.read(offlineReceiptQueueProvider).completedResults;
+    if (completed.isEmpty) return;
+    final first = completed.first;
+    final parsed = first.parsedResult;
+    await ref
+        .read(offlineReceiptQueueProvider.notifier)
+        .dismissCompleted(first.id);
+    if (parsed == null || !mounted) return;
+    await _showParsedReceiptPrompt(parsed, sourceLabel: 'Bekleyen Fiş Kuyruğu');
+  }
+
+  Future<void> _handleSharedContent(Map<String, dynamic> data) async {
+    if (!mounted) return;
+    final type = data['type']?.toString() ?? '';
+    if (type == 'text') {
+      final text = data['text']?.toString().trim() ?? '';
+      if (text.isNotEmpty) {
+        await _processIncomingText(text);
+      }
+      return;
+    }
+
+    final filePath = data['path']?.toString().trim() ?? '';
+    if (filePath.isEmpty) return;
+    final file = File(filePath);
+    if (!file.existsSync()) return;
+
+    final queueState = ref.read(offlineReceiptQueueProvider);
+    final apiKey = ref.read(authProvider).geminiApiKey;
+    final isPdf = filePath.toLowerCase().endsWith('.pdf');
+
+    if (!queueState.isOnline) {
+      await ref.read(offlineReceiptQueueProvider.notifier).enqueueFile(file);
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text(
+              isPdf
+                  ? 'İnternet yok — PDF dekont "Bekleyen Fişler" kuyruğuna eklendi.'
+                  : 'İnternet yok — fiş görseli "Bekleyen Fişler" kuyruğuna eklendi.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
+    final parsed = await AiVisionService.instance.analyzeExpenseScreenshot(
+      image: file,
+      apiKey: apiKey,
+    );
+    if (!mounted) return;
+    await _showParsedReceiptPrompt(parsed, sourceLabel: 'Paylaşılan Dekont');
+  }
+
+  Future<void> _showParsedReceiptPrompt(
+    Map<String, dynamic> parsed, {
+    required String sourceLabel,
+  }) async {
+    final amount = (parsed['amount'] is num)
+        ? (parsed['amount'] as num).toDouble()
+        : double.tryParse(parsed['amount']?.toString() ?? '') ?? 0.0;
+    final merchant = parsed['title']?.toString().trim().isNotEmpty == true
+        ? parsed['title'].toString().trim()
+        : sourceLabel;
+    final category = parsed['category']?.toString().trim().isNotEmpty == true
+        ? parsed['category'].toString().trim()
+        : 'Diğer';
+    final bank = parsed['bankOrAccountName']?.toString().trim() ?? '';
+    final date = DateTime.tryParse(parsed['date']?.toString() ?? '') ??
+        DateTime.now();
+    final note = parsed['note']?.toString().trim().isNotEmpty == true
+        ? parsed['note'].toString().trim()
+        : sourceLabel;
+
+    if (amount <= 0) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text('$sourceLabel tutarı okunamadı: $note'),
+          ),
+        );
+      }
+      return;
+    }
+
+    final expense = ParsedSmsExpense(
+      bankName: bank.isNotEmpty ? bank : 'Banka / Fiş',
+      merchant: merchant,
+      amount: amount,
+      category: category,
+      date: date,
+      rawText: '$sourceLabel: $merchant ($amount TL)',
+      note: note,
+    );
+    _isSmsPromptOpen = true;
+    try {
+      await SmsExpensePromptDialog.show(context, ref, expense);
+    } finally {
+      _isSmsPromptOpen = false;
+    }
   }
 
   Future<void> _checkInitialWidgetAction() async {

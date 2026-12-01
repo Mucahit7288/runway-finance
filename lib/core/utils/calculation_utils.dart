@@ -27,6 +27,7 @@ class CalculationUtils {
 
   /// TL para formatı (Örn: 1.250,00 ₺)
   static String formatCurrency(double amount) {
+    if (!amount.isFinite) return '0,00 ₺';
     final isNegative = amount < 0;
     final absAmount = amount.abs();
     final parts = absAmount.toStringAsFixed(2).split('.');

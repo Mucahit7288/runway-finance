@@ -94,31 +94,100 @@ class AppTheme {
     );
   }
 
-  /// Dark tema (eski — korundu)
+  /// Dark tema — Yüksek kontrastlı neobank koyu arayüzü
   static ThemeData get darkTheme {
+    const darkBg = Color(0xFF0E1117);
+    const darkSurface = Color(0xFF161B22);
+    const darkSurfaceHigh = Color(0xFF1F2630);
+    const darkOutline = Color(0xFF30363D);
+    const darkOnSurface = Color(0xFFF0F3F6);
+    const darkOnSurfaceVariant = Color(0xFF9CA3AF);
+    const darkSecondary = Color(0xFF34D399);
+
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      colorSchemeSeed: Colors.indigo,
-      scaffoldBackgroundColor: AppColors.backgroundDark,
-      cardColor: AppColors.cardDark,
+      scaffoldBackgroundColor: darkBg,
       fontFamily: 'Inter',
+      colorScheme: const ColorScheme.dark(
+        primary: darkOnSurface,
+        secondary: darkSecondary,
+        surface: darkBg,
+        error: Color(0xFFF87171),
+        onPrimary: darkBg,
+        onSecondary: darkBg,
+        onSurface: darkOnSurface,
+        onError: darkBg,
+        surfaceContainerLowest: darkSurface,
+        surfaceContainerLow: darkSurfaceHigh,
+        surfaceContainer: darkSurfaceHigh,
+        outline: Color(0xFF6B7280),
+        outlineVariant: darkOutline,
+      ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.transparent,
+        backgroundColor: darkSurface,
         elevation: 0,
-        centerTitle: true,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          color: darkOnSurface,
+        ),
+        iconTheme: IconThemeData(color: darkOnSurfaceVariant),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.cardDark,
+        color: darkSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: darkOutline, width: 1),
         ),
+        margin: EdgeInsets.zero,
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.surfaceDark,
-        selectedItemColor: AppColors.primaryLight,
-        unselectedItemColor: Colors.grey,
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: darkSurface,
+        indicatorColor: Colors.transparent,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const IconThemeData(color: darkOnSurface, size: 22);
+          }
+          return const IconThemeData(color: darkOnSurfaceVariant, size: 22);
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: darkOnSurface,
+            );
+          }
+          return const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 10,
+            fontWeight: FontWeight.w400,
+            color: darkOnSurfaceVariant,
+          );
+        }),
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        height: 64,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      ),
+      dividerColor: darkOutline,
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: darkSurfaceHigh,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: darkOutline),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: darkOutline),
+        ),
       ),
     );
   }

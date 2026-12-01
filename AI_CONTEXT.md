@@ -333,6 +333,24 @@ Gelir, gider ve bütçe hareketlerini tutar.
 5. **v1.1 Aşama 5 — Hafif Split-ABI Release APK:**
    - `flutter build apk --release --split-per-abi` ile ARM64 telefon kurulumuna uygun **`app-arm64-v8a-release.apk` (48.5 MB)**, **`app-armeabi-v7a-release.apk` (42.7 MB)** ve **`app-x86_64-release.apk` (50.6 MB)** üretildi.
 
+---
+
+## 12. 🚀 v1.2 Otonom Gece Yükseltmesi (`autonomous/nightly-v1.2` -> `main`)
+
+1. **Açılış Çökmesi Çözümü & Crash-Guard (`c59981c`):**
+   - `android/app/proguard-rules.pro` içine `androidx.room.RoomDatabase { <init>(); }`, `androidx.work.**`, `androidx.work.impl.**`, `androidx.startup.**`, `tink` ve `flutter_local_notifications` kuralları eklendi (WorkManager `WorkDatabase_Impl` R8 çökmesi çözüldü).
+   - `MainActivity.kt` Android 13/14 `RECEIVER_EXPORTED` bayrağı, `lib/core/utils/crash_log_service.dart` (`CrashLogService`) ve `main.dart` küresel `ErrorWidget.builder` + güvenli Firebase/Sync init koruması eklendi.
+2. **Otomasyon, SMS 60+ & Çevrimdışı Kuyruk (`27c355b`):**
+   - `lib/services/sms_expense_detector.dart` + `lib/widgets/sms_expense_prompt_dialog.dart`: 14+ Türk bankası için tek çekim, taksitli, iade ve FAST/EFT ayrıştırması (`test/sms_parser_test.dart`: 60 senaryo + mevcut 10 = 70 test).
+   - `AndroidManifest.xml` + `MainActivity.kt` Android Share Sheet (`image/*`, `application/pdf`, `text/plain`), `AiVisionService` EXIF/kontrast ön işleme + PDF MIME, `lib/services/offline_receipt_queue_service.dart` (`OfflineReceiptQueueNotifier` + `connectivity_plus`) ve Dashboard `OfflineQueueBanner`.
+3. **Finansal Zeka & Şifreli Güvenlik (`27c355b`):**
+   - `lib/services/financial_intelligence_service.dart` + `financial_intelligence_cards.dart`: Tekrarlayan abonelik adayı, nakit yanma hızı + ay sonu tahmini, gece (`23:00–04:00`) dürtüsel analiz, 0–100 Sermaye Sağlık Skoru, etkileşimli What-If Tasarruf Simülatörü, anomali/zam dedektörü.
+   - `MainActivity.kt` `FLAG_SECURE` (*Ekran Önizleme Koruması*), Ayarlar 1 dokunuşla `CrashLogService` kopyalama, `lib/services/encrypted_backup_service.dart` (PBKDF2-HMAC-SHA256 + AES-256-GCM `.leitabackup` *Birleştir / Üzerine Yaz*).
+4. **Modülerleştirme, Mikro-Etkileşimler, Koyu Tema & Emülatör QA (`09bb444`, Faz 4):**
+   - Büyük ekranların tümü 750 satır altına indirildi; `AddTransactionScreen` hızlı tutar çipleri & akıllı kategori önerisi; `WalletHistoryTab` tutar/dürtüsel çoklu filtre & kaydırarak silme; `AppTheme.darkTheme` cilası.
+   - Android 34 emülatöründe (`leita_api34`) `integration_test/app_test.dart` (`360x640 dp`) ve 400 olaylı `adb shell monkey` stres testi (`0` çökme) geçirildi; `flutter analyze` `0` sorun, `175/175` birim/widget testi + Split-ABI **`app-arm64-v8a-release.apk` (49.46 MB)** doğrulandı.
+
+
 
 
 
