@@ -46,6 +46,39 @@ final walletInitialSubTabProvider = StateProvider<int>((ref) => 0);
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   CrashLogService.installGlobalHandlers();
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    CrashLogService.instance.recordError(
+      details.exceptionAsString(),
+      details.stack,
+      source: 'ErrorWidget',
+    );
+    return Material(
+      color: const Color(0xFFF7F9FB),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.shield_outlined, size: 40, color: Color(0xFFBA1A1A)),
+              const SizedBox(height: 12),
+              const Text(
+                'Beklenmeyen bir görünüm hatası yakalandı',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Hata yerel günlüğe kaydedildi. Ayarlar > Hata Günlüğü bölümünden kopyalayabilirsiniz.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: Color(0xFF45464D)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  };
 
   try {
     await Firebase.initializeApp();

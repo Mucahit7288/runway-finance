@@ -40,4 +40,18 @@
 - **Büyük Ekran Modülerleştirmesi (<750 satır hedefi):**
   - `analytics_screen.dart` (1.460 → **464** satır), `subscriptions_screen.dart` (977 → **120** satır), `debts_screen.dart` (1.027 → **156** satır), `account_detail_screen.dart` (1.563 → **379** satır), `transaction_detail_screen.dart` (2.022 → **466** satır), `settings_screen.dart` (987 → **709** satır), `profile_security_screen.dart` (2.131 → **306** satır).
 
+---
+
+## Faz 4: Emülatör Integration Testi, Monkey Stres Testi, Koyu Tema & 3 Soruluk Evrim Döngüsü
+- **Emülatör `integration_test` (`integration_test/app_test.dart`):** `leita_api34` (`emulator-5554`) üzerinde `360x640 dp` küçültülmüş ekran boyutunda 5 ana sekme (`Cüzdan`, `Abonelik`, `Analiz`, `Ayarlar`, `Ana Sayfa`) uçtan uca taşmasız ve hatasız gezildi (**+1: All tests passed!**).
+- **3 Soruluk QA Evrim Döngüsü Kazanımları (`dark_theme_and_edge_cases_test.dart`):**
+  1. *Kısayol / Otomasyon:* `lib/main.dart` içine küresel `ErrorWidget.builder` Crash-Guard kurtarma görünümü eklendi; görünüm hataları kırmızı ekran yerine kullanıcı dostu kart gösterir ve `CrashLogService`'e kaydeder.
+  2. *Arayüz / Koyu Tema:* `AppTheme.darkTheme` Material 3 renk şeması, yüksek kontrastlı kart/giriş yüzeyleri ve `NavigationBarThemeData` ile güncellendi; `360x640` koyu tema testinden geçti.
+  3. *Uç Senaryo Dayanıklılığı:* `CalculationUtils.formatCurrency` içine `NaN` / `Infinity` koruması eklendi; aşırı uzun metinler, sıfır bakiye ve bozuk `.leitabackup` JSON reddi testlendi (**3/3 geçti**).
+- **Release APK & Monkey Stres Testi:**
+  - `flutter build apk --release` (`app-release.apk`: **114.53 MB**) ve `flutter build apk --release --split-per-abi` (`app-arm64-v8a-release.apk`: **49.46 MB**, `app-armeabi-v7a-release.apk`: **43.65 MB**, `app-x86_64-release.apk`: **51.5 MB**) üretildi.
+  - Emülatörde `adb install -r` ile kurulan `app-release.apk` üzerine 400 olaylı `adb shell monkey` stres testi (`--pct-touch 45 --pct-motion 30 --pct-nav 15`) uygulandı: süreç (`PID=7458`) hayatta kaldı, `logcat` çökme sayısı **0**.
+- **Final Kalite Kapısı:** `flutter analyze` → `No issues found!`, `flutter test` → **175/175 geçti**.
+
+
 
