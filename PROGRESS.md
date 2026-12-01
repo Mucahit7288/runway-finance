@@ -4,8 +4,8 @@
 > **Çalışma Dizini:** `c:\Users\muham\OneDrive\Desktop\PROJELER\LeitaWalleT\LeitaWalletApp`  
 > **Git Remote / Branch:** `https://github.com/Mucahit7288/LeitaWalletApp` (`main`)  
 > **Başlangıç Referans Commit:** `e57b55d` (`fix(wallet): resolve 15px RenderFlex overflow in upcoming payments header row`)  
-> **Son Güncelleme (UTC):** `2026-12-01T09:12Z`  
-> **Genel Durum:** ✅ Tüm Aşamalar (0–6) Tamamlandı, Doğrulandı & Release APK Üretildi
+> **Son Güncelleme (UTC):** `2026-12-01T09:35Z`  
+> **Genel Durum:** 🟢 v1.0 (0–6) Tamamlandı · 🟢 v1.1 Aşama 1 Bitti · 🟡 v1.1 Aşama 2 Başlıyor (Abonelik Hatırlatıcıları)
 
 ---
 
@@ -36,6 +36,13 @@
   - `android/app/proguard-rules.pro` ve `android/app/build.gradle.kts` release yapılandırması; yerel imzalama keystore + `android/key.properties` (kesinlikle `.gitignore` içinde, repoya gizli bilgi yok).
   - `flutter analyze` (0 hata/uyarı), `flutter test`, `flutter build apk --release` doğrulamaları.
   - `AI_CONTEXT.md` & `PROGRESS.md` son güncellemesi, temiz `git status` kontrolü ve `origin main` push.
+- `[x]` **v1.1 Aşama 1: Analiz Demo Veri Temizliği & Hesap Hareketleri Bağlantısı**
+  - `analytics_screen.dart`: Sabit `18.450 ₺` demo tutarı, sahte 6 aylık trend dizisi ve sabit kategori oranları temizlendi; gerçek hesaplamalar & Empty State eklendi.
+  - `account_detail_screen.dart`: `"Tüm hareketler yakında!"` yer tutucusu gerçek hesap hareketleri ve Cüzdan geçmiş sekmesi yönlendirmesine bağlandı.
+- `[-]` **v1.1 Aşama 2: Abonelik 1 Gün Önce Saat 10:00 Otomatik Hatırlatıcı (`zonedSchedule`)**
+- `[ ]` **v1.1 Aşama 3: Cüzdan & Ayarlar Dengeli Minimalist Sadeleştirme & Modülerleştirme**
+- `[ ]` **v1.1 Aşama 4: Tam Cloud Firestore Sync (Abonelik + Borç + Tombstone) & `firestore.rules`**
+- `[ ]` **v1.1 Aşama 5: Hafif Telefon APK (`--split-per-abi`), Final Doküman & Doğrulama**
 
 ---
 
@@ -49,7 +56,8 @@
 | Aşama 3 | `[x]` | `pubspec.yaml`, `lib/services/voice_expense_service.dart`, `lib/widgets/voice_command_sheet.dart`, `ai_quick_entry_sheet.dart`, `add_transaction_screen.dart`, `transactions_screen.dart`, `settings_screen.dart`, `lib/main.dart`, `AndroidManifest.xml`, `BankNotificationListenerService.kt`, `MainActivity.kt`, `test/services/voice_expense_service_test.dart` | `6bf837b` | Sesle gider/gelir/hesap, kamerayla fiş tarama, Android BankNotificationListenerService; 53/53 test, analyze 0. |
 | Aşama 4 | `[x]` | `pubspec.yaml`, `AndroidManifest.xml`, `MainActivity.kt` (`FlutterFragmentActivity`), `lib/services/biometric_service.dart`, `lib/features/auth/providers/security_lock_provider.dart`, `lib/features/auth/presentation/biometric_lock_screen.dart`, `lib/main.dart`, `settings_screen.dart`, `test/services/biometric_service_test.dart` | `667cad7` | `local_auth` parmak izi/yüz + tuzlanmış SHA-256 4 haneli PIN kilidi & yaşam döngüsü koruması; 58/58 test, analyze 0. |
 | Aşama 5 | `[x]` | `pubspec.yaml`, `assets/fonts/roboto-regular.ttf`, `assets/fonts/roboto-bold.ttf`, `lib/services/report_export_service.dart`, `lib/widgets/report_export_sheet.dart`, `settings_screen.dart`, `analytics_screen.dart`, `test/services/report_export_service_test.dart` | `b911bdf` | Türkçe Unicode TTF destekli A4 PDF, 2 sekmeli Excel (.xlsx), UTF-8 BOM CSV & paylaşım; 61/61 test, analyze 0. |
-| Aşama 6 | `[x]` | `.gitignore`, `android/build.gradle.kts`, `android/app/build.gradle.kts`, `android/app/proguard-rules.pro`, `AI_CONTEXT.md`, `PROGRESS.md` | `(Faz 6 commit)` | ProGuard/R8 kuralları, yerel release imzalama, Release APK (`111.01 MB`), 61/61 test, analyze 0. |
+| Aşama 6 | `[x]` | `.gitignore`, `android/build.gradle.kts`, `android/app/build.gradle.kts`, `android/app/proguard-rules.pro`, `AI_CONTEXT.md`, `PROGRESS.md` | `bb5776a` | ProGuard/R8 kuralları, yerel release imzalama, Release APK (`111.01 MB`), 61/61 test, analyze 0. |
+| v1.1 Aşama 1 | `[x]` | `lib/features/analytics/presentation/analytics_screen.dart`, `lib/features/transactions/presentation/account_detail_screen.dart`, `test/features/analytics/analytics_screen_test.dart` | `(v1.1-p1 commit)` | Sahte `18.450 ₺` demo verileri temizlendi, Empty State + gerçek hesap geçmişi bağlandı; 63/63 test, analyze 0. |
 
 ---
 
@@ -58,7 +66,7 @@
 | Kontrol | Kapsam / Komut | Sonuç | Tarih (UTC) | Detay |
 |---|---|---|---|---|
 | `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-12-01T09:12Z` | `No issues found!` |
-| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (61/61 geçti) | `2026-12-01T09:12Z` | Tüm 5 test dosyası (61/61 test) geçti |
+| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (63/63 geçti) | `2026-12-01T09:34Z` | v1.1 Aşama 1 sonrası 63/63 geçti |
 | Release APK Derleme | `C:\src\flutter\bin\flutter.bat build apk --release` | ✅ Başarılı (`111.01 MB`) | `2026-12-01T09:11Z` | `build\app\outputs\flutter-apk\app-release.apk` (R8 minify + shrinkResources + release keystore) |
 
 ---
@@ -67,6 +75,8 @@
 
 > **Token tükenmesi veya oturum kesintisi durumunda yeni oturumun sıfır kayıpla devam etmesi için:**
 
+- **v1.1 AŞAMALARI DEVAM EDİYOR (v1.1 Aşama 1 Bitti · Sıradaki: v1.1 Aşama 2):**
+  - `timezone` paketi + `notification_service.dart` `zonedSchedule` (ödeme gününden 1 gün önce saat 10:00, Android `inexactAllowWhileIdle`) + `subscriptions_provider.dart` yaşam döngüsü bağlama, ardından Aşama 3 (Cüzdan/Ayarlar modüler sadeleştirme), Aşama 4 (Firestore Abonelik+Borç+Tombstone & `firestore.rules`) ve Aşama 5 (hafif `--split-per-abi` APK).
 - **TÜM AŞAMALAR TAMAMLANDI (0–6):**
   - **Aşama 1 (`1ab247b`)**: ML Kit OCR & Türkçe tutar ayrıştırıcı, günlük SMS deduplikasyonu, atomik prompt diyaloğu.
   - **Aşama 2 (`2487aee`)**: Minimalist Neobank Dashboard (7 modül) ve kompakt 4x1 Android Widget + deep-link aksiyonları.

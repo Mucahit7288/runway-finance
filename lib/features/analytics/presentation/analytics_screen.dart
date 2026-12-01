@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +7,8 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../../settings/presentation/profile_security_screen.dart';
+import '../../transactions/presentation/add_transaction_screen.dart';
+import '../../transactions/providers/account_provider.dart';
 import '../../../widgets/report_export_sheet.dart';
 
 // ─────────────────────────────────────────────────────────
@@ -16,7 +19,7 @@ enum _Period { month, quarter, year }
 final _periodProvider = StateProvider<_Period>((_) => _Period.month);
 
 // ═══════════════════════════════════════════════════════════
-//  ANA ANALİZ EKRANI
+//  ANA ANALİZ EKRANI — %100 Gerçek Veri (Sıfır Sahte Demo)
 // ═══════════════════════════════════════════════════════════
 class AnalyticsScreen extends ConsumerWidget {
   const AnalyticsScreen({super.key});
@@ -24,43 +27,87 @@ class AnalyticsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(capitalProvider);
+    final accounts = ref.watch(accountsProvider);
+    final totalAccountsBalance = ref.watch(totalAccountsBalanceProvider);
     final period = ref.watch(_periodProvider);
 
-    // Dönem katsayısı (1x / 3x / 12x)
-    final multiplier = period == _Period.month
-        ? 1.0
-        : period == _Period.quarter
-            ? 3.0
-            : 12.0;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day, 23, 59, 59);
 
-    // Harcama tutarı
-    final baseSpend = state.totalSpentAllTime > 0
-        ? state.totalSpentAllTime
-        : 18450.0; // demo
-    final totalSpend = baseSpend * (multiplier > 1 ? multiplier * 0.9 : 1);
-    final prevSpend = totalSpend * 1.084; // geçen dönem %8.4 fazlaydı
+    late final DateTime periodStart;
+    late final DateTime prevStart;
+    late final DateTime prevEnd;
+    late final int daysInPeriod;
+    late final double periodMonths;
+
+    switch (period) {
+      case _Period.month:
+        periodStart = DateTime(now.year, now.month, 1);
+        final prevMonthStart = DateTime(now.year, now.month - 1, 1);
+        prevStart = prevMonthStart;
+        prevEnd = periodStart.subtract(const Duration(seconds: 1));
+        daysInPeriod = max(1, now.day);
+        periodMonths = 1.0;
+        break;
+      case _Period.quarter:
+        periodStart = DateTime(now.year, now.month, now.day)
+            .subtract(const Duration(days: 89));
+        prevEnd = periodStart.subtract(const Duration(seconds: 1));
+        prevStart = prevEnd.subtract(const Duration(days: 89));
+        daysInPeriod = 90;
+        periodMonths = 3.0;
+        break;
+      case _Period.year:
+        periodStart = DateTime(now.year, now.month, now.day)
+            .subtract(const Duration(days: 364));
+        prevEnd = periodStart.subtract(const Duration(seconds: 1));
+        prevStart = prevEnd.subtract(const Duration(days: 364));
+        daysInPeriod = 365;
+        periodMonths = 12.0;
+        break;
+    }
+
+    final allTransactions = state.recentTransactions;
+    final periodTxs = allTransactions
+        .where(
+          (t) => !t.date.isBefore(periodStart) && !t.date.isAfter(today),
+        )
+        .toList();
+    final prevTxs = allTransactions
+        .where(
+          (t) => !t.date.isBefore(prevStart) && !t.date.isAfter(prevEnd),
+        )
+        .toList();
+
+    final totalSpend = periodTxs.fold(0.0, (s, t) => s + t.amount);
+    final prevSpend = prevTxs.fold(0.0, (s, t) => s + t.amount);
     final diff = prevSpend - totalSpend;
-    final dailyAvg = totalSpend / (30 * multiplier);
+    final hasPrevData = prevSpend > 0;
+    final changePercent = hasPrevData
+        ? ((totalSpend - prevSpend) / prevSpend * 100)
+        : 0.0;
+    final dailyAvg = totalSpend / daysInPeriod;
 
-    // Hedef
-    final budgetTarget = state.baseDailyLimit * 30 * multiplier;
+    final budgetTarget = state.monthlySpendingLimit * periodMonths;
+    final categoryData = _buildCategoryData(periodTxs, totalSpend);
+    final monthlyTrend = _buildMonthlyTrend(allTransactions);
 
-    // Kategori verileri (gerçek işlemlerden türet)
-    final transactions = state.recentTransactions;
-    final categoryData = _buildCategoryData(transactions, totalSpend);
+    // Gerçek nakit / bakiye + gerçek günlük ortalama harcama hızı
+    final availableBalance =
+        accounts.isNotEmpty ? totalAccountsBalance : state.remainingCapital;
+    final last30Start = DateTime(now.year, now.month, now.day)
+        .subtract(const Duration(days: 29));
+    final last30Spend = allTransactions
+        .where((t) => !t.date.isBefore(last30Start))
+        .fold(0.0, (s, t) => s + t.amount);
+    final avgMonthlyBurn = last30Spend;
+    final double? monthsLeft = (availableBalance > 0 && avgMonthlyBurn > 0)
+        ? (availableBalance / avgMonthlyBurn).clamp(0.0, 24.0)
+        : null;
+    final isSafe = !state.isOverBudgetToday &&
+        state.currentMonthTotalExpense <= state.monthlySpendingLimit;
 
-    // Son 6 aylık trend
-    final monthlyTrend = _buildMonthlyTrend(transactions);
-
-    // Burn rate
-    final dailyBurn = state.todaySpent > 0 ? state.todaySpent : state.baseDailyLimit;
-    final monthsLeft = dailyBurn > 0
-        ? (state.remainingCapital / (dailyBurn * 30)).clamp(0.0, 24.0)
-        : 8.0;
-    final isSafe = !state.isOverBudgetToday;
-
-    // İçgörüler
-    final insights = _buildInsights(state, isSafe);
+    final insights = _buildInsights(state, periodTxs, totalSpend, isSafe);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -76,33 +123,46 @@ class AnalyticsScreen extends ConsumerWidget {
               _PeriodSelector(),
               const SizedBox(height: 16),
 
-              // 2. Toplam Harcama Hero Kartı
-              _SpendingHeroCard(
-                totalSpend: totalSpend,
-                diff: diff,
-                dailyAvg: dailyAvg,
-                budgetTarget: budgetTarget,
-                period: period,
-              ),
-              const SizedBox(height: 16),
+              if (allTransactions.isEmpty) ...[
+                const _AnalyticsEmptyState(),
+                const SizedBox(height: 16),
+                _BurnRateCard(
+                  monthsLeft: monthsLeft,
+                  availableBalance: availableBalance,
+                  isSafe: isSafe,
+                ),
+              ] else ...[
+                // 2. Toplam Harcama Hero Kartı
+                _SpendingHeroCard(
+                  totalSpend: totalSpend,
+                  diff: diff,
+                  hasPrevData: hasPrevData,
+                  changePercent: changePercent,
+                  dailyAvg: dailyAvg,
+                  budgetTarget: budgetTarget,
+                  period: period,
+                ),
+                const SizedBox(height: 16),
 
-              // 3. Harcama Dağılımı (Kategori)
-              _CategoryBreakdownCard(categories: categoryData),
-              const SizedBox(height: 16),
+                // 3. Harcama Dağılımı (Kategori)
+                _CategoryBreakdownCard(categories: categoryData),
+                const SizedBox(height: 16),
 
-              // 4. Aylık Harcama Eğilimi (Line Chart)
-              _MonthlyTrendCard(monthlyData: monthlyTrend),
-              const SizedBox(height: 16),
+                // 4. Aylık Harcama Eğilimi (Line Chart)
+                _MonthlyTrendCard(monthlyData: monthlyTrend),
+                const SizedBox(height: 16),
 
-              // 5. Burn Rate (özel kart — LeitaWallet özelliği)
-              _BurnRateCard(
-                monthsLeft: monthsLeft,
-                isSafe: isSafe,
-              ),
-              const SizedBox(height: 16),
+                // 5. Burn Rate
+                _BurnRateCard(
+                  monthsLeft: monthsLeft,
+                  availableBalance: availableBalance,
+                  isSafe: isSafe,
+                ),
+                const SizedBox(height: 16),
 
-              // 6. Finansal İçgörüler
-              _InsightsSection(insights: insights),
+                // 6. Finansal İçgörüler
+                _InsightsSection(insights: insights),
+              ],
             ],
           ),
         ),
@@ -159,52 +219,52 @@ class AnalyticsScreen extends ConsumerWidget {
     );
   }
 
-  // ── Veri üretimi ─────────────────────────────────────────
+  // ── Gerçek Veri Hesaplamaları ─────────────────────────────
 
   List<_CategoryItem> _buildCategoryData(
     List<TransactionEntry> transactions,
     double total,
   ) {
-    // Kategori toplamları
     final map = <String, double>{};
     for (final t in transactions) {
       map[t.category] = (map[t.category] ?? 0) + t.amount;
     }
+    if (map.isEmpty || total <= 0) return const [];
 
-    // Demo veri (gerçek yoksa)
-    if (map.isEmpty) {
-      return [
-        _CategoryItem('Konut & Kira', 0.35, AppColors.onSurface),
-        _CategoryItem('Mutfak & Market', 0.25, AppColors.onSurfaceVariant),
-        _CategoryItem('Ulaşım', 0.15, AppColors.outline),
-        _CategoryItem('Eğlence', 0.10, AppColors.outlineVariant),
-        _CategoryItem('Diğer', 0.15, AppColors.surfaceContainerHighest),
-      ];
-    }
-
-    // Gerçek veri
     final sorted = map.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    final colors = [
+    const colors = [
       AppColors.onSurface,
+      AppColors.secondary,
       AppColors.onSurfaceVariant,
       AppColors.outline,
       AppColors.outlineVariant,
-      AppColors.surfaceContainerHighest,
     ];
     final items = <_CategoryItem>[];
     double otherTotal = 0;
     for (int i = 0; i < sorted.length; i++) {
       if (i < 4) {
-        final ratio = total > 0 ? sorted[i].value / total : 0.0;
-        items.add(_CategoryItem(sorted[i].key, ratio, colors[i]));
+        items.add(
+          _CategoryItem(
+            sorted[i].key,
+            sorted[i].value,
+            sorted[i].value / total,
+            colors[i],
+          ),
+        );
       } else {
         otherTotal += sorted[i].value;
       }
     }
     if (otherTotal > 0) {
-      final ratio = total > 0 ? otherTotal / total : 0.0;
-      items.add(_CategoryItem('Diğer', ratio, colors[4]));
+      items.add(
+        _CategoryItem(
+          'Diğer',
+          otherTotal,
+          otherTotal / total,
+          colors[4],
+        ),
+      );
     }
     return items;
   }
@@ -215,9 +275,7 @@ class AnalyticsScreen extends ConsumerWidget {
       'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
       'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
     ];
-    final demo = [18500.0, 20100.0, 17800.0, 22400.0, 19600.0, 18450.0];
 
-    // Gerçek veri
     final result = <_MonthPoint>[];
     for (int i = 5; i >= 0; i--) {
       final month = DateTime(now.year, now.month - i, 1);
@@ -226,57 +284,169 @@ class AnalyticsScreen extends ConsumerWidget {
           .fold(0.0, (s, t) => s + t.amount);
       result.add(_MonthPoint(monthLabels[month.month - 1], total, i == 0));
     }
-
-    // Demo yoksa
-    final hasData = result.any((p) => p.amount > 0);
-    if (!hasData) {
-      for (int i = 0; i < result.length; i++) {
-        result[i] = _MonthPoint(result[i].label, demo[i], result[i].isCurrent);
-      }
-    }
     return result;
   }
 
-  List<_Insight> _buildInsights(CapitalState state, bool isSafe) {
-    final impulseCount = state.recentTransactions
-        .where((t) => t.date.hour >= 0 && t.date.hour < 5)
-        .length;
+  List<_Insight> _buildInsights(
+    CapitalState state,
+    List<TransactionEntry> periodTxs,
+    double totalSpend,
+    bool isSafe,
+  ) {
+    final insights = <_Insight>[];
 
-    return [
-      _Insight(
-        icon: Icons.restaurant_outlined,
-        title: 'Yemek & Dışarıda Yeme',
-        badge: 'Tasarruf',
-        badgeGreen: true,
-        body:
-            'Bu ay bütçenin %15 altındasınız. Planlanan limitin ₺750 altında kaldınız.',
-      ),
-      _Insight(
-        icon: Icons.savings_outlined,
-        title: 'Tasarruf Oranı',
-        badge: 'Hedef Aşımı',
-        badgeGreen: false,
-        body:
-            "Gelirinizin %32'sini birikime ayırdınız. Belirlediğiniz %25 hedefini aştınız.",
-      ),
-      if (impulseCount > 0)
+    // 1. En yüksek kategori içgörüsü
+    if (periodTxs.isNotEmpty && totalSpend > 0) {
+      final map = <String, double>{};
+      for (final t in periodTxs) {
+        map[t.category] = (map[t.category] ?? 0) + t.amount;
+      }
+      final top = map.entries.reduce((a, b) => a.value >= b.value ? a : b);
+      final pct = ((top.value / totalSpend) * 100).round();
+      insights.add(
         _Insight(
-          icon: Icons.nights_stay_outlined,
-          title: 'Gece Yarısı Harcamaları',
+          icon: Icons.pie_chart_outline,
+          title: 'En Yüksek Kalem: ${top.key}',
+          badge: '%$pct Pay',
+          badgeGreen: pct < 45,
+          body:
+              'Seçili dönemde ${CalculationUtils.formatCurrency(top.value)} harcayarak toplam giderinizin %$pct kadarını bu kategoride yaptınız.',
+        ),
+      );
+    }
+
+    // 2. Aylık bütçe limiti durumu
+    final monthRatio = state.monthlyLimitProgress;
+    final monthSpent = state.currentMonthTotalExpense;
+    final monthLimit = state.monthlySpendingLimit;
+    if (monthSpent > monthLimit) {
+      insights.add(
+        _Insight(
+          icon: Icons.warning_amber_rounded,
+          title: 'Aylık Bütçe Aşıldı',
           badge: 'Uyarı',
           badgeGreen: false,
           body:
-              'Son 30 günde gece 00:00-05:00 arası $impulseCount dürtüsel harcama tespit edildi. Planlı alışveriş hedeflerin.',
+              'Bu ay ${CalculationUtils.formatCurrency(monthSpent - monthLimit)} tutarında limit aşımı görünüyor.',
         ),
-      _Insight(
-        icon: Icons.subscriptions_outlined,
-        title: 'Abonelik Optimizasyonu',
-        badge: 'İpucu',
-        badgeGreen: true,
-        body:
-            'Bazı abonelikleri aktif kullanmıyor olabilirsiniz. İptal ederek aylık tasarruf sağlayabilirsiniz.',
+      );
+    } else {
+      final remainingBudget = monthLimit - monthSpent;
+      insights.add(
+        _Insight(
+          icon: Icons.savings_outlined,
+          title: 'Aylık Bütçe Dengesi',
+          badge: isSafe ? 'Dengede' : 'Dikkat',
+          badgeGreen: isSafe,
+          body:
+              'Aylık limitinizin %${(monthRatio * 100).round()} kadarı kullanıldı. Kalan bütçe: ${CalculationUtils.formatCurrency(remainingBudget)}.',
+        ),
+      );
+    }
+
+    // 3. Gece yarısı dürtüsel harcama uyarısı
+    final impulseCount = periodTxs
+        .where((t) => t.date.hour >= 0 && t.date.hour < 5)
+        .length;
+    if (impulseCount > 0) {
+      insights.add(
+        _Insight(
+          icon: Icons.nights_stay_outlined,
+          title: 'Gece Yarısı Harcamaları',
+          badge: '$impulseCount İşlem',
+          badgeGreen: false,
+          body:
+              'Gece 00:00-05:00 saatleri arasında $impulseCount plansız harcama tespit edildi.',
+        ),
+      );
+    }
+
+    return insights;
+  }
+}
+
+// ── Boş Durum Kartı ───────────────────────────────────────────────────────────
+
+class _AnalyticsEmptyState extends StatelessWidget {
+  const _AnalyticsEmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppColors.surfaceVariant.withValues(alpha: 0.7),
+        ),
       ),
-    ];
+      child: Column(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surfaceContainerHigh,
+            ),
+            child: const Icon(
+              Icons.insights_outlined,
+              size: 28,
+              color: AppColors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Henüz Analiz Edilecek İşlem Yok',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: AppColors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'İlk gelir veya giderinizi eklediğinizde kategori dağılımı, aylık eğilim ve tasarruf içgörüleri gerçek verilerle burada görünecek.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: AppColors.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 18),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.onSurface,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const AddTransactionScreen(
+                    initialType: TxType.expense,
+                  ),
+                  fullscreenDialog: true,
+                ),
+              );
+            },
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text(
+              'İlk İşlemi Ekle',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -284,9 +454,10 @@ class AnalyticsScreen extends ConsumerWidget {
 
 class _CategoryItem {
   final String name;
+  final double amount;
   final double ratio;
   final Color color;
-  const _CategoryItem(this.name, this.ratio, this.color);
+  const _CategoryItem(this.name, this.amount, this.ratio, this.color);
 }
 
 class _MonthPoint {
@@ -328,20 +499,17 @@ class _PeriodSelector extends ConsumerWidget {
         children: [
           _PeriodBtn(
             label: 'Bu Ay',
-            period: _Period.month,
             selected: selected == _Period.month,
             onTap: () => ref.read(_periodProvider.notifier).state = _Period.month,
           ),
           _PeriodBtn(
             label: 'Son 3 Ay',
-            period: _Period.quarter,
             selected: selected == _Period.quarter,
             onTap: () =>
                 ref.read(_periodProvider.notifier).state = _Period.quarter,
           ),
           _PeriodBtn(
             label: 'Yıllık',
-            period: _Period.year,
             selected: selected == _Period.year,
             onTap: () =>
                 ref.read(_periodProvider.notifier).state = _Period.year,
@@ -354,13 +522,11 @@ class _PeriodSelector extends ConsumerWidget {
 
 class _PeriodBtn extends StatelessWidget {
   final String label;
-  final _Period period;
   final bool selected;
   final VoidCallback onTap;
 
   const _PeriodBtn({
     required this.label,
-    required this.period,
     required this.selected,
     required this.onTap,
   });
@@ -389,6 +555,8 @@ class _PeriodBtn extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -407,6 +575,8 @@ class _PeriodBtn extends StatelessWidget {
 class _SpendingHeroCard extends StatelessWidget {
   final double totalSpend;
   final double diff;
+  final bool hasPrevData;
+  final double changePercent;
   final double dailyAvg;
   final double budgetTarget;
   final _Period period;
@@ -414,6 +584,8 @@ class _SpendingHeroCard extends StatelessWidget {
   const _SpendingHeroCard({
     required this.totalSpend,
     required this.diff,
+    required this.hasPrevData,
+    required this.changePercent,
     required this.dailyAvg,
     required this.budgetTarget,
     required this.period,
@@ -427,8 +599,9 @@ class _SpendingHeroCard extends StatelessWidget {
             ? '3 Aylık Harcama'
             : 'Yıllık Harcama';
 
-    final isBetter = diff > 0;
+    final isBetter = diff >= 0;
     final diffText = CalculationUtils.formatCurrency(diff.abs());
+    final sign = changePercent > 0 ? '+' : '';
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -446,61 +619,67 @@ class _SpendingHeroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Başlık + rozet
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                periodLabel.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
-                  color: AppColors.onSurfaceVariant,
+              Expanded(
+                child: Text(
+                  periodLabel.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.8,
+                    color: AppColors.onSurfaceVariant,
+                  ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: isBetter
-                      ? AppColors.secondaryFixed.withValues(alpha: 0.5)
-                      : AppColors.errorContainer.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isBetter ? Icons.trending_down : Icons.trending_up,
-                      size: 14,
-                      color: isBetter
-                          ? AppColors.onSecondaryContainer
-                          : AppColors.error,
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      isBetter ? '-%8.4' : '+%8.4',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
+              if (hasPrevData) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: isBetter
+                        ? AppColors.secondaryFixed.withValues(alpha: 0.5)
+                        : AppColors.errorContainer.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isBetter ? Icons.trending_down : Icons.trending_up,
+                        size: 14,
                         color: isBetter
                             ? AppColors.onSecondaryContainer
                             : AppColors.error,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 3),
+                      Text(
+                        '$sign%${changePercent.abs().toStringAsFixed(1)}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: isBetter
+                              ? AppColors.onSecondaryContainer
+                              : AppColors.error,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 8),
 
-          // Büyük tutar
           Text(
             CalculationUtils.formatCurrency(totalSpend),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontFamily: 'Inter',
-              fontSize: 32,
+              fontSize: 30,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.8,
               color: AppColors.onSurface,
@@ -508,59 +687,77 @@ class _SpendingHeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
 
-          // Karşılaştırma metni
-          RichText(
-            text: TextSpan(
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.onSurfaceVariant,
-              ),
-              children: [
-                const TextSpan(text: 'Geçen aya kıyasla '),
-                TextSpan(
-                  text: '$diffText ${isBetter ? 'daha az' : 'daha fazla'}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
-                  ),
+          if (hasPrevData)
+            RichText(
+              text: TextSpan(
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.onSurfaceVariant,
                 ),
-                const TextSpan(text: ' harcadınız.'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Alt istatistikler
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
                 children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.secondary,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Günlük Ort: ${CalculationUtils.formatCurrency(dailyAvg)}',
+                  const TextSpan(text: 'Önceki döneme kıyasla '),
+                  TextSpan(
+                    text: '$diffText ${isBetter ? 'daha az' : 'daha fazla'}',
                     style: const TextStyle(
-                      fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.onSurfaceVariant,
+                      color: AppColors.onSurface,
                     ),
                   ),
+                  const TextSpan(text: ' harcadınız.'),
                 ],
               ),
-              Text(
-                'Hedef: ${CalculationUtils.formatCurrency(budgetTarget > 0 ? budgetTarget : 22000)}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurfaceVariant,
+            )
+          else
+            const Text(
+              'Önceki dönem kaydı oluştuğunda karşılaştırma gösterilir.',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+          const SizedBox(height: 16),
+
+          Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.secondary,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Günlük Ort: ${CalculationUtils.formatCurrency(dailyAvg)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Hedef: ${CalculationUtils.formatCurrency(budgetTarget)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
@@ -595,34 +792,38 @@ class _CategoryBreakdownCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Başlık
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text(
-                    'Harcama Dağılımı',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
+            children: const [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Harcama Dağılımı',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'KATEGORİYE GÖRE BÜTÇE',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
-                      color: AppColors.onSurfaceVariant,
+                    SizedBox(height: 2),
+                    Text(
+                      'KATEGORİYE GÖRE BÜTÇE',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                        color: AppColors.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const Icon(
+              Icon(
                 Icons.donut_small_outlined,
                 size: 22,
                 color: AppColors.onSurfaceVariant,
@@ -631,12 +832,22 @@ class _CategoryBreakdownCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Segmented Bar
-          _SegmentedBar(categories: categories),
-          const SizedBox(height: 16),
-
-          // Kategori Listesi
-          ...categories.map((cat) => _CategoryRow(item: cat)),
+          if (categories.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                'Seçili dönemde kategori harcaması bulunmuyor.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            )
+          else ...[
+            _SegmentedBar(categories: categories),
+            const SizedBox(height: 16),
+            ...categories.map((cat) => _CategoryRow(item: cat)),
+          ],
         ],
       ),
     );
@@ -689,6 +900,8 @@ class _CategoryRow extends StatelessWidget {
           Expanded(
             child: Text(
               item.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
@@ -696,18 +909,18 @@ class _CategoryRow extends StatelessWidget {
               ),
             ),
           ),
-          // Tutar (gerçek hesaplamayla demo)
+          const SizedBox(width: 8),
           Text(
-            CalculationUtils.formatCurrency(item.ratio * 18450),
+            CalculationUtils.formatCurrency(item.amount),
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: AppColors.onSurface,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           SizedBox(
-            width: 36,
+            width: 38,
             child: Text(
               '%$pct',
               textAlign: TextAlign.right,
@@ -732,6 +945,10 @@ class _MonthlyTrendCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rangeLabel = monthlyData.length >= 2
+        ? '${monthlyData.first.label} - ${monthlyData.last.label}'
+        : '';
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -748,41 +965,46 @@ class _MonthlyTrendCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Başlık
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text(
-                    'Aylık Harcama Eğilimi',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Aylık Harcama Eğilimi',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'SON 6 AY',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
-                      color: AppColors.onSurfaceVariant,
+                    SizedBox(height: 2),
+                    Text(
+                      'SON 6 AY',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                        color: AppColors.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Row(
-                children: const [
-                  Icon(Icons.calendar_today_outlined,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.calendar_today_outlined,
                       size: 16, color: AppColors.onSurfaceVariant),
-                  SizedBox(width: 4),
+                  const SizedBox(width: 4),
                   Text(
-                    'Oca - Haz',
-                    style: TextStyle(
+                    rangeLabel,
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppColors.onSurfaceVariant,
@@ -794,7 +1016,6 @@ class _MonthlyTrendCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Line Chart
           SizedBox(
             height: 144,
             width: double.infinity,
@@ -804,7 +1025,6 @@ class _MonthlyTrendCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
 
-          // Ay etiketleri
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: monthlyData.map((p) {
@@ -834,22 +1054,20 @@ class _LineChartPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (data.isEmpty) return;
+    if (data.length < 2) return;
 
     final maxY = data.map((d) => d.amount).fold(0.0, max);
     final minY = data.map((d) => d.amount).fold(double.infinity, min);
     final range = maxY - minY;
 
-    // Koordinat hesapla
     final points = <Offset>[];
     for (int i = 0; i < data.length; i++) {
       final x = size.width * i / (data.length - 1);
-      final normalizedY = range > 0 ? (data[i].amount - minY) / range : 0.5;
+      final normalizedY = range > 0 ? (data[i].amount - minY) / range : 0.1;
       final y = size.height * 0.9 - normalizedY * size.height * 0.8;
       points.add(Offset(x, y));
     }
 
-    // Ortalama yatay kesikli çizgi
     final avgY =
         points.map((p) => p.dy).fold(0.0, (s, y) => s + y) / points.length;
     final dashPaint = Paint()
@@ -861,7 +1079,6 @@ class _LineChartPainter extends CustomPainter {
       dashX += 7;
     }
 
-    // Alan dolgusu
     final areaPath = Path()..moveTo(points.first.dx, points.first.dy);
     for (int i = 1; i < points.length; i++) {
       final prev = points[i - 1];
@@ -890,7 +1107,6 @@ class _LineChartPainter extends CustomPainter {
         ),
     );
 
-    // Ana çizgi (cubic bezier)
     final linePath = Path()..moveTo(points.first.dx, points.first.dy);
     for (int i = 1; i < points.length; i++) {
       final prev = points[i - 1];
@@ -907,21 +1123,13 @@ class _LineChartPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     canvas.drawPath(linePath, linePaint);
 
-    // Noktalar
     for (int i = 0; i < points.length; i++) {
       final p = points[i];
       final isLast = i == points.length - 1;
-
       if (isLast) {
-        // Son nokta: dolgulu siyah daire
         canvas.drawCircle(p, 5, Paint()..color = AppColors.onSurface);
-        canvas.drawCircle(
-          p,
-          3,
-          Paint()..color = Colors.white,
-        );
+        canvas.drawCircle(p, 3, Paint()..color = Colors.white);
       } else {
-        // Diğer noktalar: beyaz içi, siyah çemberi
         canvas.drawCircle(p, 4, Paint()..color = Colors.white);
         canvas.drawCircle(
           p,
@@ -941,15 +1149,22 @@ class _LineChartPainter extends CustomPainter {
 
 // ── 5. Burn Rate Kartı ────────────────────────────────────────────────────────
 
-class _BurnRateCard extends ConsumerWidget {
-  final double monthsLeft;
+class _BurnRateCard extends StatelessWidget {
+  final double? monthsLeft;
+  final double availableBalance;
   final bool isSafe;
 
-  const _BurnRateCard({required this.monthsLeft, required this.isSafe});
+  const _BurnRateCard({
+    required this.monthsLeft,
+    required this.availableBalance,
+    required this.isSafe,
+  });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final burnPercent = (monthsLeft / 12.0).clamp(0.0, 1.0);
+  Widget build(BuildContext context) {
+    final burnPercent = monthsLeft != null
+        ? (monthsLeft! / 12.0).clamp(0.0, 1.0)
+        : 0.0;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -967,7 +1182,6 @@ class _BurnRateCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Başlık
           Row(
             children: [
               Container(
@@ -984,12 +1198,14 @@ class _BurnRateCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Expanded(
+              const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
+                  children: [
                     Text(
                       'Nakit Akışı & Burn Rate',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -998,6 +1214,8 @@ class _BurnRateCard extends ConsumerWidget {
                     ),
                     Text(
                       'Mevcut harcama hızına göre',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         color: AppColors.onSurfaceVariant,
@@ -1006,6 +1224,7 @@ class _BurnRateCard extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
@@ -1028,27 +1247,37 @@ class _BurnRateCard extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
 
-          // Açıklama
-          RichText(
-            text: TextSpan(
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppColors.onSurface,
-                height: 1.5,
-              ),
-              children: [
-                const TextSpan(text: 'Mevcut harcama hızıyla '),
-                TextSpan(
-                  text: '${monthsLeft.toStringAsFixed(0)} ay',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+          if (monthsLeft != null)
+            RichText(
+              text: TextSpan(
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppColors.onSurface,
+                  height: 1.5,
                 ),
-                const TextSpan(text: ' yetecek nakitiniz var.'),
-              ],
+                children: [
+                  const TextSpan(text: 'Mevcut harcama hızıyla '),
+                  TextSpan(
+                    text: '${monthsLeft!.toStringAsFixed(1)} ay',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const TextSpan(text: ' yetecek nakitiniz var.'),
+                ],
+              ),
+            )
+          else
+            Text(
+              availableBalance <= 0
+                  ? 'Henüz aktif bakiye tanımlanmadı (${CalculationUtils.formatCurrency(0)}).'
+                  : 'Son 30 günde harcama kaydı olmadığından tükenme hızı henüz hesaplanmadı.',
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.onSurfaceVariant,
+                height: 1.45,
+              ),
             ),
-          ),
           const SizedBox(height: 14),
 
-          // Progress bar
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
@@ -1099,18 +1328,21 @@ class _InsightsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Başlık
         const Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Finansal İçgörüler',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                color: AppColors.onSurface,
+            Expanded(
+              child: Text(
+                'Finansal İçgörüler',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurface,
+                ),
               ),
             ),
+            SizedBox(width: 8),
             Text(
               'AKILLI ÖNERİ',
               style: TextStyle(
@@ -1124,7 +1356,6 @@ class _InsightsSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // İçgörü kartları
         ...insights.map((ins) => _InsightCard(insight: ins)),
       ],
     );

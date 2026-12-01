@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
+import '../../../main.dart' show currentTabProvider, walletInitialSubTabProvider;
+import '../../dashboard/providers/capital_provider.dart';
 import 'add_transaction_screen.dart';
 
 // ═══════════════════════════════════════════════════════════
@@ -53,16 +56,17 @@ class AccountTransaction {
 // ═══════════════════════════════════════════════════════════
 //  HESAP DETAY VE BAKİYE DÜZENLEME EKRANI
 // ═══════════════════════════════════════════════════════════
-class AccountDetailScreen extends StatefulWidget {
+class AccountDetailScreen extends ConsumerStatefulWidget {
   final AccountInfo account;
 
   const AccountDetailScreen({super.key, required this.account});
 
   @override
-  State<AccountDetailScreen> createState() => _AccountDetailScreenState();
+  ConsumerState<AccountDetailScreen> createState() =>
+      _AccountDetailScreenState();
 }
 
-class _AccountDetailScreenState extends State<AccountDetailScreen> {
+class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
   late double _currentBalance;
   late final TextEditingController _balanceController;
   late final ScrollController _scrollController;
@@ -1202,7 +1206,26 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
 
   // ── 4. Hesap Hareketleri ──────────────────────────────────
   Widget _buildTransactionsCard() {
-    final txs = widget.account.recentTransactions;
+    final capState = ref.watch(capitalProvider);
+    final bankKey = widget.account.bankName.toLowerCase();
+    final matchedFromCapital = capState.recentTransactions
+        .where((tx) => (tx.note ?? '').toLowerCase().contains(bankKey))
+        .take(5)
+        .map(
+          (tx) => AccountTransaction(
+            merchant: tx.note?.isNotEmpty == true ? tx.note! : tx.category,
+            subtitle:
+                '${tx.date.day.toString().padLeft(2, '0')}.${tx.date.month.toString().padLeft(2, '0')}.${tx.date.year} • ${tx.category}',
+            amount: tx.amount,
+            isIncome: false,
+            icon: Icons.receipt_outlined,
+            paymentMethod: widget.account.bankName,
+          ),
+        )
+        .toList();
+    final txs = widget.account.recentTransactions.isNotEmpty
+        ? widget.account.recentTransactions
+        : matchedFromCapital;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -1221,41 +1244,55 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
         children: [
           // Başlık
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Text(
-                    'Hesap Hareketleri',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '${txs.length} Kayıt',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.onSurfaceVariant,
+              Expanded(
+                child: Row(
+                  children: [
+                    const Flexible(
+                      child: Text(
+                        'Hesap Hareketleri',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.onSurface,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '${txs.length} Kayıt',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               GestureDetector(
-                onTap: () => _showToast('Tüm hareketler yakında!'),
-                child: Row(
-                  children: const [
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  ref.read(walletInitialSubTabProvider.notifier).state = 1;
+                  ref.read(currentTabProvider.notifier).state = 0;
+                  Navigator.of(context).pop();
+                },
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
                       'Tümü',
                       style: TextStyle(
@@ -1264,8 +1301,11 @@ class _AccountDetailScreenState extends State<AccountDetailScreen> {
                         color: AppColors.onSurfaceVariant,
                       ),
                     ),
-                    Icon(Icons.arrow_forward,
-                        size: 14, color: AppColors.onSurfaceVariant),
+                    Icon(
+                      Icons.arrow_forward,
+                      size: 14,
+                      color: AppColors.onSurfaceVariant,
+                    ),
                   ],
                 ),
               ),
