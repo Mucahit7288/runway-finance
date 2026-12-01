@@ -4,8 +4,8 @@
 > **Çalışma Dizini:** `c:\Users\muham\OneDrive\Desktop\PROJELER\LeitaWalleT\LeitaWalletApp`  
 > **Git Remote / Branch:** `https://github.com/Mucahit7288/LeitaWalletApp` (`main`)  
 > **Başlangıç Referans Commit:** `e57b55d` (`fix(wallet): resolve 15px RenderFlex overflow in upcoming payments header row`)  
-> **Son Güncelleme (UTC):** `2026-11-30T19:33Z`  
-> **Genel Durum:** 🟢 Aşama 1-5 Tamamlandı & Doğrulandı · 🟡 Aşama 6 Başlıyor (Release APK, ProGuard/R8 & Final Dokümanlar)
+> **Son Güncelleme (UTC):** `2026-12-01T09:12Z`  
+> **Genel Durum:** ✅ Tüm Aşamalar (0–6) Tamamlandı, Doğrulandı & Release APK Üretildi
 
 ---
 
@@ -32,7 +32,7 @@
 - `[x]` **Aşama 5: PDF & Excel/CSV Muhasebe Dışa Aktarma ve Paylaşım**
   - `pdf`, `printing` / `excel`, `share_plus` entegrasyonu ve `lib/services/report_export_service.dart`.
   - Türkçe karakter destekli (Unicode TTF fontlu) A4 Aylık Finansal Özet PDF, `.xlsx` ve `.csv` üretimi; Ayarlar (*Veri & Raporlama*) ve Analiz (*Rapor Dışa Aktar*) ekranlarından WhatsApp/E-posta/Drive paylaşımı.
-- `[ ]` **Aşama 6: Release APK Derleme, AI_CONTEXT.md Güncellemesi & GitHub Push**
+- `[x]` **Aşama 6: Release APK Derleme, AI_CONTEXT.md Güncellemesi & GitHub Push**
   - `android/app/proguard-rules.pro` ve `android/app/build.gradle.kts` release yapılandırması; yerel imzalama keystore + `android/key.properties` (kesinlikle `.gitignore` içinde, repoya gizli bilgi yok).
   - `flutter analyze` (0 hata/uyarı), `flutter test`, `flutter build apk --release` doğrulamaları.
   - `AI_CONTEXT.md` & `PROGRESS.md` son güncellemesi, temiz `git status` kontrolü ve `origin main` push.
@@ -48,8 +48,8 @@
 | Aşama 2 | `[x]` | `dashboard_screen.dart`, `widgets/budget_health_card.dart`, `widgets/upcoming_bills_preview.dart`, `widgets/ai_quick_entry_sheet.dart`, `lib/main.dart`, `LeitaWalletWidgetProvider.kt`, `MainActivity.kt`, `leita_wallet_widget.xml`, `leita_wallet_widget_info.xml`, `widget_btn_{ai,expense,income}.xml`, `test/features/dashboard/dashboard_screen_test.dart` | `2487aee` | Minimalist dashboard + 4x1 widget deep-link; 42/42 test, analyze 0. |
 | Aşama 3 | `[x]` | `pubspec.yaml`, `lib/services/voice_expense_service.dart`, `lib/widgets/voice_command_sheet.dart`, `ai_quick_entry_sheet.dart`, `add_transaction_screen.dart`, `transactions_screen.dart`, `settings_screen.dart`, `lib/main.dart`, `AndroidManifest.xml`, `BankNotificationListenerService.kt`, `MainActivity.kt`, `test/services/voice_expense_service_test.dart` | `6bf837b` | Sesle gider/gelir/hesap, kamerayla fiş tarama, Android BankNotificationListenerService; 53/53 test, analyze 0. |
 | Aşama 4 | `[x]` | `pubspec.yaml`, `AndroidManifest.xml`, `MainActivity.kt` (`FlutterFragmentActivity`), `lib/services/biometric_service.dart`, `lib/features/auth/providers/security_lock_provider.dart`, `lib/features/auth/presentation/biometric_lock_screen.dart`, `lib/main.dart`, `settings_screen.dart`, `test/services/biometric_service_test.dart` | `667cad7` | `local_auth` parmak izi/yüz + tuzlanmış SHA-256 4 haneli PIN kilidi & yaşam döngüsü koruması; 58/58 test, analyze 0. |
-| Aşama 5 | `[x]` | `pubspec.yaml`, `assets/fonts/roboto-regular.ttf`, `assets/fonts/roboto-bold.ttf`, `lib/services/report_export_service.dart`, `lib/widgets/report_export_sheet.dart`, `settings_screen.dart`, `analytics_screen.dart`, `test/services/report_export_service_test.dart` | `(Faz 5 commit)` | Türkçe Unicode TTF destekli A4 PDF, 2 sekmeli Excel (.xlsx), UTF-8 BOM CSV & paylaşım; 61/61 test, analyze 0. |
-| Aşama 6 | `[ ]` | *(Henüz başlanmadı)* | `-` | Hedef: `proguard-rules.pro`, `build.gradle.kts`, `.gitignore`, Release APK, `AI_CONTEXT.md` |
+| Aşama 5 | `[x]` | `pubspec.yaml`, `assets/fonts/roboto-regular.ttf`, `assets/fonts/roboto-bold.ttf`, `lib/services/report_export_service.dart`, `lib/widgets/report_export_sheet.dart`, `settings_screen.dart`, `analytics_screen.dart`, `test/services/report_export_service_test.dart` | `b911bdf` | Türkçe Unicode TTF destekli A4 PDF, 2 sekmeli Excel (.xlsx), UTF-8 BOM CSV & paylaşım; 61/61 test, analyze 0. |
+| Aşama 6 | `[x]` | `.gitignore`, `android/build.gradle.kts`, `android/app/build.gradle.kts`, `android/app/proguard-rules.pro`, `AI_CONTEXT.md`, `PROGRESS.md` | `(Faz 6 commit)` | ProGuard/R8 kuralları, yerel release imzalama, Release APK (`111.01 MB`), 61/61 test, analyze 0. |
 
 ---
 
@@ -57,9 +57,9 @@
 
 | Kontrol | Kapsam / Komut | Sonuç | Tarih (UTC) | Detay |
 |---|---|---|---|---|
-| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-11-30T19:33Z` | `No issues found! (ran in 1.8s)` |
-| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (61/61 geçti) | `2026-12-01T08:59Z` | Faz 5 sonrası tüm birimler + widget testleri (61/61) geçti |
-| Release APK Derleme | `C:\src\flutter\bin\flutter.bat build apk --release` | ⏳ Bekliyor | `-` | Aşama 6'da tam doğrulama yapılacak |
+| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-12-01T09:12Z` | `No issues found!` |
+| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (61/61 geçti) | `2026-12-01T09:12Z` | Tüm 5 test dosyası (61/61 test) geçti |
+| Release APK Derleme | `C:\src\flutter\bin\flutter.bat build apk --release` | ✅ Başarılı (`111.01 MB`) | `2026-12-01T09:11Z` | `build\app\outputs\flutter-apk\app-release.apk` (R8 minify + shrinkResources + release keystore) |
 
 ---
 
@@ -67,7 +67,14 @@
 
 > **Token tükenmesi veya oturum kesintisi durumunda yeni oturumun sıfır kayıpla devam etmesi için:**
 
-- **GÜNCEL (Faz 5 bitti, Faz 6 sırada):** Faz 1 (`1ab247b`), Faz 2 (`2487aee`), Faz 3 (`6bf837b`), Faz 4 (`667cad7`) ve Faz 5 tamamlandı ve pushlandı. Sıradaki: Faz 6 (`.gitignore` imzalama koruması, `proguard-rules.pro`, yerel keystore, `build.gradle.kts` R8/minify + imzalı Release APK, `AI_CONTEXT.md` & `PROGRESS.md` final güncelleme).
+- **TÜM AŞAMALAR TAMAMLANDI (0–6):**
+  - **Aşama 1 (`1ab247b`)**: ML Kit OCR & Türkçe tutar ayrıştırıcı, günlük SMS deduplikasyonu, atomik prompt diyaloğu.
+  - **Aşama 2 (`2487aee`)**: Minimalist Neobank Dashboard (7 modül) ve kompakt 4x1 Android Widget + deep-link aksiyonları.
+  - **Aşama 3 (`6bf837b`)**: Sesli harcama/hesap girişi (`speech_to_text` + Gemini/yerel NLP), kamera fiş tarama ve `BankNotificationListenerService`.
+  - **Aşama 4 (`667cad7`)**: Biyometrik kilit (`local_auth`) + tuzlanmış SHA-256 4 haneli PIN ve arka plan yaşam döngüsü kilidi.
+  - **Aşama 5 (`b911bdf`)**: Türkçe Unicode TTF fontlu A4 PDF, 2 sekmeli Excel (`.xlsx`), UTF-8 BOM `.csv` dışa aktarım ve paylaşım.
+  - **Aşama 6**: ProGuard/R8 kuralları, yerel imzalama koruması (`.gitignore`), imzalı `app-release.apk` (`111.01 MB`), `AI_CONTEXT.md` ve final doğrulamalar tamamlandı.
+- **Önceki Durum (Faz 5 bitti, Faz 6 sırada):** Faz 1 (`1ab247b`), Faz 2 (`2487aee`), Faz 3 (`6bf837b`), Faz 4 (`667cad7`) ve Faz 5 tamamlandı ve pushlandı. Sıradaki: Faz 6 (`.gitignore` imzalama koruması, `proguard-rules.pro`, yerel keystore, `build.gradle.kts` R8/minify + imzalı Release APK, `AI_CONTEXT.md` & `PROGRESS.md` final güncelleme).
 - **Önceki Durum (Faz 4 bitti, Faz 5 sırada):** Faz 1 (`1ab247b`), Faz 2 (`2487aee`), Faz 3 (`6bf837b`) ve Faz 4 tamamlandı ve pushlandı. Sıradaki: Faz 5 (`pdf`, `excel`, `share_plus`, Türkçe TTF fontlu `report_export_service.dart`, `report_export_sheet.dart`, `SettingsScreen` & `AnalyticsScreen` paylaşım entegrasyonu), sonra 6 (Release APK & ProGuard).
 - **Önceki Durum (Faz 3 bitti, Faz 4 sırada):** Faz 1 (`1ab247b`), Faz 2 (`2487aee`) ve Faz 3 tamamlandı ve pushlandı. Sıradaki: Faz 4 (`local_auth` + tuzlanmış SHA-256 PIN `biometric_service.dart`, `security_lock_provider.dart`, `biometric_lock_screen.dart`, `FlutterFragmentActivity`, yaşam döngüsü kilidi), sonra 5 (PDF/Excel), 6 (Release APK).
 - **Önceki Durum (Faz 2 bitti, Faz 3 sırada):** Faz 2 tamamlandı ve pushlandı. Sıradaki: Faz 3 (voice_expense_service, BankNotificationListenerService, kamera fiş), sonra 4 (biyometri), 5 (PDF/Excel), 6 (release APK). Aşağıdaki Aşama 2 maddeleri tarihçedir.

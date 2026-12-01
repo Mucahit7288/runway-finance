@@ -293,4 +293,26 @@ Gelir, gider ve bütçe hareketlerini tutar.
 - **Manuel Eşitle Butonu:** "Şimdi Eşitle" butonu ile anında iki yönlü senkronizasyon, yükleme animasyonu ve sonuç SnackBar bildirimi.
 - **Profil Kartı:** Kullanıcı Firebase ile bağlı olduğunda Profil kartında özel yeşil "Bulut" rozeti gösterilir.
 
+---
+
+## 10. 🛠️ Faz 6 (Kapsamlı Güncelleme — Aşama 1–6 Mimarisi)
+
+1. **Aşama 1 — OCR, SMS & Diyalog Düzeltmeleri:**
+   - `lib/services/ai_vision_service.dart`: Sahte `450.75 TL` fallback kaldırıldı; Gemini Vision + cihaz içi `google_mlkit_text_recognition` ve Türkçe tutar ayrıştırıcı bağlandı.
+   - `lib/services/sms_expense_detector.dart` & `lib/widgets/sms_expense_prompt_dialog.dart`: Günlük deterministik deduplikasyon (test/simülasyon metinleri kalıcı engellenmez), atomik onay diyaloğu ve `accountsProvider` / `capitalProvider` eşzamanlılık güvenliği sağlandı.
+2. **Aşama 2 — Minimalist Neobank Dashboard & 4x1 Android Widget:**
+   - `lib/features/dashboard/presentation/dashboard_screen.dart` & `widgets/` (`dashboard_header.dart`, `hero_balance_card.dart`, `quick_actions_row.dart`, `budget_health_card.dart`, `smart_insight_pill.dart`, `upcoming_bills_preview.dart`, `recent_transactions_section.dart`, `ai_quick_entry_sheet.dart`): Canvas grafikleri ve tekrarlı kartlar temizlendi.
+   - `LeitaWalletWidgetProvider.kt`, `leita_wallet_widget.xml`, `leita_wallet_widget_info.xml`, `MainActivity.kt`: 4x1 kompakt widget ve `+ Gelir`, `- Gider`, `Sesli/AI` deep-link aksiyonları eklendi.
+3. **Aşama 3 — Hibrit Banka Çözümü (Ses, Bildirim Dinleyici, Kamera):**
+   - `lib/services/voice_expense_service.dart` & `lib/widgets/voice_command_sheet.dart`: `speech_to_text` + Gemini / çevrimdışı Türkçe NLP ayrıştırıcı ile gider, gelir ve hesap oluşturma.
+   - `BankNotificationListenerService.kt` & `MainActivity.kt`: Banka push bildirimlerini yakalayıp `onSmsReceived` ve `pending_bank_notification` üzerinden otomatik onay penceresi açar; Ayarlar ekranından izin yönetimi eklendi.
+   - `ai_quick_entry_sheet.dart`: Doğrudan kamera ile fiş/POS slibi tarama (`ImageSource.camera`) eklendi.
+4. **Aşama 4 — Biyometrik Kilit & Tuzlanmış SHA-256 PIN (`local_auth` + `crypto`):**
+   - `lib/services/biometric_service.dart`, `security_lock_provider.dart`, `biometric_lock_screen.dart`, `MainActivity` (`FlutterFragmentActivity`): Tuzlanmış SHA-256 PIN (düz metin saklanmaz), parmak izi/yüz tanıma, Ayarlar entegrasyonu ve 10 saniye üzeri arka plan dönüş kilidi.
+5. **Aşama 5 — Türkçe Unicode PDF, Excel (.xlsx) & CSV Raporlama:**
+   - `lib/services/report_export_service.dart` & `lib/widgets/report_export_sheet.dart`: Paket içi `assets/fonts/roboto-{regular,bold}.ttf` ile A4 PDF, 2 sekmeli `.xlsx` ve UTF-8 BOM `.csv` dışa aktarım ve `share_plus` paylaşımı (`SettingsScreen` ve `AnalyticsScreen`).
+6. **Aşama 6 — Release APK & ProGuard/R8:**
+   - `android/app/proguard-rules.pro`, `android/build.gradle.kts` (`compileSdk = 36` uyumluluğu), `android/app/build.gradle.kts` (R8 minify + resource shrinking + yerel `key.properties` imzalama), `.gitignore` gizlilik kuralları (`.jks`, `key.properties`, `google-services.json` hariç tutulur).
+
+
 
