@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:google_generative_ai/google_generative_ai.dart';
 
@@ -52,25 +53,48 @@ class VoiceExpenseService {
     'Diğer',
   ];
 
-  // Normalize edilmiş anahtar -> görünen ad (uzun olanlar önce).
+  // Normalize edilmiş anahtar -> görünen ad (uzun ve spesifik olanlar önce).
   static const Map<String, String> _banks = {
-    'yapi kredi': 'Yapı Kredi',
-    'is bankasi': 'İş Bankası',
-    'ziraat bankasi': 'Ziraat Bankası',
     'kuveyt turk': 'Kuveyt Türk',
+    'yapi kredi': 'Yapı Kredi',
+    'yapikredi': 'Yapı Kredi',
+    'is bankasi': 'İş Bankası',
+    'is bank': 'İş Bankası',
+    'isbank': 'İş Bankası',
+    'ziraat bankasi': 'Ziraat Bankası',
+    'garanti bbva': 'Garanti BBVA',
+    'vakif bank': 'VakıfBank',
+    'vakifbank': 'VakıfBank',
+    'halk bank': 'Halkbank',
+    'halkbank': 'Halkbank',
+    'deniz bank': 'DenizBank',
+    'denizbank': 'DenizBank',
+    'turkiye finans': 'Türkiye Finans',
+    'kuveyt': 'Kuveyt Türk',
     'garanti': 'Garanti BBVA',
     'akbank': 'Akbank',
     'ziraat': 'Ziraat Bankası',
     'enpara': 'Enpara',
     'papara': 'Papara',
-    'qnb': 'QNB',
-    'vakifbank': 'VakıfBank',
-    'vakif bank': 'VakıfBank',
-    'halkbank': 'Halkbank',
-    'denizbank': 'DenizBank',
-    'deniz bank': 'DenizBank',
     'finansbank': 'QNB',
+    'odeabank': 'Odeabank',
+    'fibabanka': 'Fibabanka',
+    'albaraka': 'Albaraka',
+    'pttbank': 'PTTBank',
+    'tosla': 'Tosla',
+    'nays': 'Nays',
+    'qnb': 'QNB',
+    'teb': 'TEB',
+    'ing': 'ING',
     'nakit': 'Nakit',
+  };
+
+  static const Set<String> _accountNoiseWords = {
+    'yeni', 'bir', 'hesap', 'hesabi', 'hesabim', 'hesabima', 'hesabimda',
+    'ekle', 'olustur', 'ac', 'tanimla', 'kaydet', 'banka', 'bankasi',
+    'kredi', 'karti', 'kartim', 'cuzdan', 'cuzdanim', 'yatirim', 'bakiye',
+    'bakiyesi', 'bakiyem', 'tl', 'try', 'lira', 'turk', 'lirasi', 'ile',
+    'icin', 've', 'adli', 'isimli', 'olarak', 'icinde', 'var', 'olsun',
   };
 
   static const Map<String, List<String>> _expenseKeywords = {
@@ -85,7 +109,7 @@ class VoiceExpenseService {
     ],
     'Fatura & Hizmet': [
       'fatura', 'elektrik', 'dogalgaz', 'internet', 'telefon', 'su faturasi',
-      'abonelik', 'netflix', 'spotify',
+      'abonelik', 'netflix', 'spotify', 'youtube', 'vodafone', 'turkcell',
     ],
     'Eğlence & Sosyal': [
       'sinema', 'oyun', 'eglence', 'konser', 'tiyatro', 'parti',
@@ -139,11 +163,72 @@ class VoiceExpenseService {
         case 'ç':
           buffer.write('c');
           break;
+        case '\u0307':
+          break;
         default:
           buffer.write(ch.toLowerCase());
       }
     }
     return buffer.toString();
+  }
+
+  /// Bilinen hesap adları arasından komuttaki banka/hesap adını Türkçe ek toleransıyla eşleştirir.
+  static String? matchKnownAccount(
+    String queryOrText,
+    Iterable<String> knownAccountNames,
+  ) {
+    final normQuery = normalize(queryOrText);
+    if (normQuery.trim().isEmpty) return null;
+
+    final queryTokens = normQuery
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((t) => t.length >= 2)
+        .toList();
+
+    String? bestMatch;
+    int bestScore = 0;
+
+    for (final rawAcc in knownAccountNames) {
+      final accName = rawAcc.trim();
+      final normAcc = normalize(accName);
+      if (normAcc.isEmpty) continue;
+
+      int score = 0;
+      if (RegExp('\\b${RegExp.escape(normAcc)}\\b').hasMatch(normQuery) ||
+          normQuery.contains(normAcc)) {
+        score = max(score, 200 + normAcc.length);
+      }
+
+      final accTokens = normAcc
+          .split(RegExp(r'[^a-z0-9]+'))
+          .where((t) =>
+              t.length >= 3 &&
+              t != 'hesap' &&
+              t != 'hesabi' &&
+              t != 'bankasi' &&
+              t != 'bank')
+          .toList();
+
+      for (final token in accTokens) {
+        if (RegExp('\\b${RegExp.escape(token)}').hasMatch(normQuery)) {
+          score = max(score, 100 + token.length);
+        } else {
+          for (final qt in queryTokens) {
+            if (qt.length >= 3 &&
+                (qt.startsWith(token) || token.startsWith(qt))) {
+              score = max(score, 70 + min(qt.length, token.length));
+            }
+          }
+        }
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = accName;
+      }
+    }
+
+    return bestMatch;
   }
 
   /// "1.250,50", "450,50", "350", "12.5" biçimlerini double'a çevirir.
@@ -173,7 +258,6 @@ class VoiceExpenseService {
         if (v != null && v >= 0) return v;
       }
     }
-    // Para birimi ile birlikte yazılan sayı öncelikli.
     final withCurrency = RegExp(
       r'(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:tl|try|₺|lira|turk lirasi)',
     ).firstMatch(norm);
@@ -189,11 +273,39 @@ class VoiceExpenseService {
     return null;
   }
 
-  static String? _detectBank(String normText) {
+  static String? _detectBank(
+    String normText, {
+    List<String> knownAccountNames = const [],
+  }) {
+    if (knownAccountNames.isNotEmpty) {
+      final knownMatch = matchKnownAccount(normText, knownAccountNames);
+      if (knownMatch != null) return knownMatch;
+    }
     for (final entry in _banks.entries) {
-      if (normText.contains(entry.key)) return entry.value;
+      final pattern = entry.key.length <= 4
+          ? RegExp('\\b${RegExp.escape(entry.key)}\\b')
+          : RegExp('\\b${RegExp.escape(entry.key)}');
+      if (pattern.hasMatch(normText)) return entry.value;
     }
     return null;
+  }
+
+  /// Bilinen banka listesinde olmayan özel hesap adını (örn. "Birikim Hesabı") çıkarır.
+  static String? _extractCustomAccountName(String raw) {
+    final words = raw.trim().split(RegExp(r'\s+'));
+    final kept = <String>[];
+    for (final w in words) {
+      final clean = w.replaceAll(RegExp(r'[^\wçğıöşüÇĞİÖŞÜ-]'), '');
+      if (clean.isEmpty) continue;
+      final n = normalize(clean);
+      if (RegExp(r'^\d+(?:[.,]\d+)?$').hasMatch(n)) continue;
+      if (_accountNoiseWords.contains(n)) continue;
+      kept.add(clean);
+    }
+    if (kept.isEmpty) return null;
+    final joined = kept.take(3).join(' ').trim();
+    if (joined.isEmpty) return null;
+    return joined[0].toUpperCase() + joined.substring(1);
   }
 
   static String _detectExpenseCategory(String normText) {
@@ -215,7 +327,8 @@ class VoiceExpenseService {
   }
 
   static String _detectAccountType(String normText) {
-    if (normText.contains('kredi karti') || normText.contains('kart')) {
+    if (normText.contains('kredi karti') ||
+        RegExp(r'\bkart(i|im|ima|imdan)?\b').hasMatch(normText)) {
       return 'Kredi Kartı';
     }
     if (normText.contains('nakit') || normText.contains('cuzdan')) {
@@ -225,46 +338,114 @@ class VoiceExpenseService {
     return 'Banka Hesabı';
   }
 
+  static bool _matchesAny(String norm, List<String> needles) {
+    for (final n in needles) {
+      if (RegExp('\\b$n').hasMatch(norm)) return true;
+    }
+    return false;
+  }
+
   /// Tamamen çevrimdışı, deterministik Türkçe ayrıştırıcı.
-  ParsedVoiceCommand parseTranscriptLocally(String text) {
+  ParsedVoiceCommand parseTranscriptLocally(
+    String text, {
+    List<String> knownAccountNames = const [],
+    bool forceAccountMode = false,
+  }) {
     final raw = text.trim();
     final norm = normalize(raw);
 
-    const expenseVerbs = ['harca', 'ode', 'cektim', 'verdim'];
-    final hasExpenseVerb = expenseVerbs.any(norm.contains);
-    final mentionsAccount = norm.contains('hesap') ||
-        norm.contains('hesab') ||
-        norm.contains('cuzdan') ||
-        norm.contains('kredi karti');
-    final createsAccount = mentionsAccount &&
-        (norm.contains('ekle') ||
-            norm.contains('olustur') ||
-            norm.contains('yeni') ||
-            norm.contains('bakiye') ||
-            RegExp(r'\bac\b').hasMatch(norm)) &&
-        !norm.contains('harca') &&
-        !norm.contains('ode');
+    final bank = _detectBank(norm, knownAccountNames: knownAccountNames);
 
-    final bank = _detectBank(norm);
-
-    if (createsAccount) {
-      final type = _detectAccountType(norm);
+    if (forceAccountMode) {
+      final accountName = bank ?? _extractCustomAccountName(raw);
       return ParsedVoiceCommand(
         intent: VoiceIntent.account,
         amount: _extractAmount(raw, preferAfterBalance: true),
         category: 'Hesap',
-        bankOrAccountName: bank,
-        accountType: type,
+        bankOrAccountName: accountName,
+        accountType: _detectAccountType(norm),
         note: raw,
         rawTranscript: raw,
       );
     }
 
+    // Mevcut hesaba/bakiyeye para ekleme veya hesaptan azaltma ipuçları
+    final targetsExistingDeposit =
+        _matchesAny(norm, ['hesabima', 'hesaba', 'kartima', 'cuzdanima', 'bakiyeme']);
+    final hasDepositVerb = _matchesAny(norm, [
+      'yukle', 'yatir', 'ekle', 'artir', 'arttir', 'geldi', 'gonder', 'koy',
+      'aktar', 'at', 'iade', 'yatti', 'yatan',
+    ]);
+
+    final targetsExistingWithdraw = _matchesAny(
+      norm,
+      ['hesabimdan', 'hesaptan', 'kartimdan', 'cuzdanimdan', 'bakiyemden'],
+    );
+    final hasWithdrawVerb = _matchesAny(norm, [
+      'azalt', 'dusur', 'dus', 'cikar', 'harca', 'ode', 'cektim', 'cek',
+      'verdim', 'ver', 'gider', 'cikti', 'kesildi', 'satin al', 'aldim',
+    ]);
+
+    final hasExplicitExpenseVerb = hasWithdrawVerb;
+
+    if (targetsExistingDeposit && hasDepositVerb && !hasExplicitExpenseVerb) {
+      return ParsedVoiceCommand(
+        intent: VoiceIntent.income,
+        amount: _extractAmount(raw),
+        category: _detectIncomeCategory(norm),
+        bankOrAccountName: bank,
+        note: raw,
+        rawTranscript: raw,
+      );
+    }
+
+    if (targetsExistingWithdraw && hasWithdrawVerb) {
+      return ParsedVoiceCommand(
+        intent: VoiceIntent.expense,
+        amount: _extractAmount(raw),
+        category: _detectExpenseCategory(norm),
+        bankOrAccountName: bank,
+        note: raw,
+        rawTranscript: raw,
+      );
+    }
+
+    // Yeni hesap oluşturma niyeti
+    final isExplicitAccountCreation = RegExp(
+      r'\b(yeni\s+.*?(hesap|hesabi|kart|cuzdan)|'
+      r'hesap\s+(ekle|olustur|tanimla|ac)|'
+      r'hesabi\s+(ekle|olustur|tanimla|ac)|'
+      r'kredi\s+karti\s+(ekle|olustur|tanimla)|'
+      r'kart\s+(ekle|olustur|tanimla)|'
+      r'cuzdan\s+(ekle|olustur|tanimla)|'
+      r'bakiye(?:si)?\s+\d+)\b',
+    ).hasMatch(norm);
+
+    final createsAccount = isExplicitAccountCreation &&
+        !targetsExistingDeposit &&
+        !targetsExistingWithdraw &&
+        !hasExplicitExpenseVerb &&
+        !_matchesAny(norm, ['yukle', 'yatir', 'maas', 'gelir', 'geldi']);
+
+    if (createsAccount) {
+      return ParsedVoiceCommand(
+        intent: VoiceIntent.account,
+        amount: _extractAmount(raw, preferAfterBalance: true),
+        category: 'Hesap',
+        bankOrAccountName: bank ?? _extractCustomAccountName(raw),
+        accountType: _detectAccountType(norm),
+        note: raw,
+        rawTranscript: raw,
+      );
+    }
+
+    // Genel gelir ipuçları
     const incomeWords = [
-      'gelir', 'maas', 'yatti', 'yatan', 'kazandim', 'prim', 'tahsil',
-      'ikramiye', 'temettu',
+      'yukle', 'yatir', 'gelir', 'maas', 'yatti', 'yatan', 'kazandim',
+      'prim', 'tahsil', 'ikramiye', 'temettu', 'artir', 'arttir', 'geldi',
+      'iade', 'para ekle', 'bakiye ekle',
     ];
-    final isIncome = incomeWords.any(norm.contains) && !hasExpenseVerb;
+    final isIncome = _matchesAny(norm, incomeWords) && !hasExplicitExpenseVerb;
 
     if (isIncome) {
       return ParsedVoiceCommand(
@@ -291,35 +472,59 @@ class VoiceExpenseService {
   Future<ParsedVoiceCommand> parseTranscript(
     String text, {
     String? geminiApiKey,
+    List<String> knownAccountNames = const [],
+    bool forceAccountMode = false,
   }) async {
     final raw = text.trim();
-    final local = parseTranscriptLocally(raw);
+    final local = parseTranscriptLocally(
+      raw,
+      knownAccountNames: knownAccountNames,
+      forceAccountMode: forceAccountMode,
+    );
     final key = geminiApiKey?.trim() ?? '';
     if (raw.isEmpty || key.isEmpty) return local;
 
-    final ai = await _parseWithGemini(raw, key);
+    final ai = await _parseWithGemini(
+      raw,
+      key,
+      knownAccountNames: knownAccountNames,
+      forceAccountMode: forceAccountMode,
+    );
     if (ai == null) return local;
-    // AI tutar bulamadıysa yerel tutarı koru.
-    if (!ai.hasAmount && local.hasAmount) {
-      return ParsedVoiceCommand(
-        intent: ai.intent,
-        amount: local.amount,
-        category: ai.category,
-        bankOrAccountName: ai.bankOrAccountName ?? local.bankOrAccountName,
-        accountType: ai.accountType ?? local.accountType,
-        note: ai.note,
-        rawTranscript: raw,
-      );
-    }
-    return ai;
+
+    final resolvedBank = ai.bankOrAccountName ?? local.bankOrAccountName;
+    final resolvedIntent = forceAccountMode ? VoiceIntent.account : ai.intent;
+    return ParsedVoiceCommand(
+      intent: resolvedIntent,
+      amount: ai.hasAmount ? ai.amount : local.amount,
+      category: resolvedIntent == VoiceIntent.account ? 'Hesap' : ai.category,
+      bankOrAccountName: resolvedBank,
+      accountType: ai.accountType ?? local.accountType,
+      note: ai.note,
+      rawTranscript: raw,
+    );
   }
 
-  Future<ParsedVoiceCommand?> _parseWithGemini(String raw, String key) async {
+  Future<ParsedVoiceCommand?> _parseWithGemini(
+    String raw,
+    String key, {
+    List<String> knownAccountNames = const [],
+    bool forceAccountMode = false,
+  }) async {
+    final accountsHint = knownAccountNames.isNotEmpty
+        ? 'Mevcut hesaplar: ${knownAccountNames.join(', ')}. Eşleşen hesabı seç.'
+        : '';
+    final modeHint = forceAccountMode
+        ? 'Kullanıcı yeni hesap oluşturuyor: intent MUTLAKA "account" olmalı.'
+        : '';
     final prompt = '''
 Aşağıdaki Türkçe sesli komutu analiz et ve YALNIZCA saf JSON döndür (markdown yok):
 {"intent":"expense|income|account","amount":number|null,"category":"...","bankOrAccountName":"..."|null,"accountType":"Banka Hesabı|Kredi Kartı|Nakit Cüzdan|Yatırım Hesabı"|null,"note":"..."}
 Kurallar:
-- intent: harcama=expense, gelir/maaş=income, yeni hesap/kart/cüzdan ekleme=account.
+- intent: harcama/azaltma/düşme/ödeme=expense; para yükleme/yatırma/artırma/gelir/maaş=income; yeni hesap/kart/cüzdan oluşturma=account.
+- "Akbank hesabıma 500 tl yükle" -> income. "Kuveyt hesabımdan 200 tl azalt" -> expense.
+- $accountsHint
+- $modeHint
 - amount: para sembolü olmadan sayı (örn 1250.5). Komutta tutar yoksa null. ASLA tutar uydurma.
 - expense category SADECE: ${expenseCategories.join(', ')}.
 - income category: Maaş, Serbest Çalışma, Yatırım Geliri, Kira Geliri, Hediye & Prim, Diğer.

@@ -121,12 +121,46 @@ class AccountDetailSheets {
     );
   }
 
+  static const List<String> _turkishMonths = [
+    'Ocak',
+    'Şubat',
+    'Mart',
+    'Nisan',
+    'Mayıs',
+    'Haziran',
+    'Temmuz',
+    'Ağustos',
+    'Eylül',
+    'Ekim',
+    'Kasım',
+    'Aralık',
+  ];
+
   static void showStatementSheet(
     BuildContext context, {
     required AccountInfo account,
     required double currentBalance,
+    List<AccountTransaction> transactions = const [],
     required VoidCallback onDownload,
   }) {
+    double totalIncome = 0;
+    double totalExpense = 0;
+    for (final tx in transactions) {
+      if (tx.isIncome) {
+        totalIncome += tx.amount;
+      } else {
+        totalExpense += tx.amount;
+      }
+    }
+    final now = DateTime.now();
+    final periodLabel = '${_turkishMonths[now.month - 1]} ${now.year}';
+    final incomeLabel = totalIncome > 0
+        ? '+${CalculationUtils.formatCurrency(totalIncome)}'
+        : CalculationUtils.formatCurrency(0);
+    final expenseLabel = totalExpense > 0
+        ? '-${CalculationUtils.formatCurrency(totalExpense)}'
+        : CalculationUtils.formatCurrency(0);
+
     showModalBottomSheet(
       context: context,
       backgroundColor: context.cardColor,
@@ -191,7 +225,7 @@ class AccountDetailSheets {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    'Nisan 2026',
+                    periodLabel,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -212,7 +246,7 @@ class AccountDetailSheets {
                 children: [
                   _SummaryRow(
                     label: 'Toplam Gelir Akışı',
-                    value: '+₺65.000,00',
+                    value: incomeLabel,
                     color: sheetCtx.accentGreen,
                   ),
                   Divider(
@@ -221,7 +255,7 @@ class AccountDetailSheets {
                   ),
                   _SummaryRow(
                     label: 'Toplam Harcama & Çıkış',
-                    value: '-₺1.025,50',
+                    value: expenseLabel,
                     color: sheetCtx.accentRed,
                   ),
                   Divider(
@@ -283,49 +317,6 @@ class AccountDetailSheets {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  static Future<bool?> showCardLockConfirmDialog(BuildContext context) {
-    return showDialog<bool>(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: dialogCtx.cardColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Kartı / Hesabı Kilitle',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 17,
-            color: dialogCtx.textPrimary,
-          ),
-        ),
-        content: Text(
-          'Hesabınızı geçici olarak kilitlemek istediğinize emin misiniz? Otomatik ödemeler ve kart işlemleri durdurulacaktır.',
-          style: TextStyle(
-            fontSize: 14,
-            color: dialogCtx.textMuted,
-            height: 1.4,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogCtx, false),
-            child: Text(
-              'Vazgeç',
-              style: TextStyle(color: dialogCtx.textPrimary),
-            ),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogCtx, true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Kilitle'),
-          ),
-        ],
       ),
     );
   }

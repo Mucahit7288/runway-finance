@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
 import '../../../../main.dart' show currentTabProvider;
+import '../../../../widgets/app_profile_avatar_button.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../notifications_screen.dart';
 
@@ -95,51 +94,12 @@ class DashboardHeader extends ConsumerWidget {
             );
           },
         ),
-        const SizedBox(width: 8),
-        Semantics(
-          button: true,
-          label: 'Profil ve Ayarlar',
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(24),
-              onTap: () {
-                HapticFeedback.selectionClick();
-                ref.read(currentTabProvider.notifier).state = 4;
-              },
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                child: Center(
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: context.primaryButtonBg,
-                      image: auth.hasProfileImage
-                          ? DecorationImage(
-                              image: FileImage(File(auth.profileImagePath!)),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
-                    ),
-                    child: !auth.hasProfileImage
-                        ? Center(
-                            child: Text(
-                              auth.initials,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: context.primaryButtonFg,
-                              ),
-                            ),
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-            ),
-          ),
+        const SizedBox(width: 4),
+        AppProfileAvatarButton(
+          tooltip: 'Profil ve Ayarlar',
+          onTap: () {
+            ref.read(currentTabProvider.notifier).state = 4;
+          },
         ),
       ],
     );

@@ -6,9 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
+import '../../../core/widgets/leita_design_system.dart';
 import '../../../widgets/report_export_sheet.dart';
 import '../../dashboard/providers/capital_provider.dart';
-import '../../settings/presentation/profile_security_screen.dart';
 import '../../transactions/presentation/add_transaction_screen.dart';
 import '../../transactions/providers/account_provider.dart';
 import 'widgets/analytics_charts_section.dart';
@@ -188,22 +188,9 @@ class AnalyticsScreen extends ConsumerWidget {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context, WidgetRef ref) {
-    return AppBar(
-      backgroundColor: context.cardColor.withValues(alpha: 0.92),
-      elevation: 0,
-      scrolledUnderElevation: 1,
-      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
-      titleSpacing: 20,
-      title: Text(
-        'Analiz',
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          color: context.textPrimary,
-        ),
-      ),
-      actions: [
+    return LeitaPageAppBar(
+      title: 'Analiz',
+      extraActions: [
         IconButton(
           icon: Icon(
             Icons.ios_share_outlined,
@@ -212,30 +199,6 @@ class AnalyticsScreen extends ConsumerWidget {
           ),
           tooltip: 'Rapor Dışa Aktar',
           onPressed: () => ReportExportSheet.show(context, ref),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: IconButton(
-            tooltip: 'Profil ve Güvenlik',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ProfileSecurityScreen()),
-              );
-            },
-            icon: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: context.primaryButtonBg,
-              ),
-              child: Icon(
-                Icons.person,
-                size: 18,
-                color: context.primaryButtonFg,
-              ),
-            ),
-          ),
         ),
       ],
     );

@@ -19,6 +19,10 @@ class SmartNotificationService {
     required String body,
   }) async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool('notifications_enabled') ?? true)) {
+        return;
+      }
       await _channel.invokeMethod('showSystemNotification', {
         'title': title,
         'body': body,

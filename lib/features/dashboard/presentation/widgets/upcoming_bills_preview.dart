@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
+import '../../../../core/utils/app_toast.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../../main.dart' show currentTabProvider;
+import '../../../subscriptions/data/subscription_brand_catalog.dart';
 import '../../../subscriptions/providers/subscriptions_provider.dart';
 import '../../../transactions/providers/account_provider.dart';
 import '../../providers/capital_provider.dart';
@@ -13,25 +15,6 @@ import '../../providers/capital_provider.dart';
 /// Yaklaşan ödenmemiş 1-2 fatura/aboneliği gösteren ve tek tıkla ödeme sağlayan önizleme kartı.
 class UpcomingBillsPreview extends ConsumerWidget {
   const UpcomingBillsPreview({super.key});
-
-  IconData _iconForSubscription(String name) {
-    final n = name.toLowerCase();
-    if (n.contains('netflix')) return Icons.movie_outlined;
-    if (n.contains('spotify')) return Icons.graphic_eq;
-    if (n.contains('youtube')) return Icons.play_circle_outline;
-    if (n.contains('icloud') || n.contains('cloud')) return Icons.cloud_outlined;
-    if (n.contains('spor') || n.contains('macfit') || n.contains('gym')) {
-      return Icons.fitness_center_outlined;
-    }
-    if (n.contains('kira') || n.contains('konut')) return Icons.home_outlined;
-    if (n.contains('telefon') || n.contains('internet')) {
-      return Icons.wifi_outlined;
-    }
-    if (n.contains('fatura') || n.contains('elektrik') || n.contains('su')) {
-      return Icons.bolt_outlined;
-    }
-    return Icons.subscriptions_outlined;
-  }
 
   String _dueLabel(int days) {
     if (days <= 0) return 'Bugün ödeme günü';
@@ -171,6 +154,11 @@ class UpcomingBillsPreview extends ConsumerWidget {
                     final sub = entry.value;
                     final isLast = index == previewItems.length - 1;
                     final isUrgent = sub.daysUntilPayment <= 2;
+                    final style = resolveSubscriptionStyle(
+                      name: sub.name,
+                      iconKey: sub.iconKey,
+                      colorHex: sub.colorHex,
+                    );
 
                     return Column(
                       children: [
@@ -185,20 +173,19 @@ class UpcomingBillsPreview extends ConsumerWidget {
                                 width: 38,
                                 height: 38,
                                 decoration: BoxDecoration(
-                                  color: isUrgent
-                                      ? (context.isDark
-                                          ? context.accentRed
-                                              .withValues(alpha: 0.16)
-                                          : AppColors.errorContainer)
-                                      : context.surfaceMidColor,
+                                  color: style.color.withValues(
+                                    alpha: context.isDark ? 0.20 : 0.12,
+                                  ),
                                   borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: style.color.withValues(alpha: 0.25),
+                                    width: 1,
+                                  ),
                                 ),
                                 child: Icon(
-                                  _iconForSubscription(sub.name),
+                                  style.icon,
                                   size: 19,
-                                  color: isUrgent
-                                      ? context.accentRed
-                                      : context.textMuted,
+                                  color: style.color,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -258,8 +245,6 @@ class UpcomingBillsPreview extends ConsumerWidget {
                                     borderRadius: BorderRadius.circular(10),
                                     onTap: () async {
                                       HapticFeedback.lightImpact();
-                                      final messenger =
-                                          ScaffoldMessenger.maybeOf(context);
                                       final paid = await ref
                                           .read(subscriptionsProvider.notifier)
                                           .togglePaid(
@@ -273,13 +258,9 @@ class UpcomingBillsPreview extends ConsumerWidget {
                                           );
                                       if (!context.mounted) return;
                                       if (paid) {
-                                        messenger?.showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              '${sub.name} ödendi olarak işaretlendi (${CalculationUtils.formatCurrency(sub.amount)})',
-                                            ),
-                                            backgroundColor: AppColors.secondary,
-                                          ),
+                                        AppToast.showSuccess(
+                                          context,
+                                          '${sub.name} ödendi olarak işaretlendi (${CalculationUtils.formatCurrency(sub.amount)})',
                                         );
                                       }
                                     },

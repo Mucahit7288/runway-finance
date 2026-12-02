@@ -1,9 +1,32 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+/// Detaylı Google Giriş Sonucu
+class GoogleSignInResult {
+  final UserCredential? credential;
+  final bool cancelled;
+  final String? errorMessage;
+
+  const GoogleSignInResult._({
+    this.credential,
+    this.cancelled = false,
+    this.errorMessage,
+  });
+
+  const GoogleSignInResult.success(UserCredential cred)
+      : this._(credential: cred);
+
+  const GoogleSignInResult.cancelled() : this._(cancelled: true);
+
+  const GoogleSignInResult.failure(String message)
+      : this._(errorMessage: message);
+
+  bool get isSuccess => credential != null;
+}
+
 /// Firebase Kimlik Doğrulama Servisi
 /// Gerçek Google Sign-In ve E-posta/Şifre authentication sağlar.
-/// Crash-proof: Firebase bağlantı hatalarında null döndürür, çökmez.
+/// Crash-proof: Firebase bağlantı hatalarında çökmez, net hata durumu döner.
 class FirebaseAuthService {
   static final FirebaseAuthService instance = FirebaseAuthService._();
   FirebaseAuthService._();
@@ -59,22 +82,43 @@ class FirebaseAuthService {
   }
 
   /// Google ile Giriş Yap (Gerçek Google Sign-In)
-  /// Firebase bağlantısı yoksa veya iptal edilirse null döner
-  Future<UserCredential?> signInWithGoogle() async {
+  /// Hata veya iptal durumunda sessizce sahte kullanıcı oluşturmaz, detaylı sonuç döner.
+  Future<GoogleSignInResult> signInWithGoogleDetailed() async {
     try {
       final googleUser = await _googleSignIn.signIn();
-      if (googleUser == null) return null; // Kullanıcı iptal etti
+      if (googleUser == null) {
+        return const GoogleSignInResult.cancelled();
+      }
 
       final googleAuth = await googleUser.authentication;
+      if (googleAuth.idToken == null && googleAuth.accessToken == null) {
+        return const GoogleSignInResult.failure(
+          'Google kimlik doğrulama anahtarı alınamadı.',
+        );
+      }
       final credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
 
-      return await _auth.signInWithCredential(credential);
-    } catch (_) {
-      return null;
+      final userCred = await _auth.signInWithCredential(credential);
+      return GoogleSignInResult.success(userCred);
+    } on FirebaseAuthException catch (e) {
+      return GoogleSignInResult.failure(
+        e.message ?? 'Firebase Google girişi başarısız (${e.code}).',
+      );
+    } catch (e) {
+      return GoogleSignInResult.failure(
+        'Google ile giriş başlatılamadı. Lütfen internet bağlantınızı ve cihaz ayarlarını kontrol edin.',
+      );
     }
+  }
+
+  /// Google ile Giriş Yap (Gerçek Google Sign-In)
+  /// Firebase bağlantısı yoksa veya iptal edilirse null döner
+  Future<UserCredential?> signInWithGoogle() async {
+    final res = await signInWithGoogleDetailed();
+    return res.credential;
   }
 
   /// Çıkış Yap (Hem Firebase hem Google oturumu)

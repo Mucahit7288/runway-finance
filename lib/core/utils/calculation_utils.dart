@@ -2,6 +2,12 @@
 class CalculationUtils {
   CalculationUtils._();
 
+  static String currencySymbol = '₺';
+
+  static void setCurrencySymbol(String sym) {
+    if (sym.trim().isNotEmpty) currencySymbol = sym.trim();
+  }
+
   /// Günlük güvenli harcama limitini hesaplar
   /// [remainingAmount]: Kalan sermaye
   /// [daysRemaining]: Hedef tarihe kalan gün
@@ -25,9 +31,9 @@ class CalculationUtils {
     return (part / total) * 100;
   }
 
-  /// TL para formatı (Örn: 1.250,00 ₺)
+  /// Para birimi formatı (Örn: 1.250,00 ₺)
   static String formatCurrency(double amount) {
-    if (!amount.isFinite) return '0,00 ₺';
+    if (!amount.isFinite) return '0,00 $currencySymbol';
     final isNegative = amount < 0;
     final absAmount = amount.abs();
     final parts = absAmount.toStringAsFixed(2).split('.');
@@ -43,7 +49,7 @@ class CalculationUtils {
       buffer.write(intPart[i]);
     }
 
-    final formatted = '${buffer.toString()},$decPart ₺';
+    final formatted = '${buffer.toString()},$decPart $currencySymbol';
     return isNegative ? '-$formatted' : formatted;
   }
 }

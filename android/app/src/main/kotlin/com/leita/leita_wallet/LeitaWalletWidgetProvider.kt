@@ -36,9 +36,18 @@ class LeitaWalletWidgetProvider : AppWidgetProvider() {
         fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
             val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             val totalBalance = prefs.getString("flutter.widget_total_balance", "0,00 ₺") ?: "0,00 ₺"
+            val dailySpentRaw = prefs.getString("flutter.widget_daily_spent", "0,00 ₺")
+            val dailySpent = if (dailySpentRaw.isNullOrBlank()) "0,00 ₺" else dailySpentRaw
+            val dailyPercent = try {
+                prefs.getLong("flutter.widget_daily_percent", 0L).toInt()
+            } catch (_: ClassCastException) {
+                prefs.getInt("flutter.widget_daily_percent", 0)
+            }.coerceIn(0, 100)
 
             val views = RemoteViews(context.packageName, R.layout.leita_wallet_widget)
             views.setTextViewText(R.id.tv_widget_balance, totalBalance)
+            views.setTextViewText(R.id.tv_widget_daily_summary, "Bugün: $dailySpent")
+            views.setProgressBar(R.id.pb_widget_daily, 100, dailyPercent, false)
 
             views.setOnClickPendingIntent(
                 R.id.widget_balance_area,

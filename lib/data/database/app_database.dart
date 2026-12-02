@@ -149,7 +149,10 @@ class Debts extends Table {
   Debts,
 ])
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(_openConnection());
+  AppDatabase({String dbFileName = 'leita_wallet.sqlite'})
+      : super(_openConnection(dbFileName));
+
+  AppDatabase.forTesting(super.e);
 
   @override
   int get schemaVersion => 1;
@@ -283,10 +286,13 @@ class AppDatabase extends _$AppDatabase {
 }
 
 /// Veritabanı bağlantısını açar (Native SQLite)
-LazyDatabase _openConnection() {
+LazyDatabase _openConnection(String dbFileName) {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'leita_wallet.sqlite'));
+    final safeName = dbFileName.trim().isEmpty
+        ? 'leita_wallet.sqlite'
+        : dbFileName.trim();
+    final file = File(p.join(dbFolder.path, safeName));
     return NativeDatabase.createInBackground(file);
   });
 }

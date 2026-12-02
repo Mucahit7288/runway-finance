@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
+import '../../../../core/widgets/leita_design_system.dart';
 import '../../../transactions/providers/account_provider.dart';
 import '../../providers/capital_provider.dart';
 
@@ -37,23 +38,7 @@ class HeroBalanceCard extends ConsumerWidget {
             .clamp(0.0, 99.0)
         : 0.0;
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color:
-              context.isDark ? context.borderSubtle : AppColors.surfaceVariant,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return LeitaHeroCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -141,7 +126,7 @@ class HeroBalanceCard extends ConsumerWidget {
                   child: Text(
                     isVisible
                         ? CalculationUtils.formatCurrency(totalAsset)
-                        : '₺ ••••••••',
+                        : '${CalculationUtils.currencySymbol} ••••••••',
                     maxLines: 1,
                     style: TextStyle(
                       fontSize: 32,

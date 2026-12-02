@@ -1,4 +1,5 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -50,7 +51,7 @@ class NotificationService {
 
     try {
       const androidSettings =
-          AndroidInitializationSettings('@mipmap/ic_launcher');
+          AndroidInitializationSettings('@drawable/ic_stat_leita');
       const initSettings = InitializationSettings(android: androidSettings);
 
       await _notificationsPlugin.initialize(initSettings);
@@ -74,8 +75,25 @@ class NotificationService {
     channelDescription: 'Sabit gider ödeme günü yaklaşan bildirimler',
     importance: Importance.high,
     priority: Priority.high,
-    icon: '@mipmap/ic_launcher',
+    icon: '@drawable/ic_stat_leita',
   );
+
+  /// Kullanıcının bildirim tercihini okur (varsayılan: true).
+  static Future<bool> areNotificationsEnabled() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool('notifications_enabled') ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Planlanmış tüm bildirimleri iptal eder.
+  static Future<void> cancelAll() async {
+    try {
+      await _notificationsPlugin.cancelAll();
+    } catch (_) {}
+  }
 
   /// Anlık test veya hatırlatıcı bildirimi gönderir
   static Future<void> showNotification({
@@ -83,6 +101,7 @@ class NotificationService {
     required String title,
     required String body,
   }) async {
+    if (!await areNotificationsEnabled()) return;
     await initialize();
 
     const details = NotificationDetails(android: _subscriptionAndroidDetails);
@@ -144,6 +163,10 @@ class NotificationService {
     required int paymentDay,
     bool isPaidThisMonth = false,
   }) async {
+    if (!await areNotificationsEnabled()) {
+      await cancelSubscriptionReminder(id);
+      return;
+    }
     await initialize();
 
     final scheduledDate = computeNextReminderDate(
@@ -195,6 +218,10 @@ class NotificationService {
   static Future<void> syncSubscriptionReminders(
     List<SubscriptionReminderPayload> subscriptions,
   ) async {
+    if (!await areNotificationsEnabled()) {
+      await cancelAll();
+      return;
+    }
     for (final sub in subscriptions) {
       if (sub.isActive && sub.reminderEnabled) {
         await scheduleSubscriptionReminder(

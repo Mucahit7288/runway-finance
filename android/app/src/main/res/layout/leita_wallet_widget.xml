@@ -4,20 +4,22 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingTop="6dp"
-    android:paddingEnd="10dp"
-    android:paddingBottom="6dp">
+    android:orientation="vertical"
+    android:padding="14dp">
 
+    <!-- Top Header Row -->
     <LinearLayout
-        android:id="@+id/widget_balance_area"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:paddingEnd="8dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="6dp"
+            android:contentDescription="LeitaWalleT"
+            android:src="@drawable/ic_widget_wallet" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -26,69 +28,171 @@
             android:maxLines="1"
             android:text="LeitaWalleT"
             android:textColor="#94A3B8"
-            android:textSize="10sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
         <TextView
-            android:id="@+id/tv_widget_balance"
+            android:id="@+id/tv_widget_daily_summary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="0,00 ₺"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:text="Bugün: 0,00 ₺"
+            android:textColor="#94A3B8"
+            android:textSize="10sp" />
     </LinearLayout>
 
+    <!-- Center Hero Balance + Daily Progress -->
     <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:id="@+id/widget_balance_area"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clickable="true"
+        android:focusable="true"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="vertical"
+        android:paddingTop="6dp"
+        android:paddingBottom="8dp">
 
         <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:letterSpacing="0.08"
+            android:maxLines="1"
+            android:text="TOPLAM VARLIK"
+            android:textColor="#64748B"
+            android:textSize="9sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_widget_balance"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:layout_marginBottom="6dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="0,00 ₺"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <ProgressBar
+            android:id="@+id/pb_widget_daily"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="5dp"
+            android:max="100"
+            android:progress="0"
+            android:progressDrawable="@drawable/widget_progress_bar" />
+    </LinearLayout>
+
+    <!-- Bottom Pill Action Dock -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:weightSum="3">
+
+        <LinearLayout
             android:id="@+id/btn_widget_income"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
             android:layout_marginEnd="6dp"
+            android:layout_weight="1"
             android:background="@drawable/widget_btn_income"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
-            android:maxLines="1"
-            android:paddingStart="9dp"
-            android:paddingEnd="9dp"
-            android:text="+ Gelir"
-            android:textColor="#6FFBBE"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
 
-        <TextView
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="5dp"
+                android:contentDescription="Gelir"
+                android:src="@drawable/ic_widget_plus" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Gelir"
+                android:textColor="#34D399"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/btn_widget_expense"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
             android:layout_marginEnd="6dp"
+            android:layout_weight="1"
             android:background="@drawable/widget_btn_expense"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
-            android:maxLines="1"
-            android:paddingStart="9dp"
-            android:paddingEnd="9dp"
-            android:text="- Gider"
-            android:textColor="#FFB4AB"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
 
-        <TextView
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="5dp"
+                android:contentDescription="Gider"
+                android:src="@drawable/ic_widget_minus" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Gider"
+                android:textColor="#F87171"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/btn_widget_voice_ai"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
             android:background="@drawable/widget_btn_ai"
+            android:clickable="true"
+            android:focusable="true"
             android:gravity="center"
-            android:maxLines="1"
-            android:paddingStart="9dp"
-            android:paddingEnd="9dp"
-            android:text="🎙️ AI"
-            android:textColor="#F8FAFC"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
+
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="5dp"
+                android:contentDescription="Sesli AI"
+                android:src="@drawable/ic_widget_mic" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Sesli AI"
+                android:textColor="#93C5FD"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

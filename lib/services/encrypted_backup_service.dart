@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
@@ -339,9 +340,19 @@ class EncryptedBackupService {
         subscription_id INTEGER PRIMARY KEY,
         account_id INTEGER,
         account_name TEXT,
-        emoji TEXT
+        emoji TEXT,
+        icon_key TEXT,
+        color_hex TEXT
       )
     ''');
+    for (final alterSql in const [
+      'ALTER TABLE subscription_meta ADD COLUMN icon_key TEXT',
+      'ALTER TABLE subscription_meta ADD COLUMN color_hex TEXT',
+    ]) {
+      try {
+        await db.customStatement(alterSql);
+      } catch (_) {}
+    }
     await db.customStatement('''
       CREATE TABLE IF NOT EXISTS subscription_payments (
         subscription_id INTEGER NOT NULL,
@@ -390,7 +401,7 @@ class EncryptedBackupService {
           ..orderBy([(t) => OrderingTerm.asc(t.id)]))
         .get();
     final subMetaRows = await db.customSelect(
-      'SELECT subscription_id, account_id, account_name, emoji FROM subscription_meta ORDER BY subscription_id ASC',
+      'SELECT subscription_id, account_id, account_name, emoji, icon_key, color_hex FROM subscription_meta ORDER BY subscription_id ASC',
     ).get();
     final subPaymentRows = await db.customSelect(
       'SELECT subscription_id, year, month, amount, account_id, paid_at FROM subscription_payments ORDER BY year ASC, month ASC, subscription_id ASC',
@@ -420,6 +431,40 @@ class EncryptedBackupService {
     };
   }
 
+  static Future<String> _runEncryptIsolate(
+    Map<String, dynamic> payload,
+    String passphrase,
+  ) {
+    return Isolate.run(() => _encryptPayloadInIsolate((payload, passphrase)));
+  }
+
+  static Future<Map<String, dynamic>> _runDecryptIsolate(
+    String content,
+    String passphrase,
+  ) {
+    return Isolate.run(() => _decryptPayloadInIsolate((content, passphrase)));
+  }
+
+  static String _encryptPayloadInIsolate(
+    (Map<String, dynamic> payload, String passphrase) args,
+  ) {
+    try {
+      return instance.encryptPayload(args.$1, args.$2);
+    } on BackupException catch (e) {
+      throw BackupException(e.message);
+    }
+  }
+
+  static Map<String, dynamic> _decryptPayloadInIsolate(
+    (String content, String passphrase) args,
+  ) {
+    try {
+      return instance.decryptPayload(args.$1, args.$2);
+    } on BackupException catch (e) {
+      throw BackupException(e.message);
+    }
+  }
+
   /// Veritabanını şifreleyip `<tempDir>/leita_yedek_YYYYMMDD_HHmm.leitabackup` dosyasına yazar.
   Future<BackupExportResult> exportToFile(
     AppDatabase db,
@@ -430,7 +475,7 @@ class EncryptedBackupService {
     _validatePassphrase(passphrase);
 
     final payload = await exportToMap(db, prefs: prefs);
-    final encryptedContent = encryptPayload(payload, passphrase);
+    final encryptedContent = await _runEncryptIsolate(payload, passphrase);
 
     final targetDir = directory ?? await getTemporaryDirectory();
     if (!await targetDir.exists()) {
@@ -461,7 +506,8 @@ class EncryptedBackupService {
     SharedPreferences? prefs,
   }) async {
     // 1. Önce şifre çöz ve yükü doğrula (DB'ye dokunmadan)
-    final payload = decryptPayload(content, passphrase);
+    _validatePassphrase(passphrase);
+    final payload = await _runDecryptIsolate(content, passphrase);
     _validateBackupPayload(payload);
 
     final accounts = _readMapList(payload, 'accounts');
@@ -726,9 +772,11 @@ class EncryptedBackupService {
       final accountId = _asInt(raw['accountId']);
       final accountName = raw['accountName'] as String?;
       final emoji = raw['emoji'] as String?;
+      final iconKey = raw['iconKey'] as String?;
+      final colorHex = raw['colorHex'] as String?;
 
       await db.customInsert(
-        'INSERT OR REPLACE INTO subscription_meta (subscription_id, account_id, account_name, emoji) VALUES (?, ?, ?, ?)',
+        'INSERT OR REPLACE INTO subscription_meta (subscription_id, account_id, account_name, emoji, icon_key, color_hex) VALUES (?, ?, ?, ?, ?, ?)',
         variables: [
           Variable.withInt(subId),
           accountId != null
@@ -738,6 +786,10 @@ class EncryptedBackupService {
               ? Variable.withString(accountName)
               : const Variable(null),
           emoji != null ? Variable.withString(emoji) : const Variable(null),
+          iconKey != null ? Variable.withString(iconKey) : const Variable(null),
+          colorHex != null
+              ? Variable.withString(colorHex)
+              : const Variable(null),
         ],
       );
       subMetaCount++;
@@ -1147,9 +1199,11 @@ class EncryptedBackupService {
       );
       final accountName = raw['accountName'] as String?;
       final emoji = raw['emoji'] as String?;
+      final iconKey = raw['iconKey'] as String?;
+      final colorHex = raw['colorHex'] as String?;
 
       await db.customInsert(
-        'INSERT INTO subscription_meta (subscription_id, account_id, account_name, emoji) VALUES (?, ?, ?, ?)',
+        'INSERT INTO subscription_meta (subscription_id, account_id, account_name, emoji, icon_key, color_hex) VALUES (?, ?, ?, ?, ?, ?)',
         variables: [
           Variable.withInt(targetSubId),
           resolvedAccountId != null
@@ -1159,6 +1213,10 @@ class EncryptedBackupService {
               ? Variable.withString(accountName)
               : const Variable(null),
           emoji != null ? Variable.withString(emoji) : const Variable(null),
+          iconKey != null ? Variable.withString(iconKey) : const Variable(null),
+          colorHex != null
+              ? Variable.withString(colorHex)
+              : const Variable(null),
         ],
       );
       existingMetaSubIds.add(targetSubId);
@@ -1431,6 +1489,8 @@ class EncryptedBackupService {
       'accountId': row.data['account_id'] as int?,
       'accountName': row.data['account_name'] as String?,
       'emoji': row.data['emoji'] as String?,
+      'iconKey': row.data['icon_key'] as String?,
+      'colorHex': row.data['color_hex'] as String?,
     };
   }
 

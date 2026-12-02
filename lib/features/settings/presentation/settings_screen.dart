@@ -6,8 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/theme/theme_colors.dart';
+import '../../../core/utils/app_toast.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../../core/utils/crash_log_service.dart';
+import '../../../core/utils/notification_service.dart';
+import '../../../core/widgets/leita_design_system.dart';
 import '../../../main.dart';
 import '../../../services/biometric_service.dart';
 import '../../../services/cloud_sync_service.dart';
@@ -20,7 +23,6 @@ import '../../dashboard/providers/capital_provider.dart';
 import '../../debts/providers/debts_provider.dart';
 import '../../subscriptions/providers/subscriptions_provider.dart';
 import '../../transactions/providers/account_provider.dart';
-import 'two_factor_setup_screen.dart';
 import 'widgets/settings_dialogs.dart';
 import 'widgets/settings_encrypted_backup_modal.dart';
 import 'widgets/settings_profile_banner.dart';
@@ -39,14 +41,13 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen>
     with WidgetsBindingObserver {
   static const _nativeChannel = MethodChannel('com.leitawallet/native_bridge');
-  static const _twoFactorPrefsKey = 'security_two_factor_enabled';
+  static const _notificationsPrefsKey = 'notifications_enabled';
+
   bool _notificationsEnabled = true;
   bool _isNotificationListenerEnabled = false;
   bool _flagSecureEnabled = false;
-  bool _twoFactorEnabled = false;
   bool _showDevTools = false;
   bool _isSigningOut = false;
-  String _selectedCurrency = 'TRY (₺)';
 
   @override
   void initState() {
@@ -54,7 +55,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     WidgetsBinding.instance.addObserver(this);
     _refreshNotificationListenerStatus();
     _loadFlagSecurePreference();
-    _loadTwoFactorPreference();
+    _loadNotificationsPreference();
   }
 
   Future<void> _loadFlagSecurePreference() async {
@@ -67,12 +68,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     } catch (_) {}
   }
 
-  Future<void> _loadTwoFactorPreference() async {
+  Future<void> _loadNotificationsPreference() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final enabled = prefs.getBool(_twoFactorPrefsKey) ?? false;
+      final enabled = prefs.getBool(_notificationsPrefsKey) ?? true;
       if (mounted) {
-        setState(() => _twoFactorEnabled = enabled);
+        setState(() => _notificationsEnabled = enabled);
       }
     } catch (_) {}
   }
@@ -107,12 +108,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       await _nativeChannel.invokeMethod('openNotificationListenerSettings');
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Bildirim erişim ayarları yalnızca Android cihazda açılabilir.',
-            ),
-          ),
+        AppToast.showWarning(
+          context,
+          'Bildirim erişim ayarları yalnızca Android cihazda açılabilir.',
         );
       }
     }
@@ -164,18 +162,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     value: lockState.biometricEnabled,
                     onChanged: (v) async {
                       HapticFeedback.lightImpact();
-                      final messenger = ScaffoldMessenger.maybeOf(context);
                       if (v) {
                         final canBio = await BiometricService.instance
                             .canCheckBiometrics();
+                        if (!mounted) return;
                         if (!canBio) {
-                          messenger?.showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Bu cihazda kayıtlı parmak izi veya yüz tanıma bulunamadı.',
-                              ),
-                              backgroundColor: AppColors.warning,
-                            ),
+                          AppToast.showWarning(
+                            this.context,
+                            'Bu cihazda kayıtlı parmak izi veya yüz tanıma bulunamadı.',
                           );
                           return;
                         }
@@ -228,35 +222,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     trailing: lockState.hasPin ? 'Düzenle' : 'Ayarla',
                     onTap: () => SettingsDialogs.showPinChangeSheet(context),
                   ),
-                  const SettingsDivider(),
-                  SettingsNavRow(
-                    icon: Icons.phonelink_lock_outlined,
-                    title: 'İki Adımlı Doğrulama',
-                    subtitleWidget: Text(
-                      _twoFactorEnabled
-                          ? 'Aktif (Authenticator Uygulaması)'
-                          : 'Kapalı — Kurulum için dokunun',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: _twoFactorEnabled
-                            ? context.accentGreen
-                            : context.textMuted,
-                      ),
-                    ),
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => TwoFactorSetupScreen(
-                            isCurrentlyEnabled: _twoFactorEnabled,
-                          ),
-                        ),
-                      );
-                      await _loadTwoFactorPreference();
-                    },
-                  ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -294,12 +259,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   SettingsNavRow(
                     icon: Icons.payments_outlined,
                     title: 'Para Birimi',
-                    trailing: _selectedCurrency,
+                    trailing:
+                        '${settings.currencyCode} (${settings.currencySymbol})',
                     onTap: () => SettingsDialogs.showCurrencySheet(
                       context,
-                      currentCode: _selectedCurrency.split(' ').first,
-                      onSelected: (code, sym) =>
-                          setState(() => _selectedCurrency = '$code ($sym)'),
+                      currentCode: settings.currencyCode,
+                      onSelected: (code, sym) {
+                        ref
+                            .read(settingsProvider.notifier)
+                            .setCurrency(code, sym);
+                      },
                     ),
                   ),
                   const SettingsDivider(),
@@ -315,10 +284,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     title: 'Bildirimler',
                     subtitle: 'Limitler ve ödeme uyarıları',
                     value: _notificationsEnabled,
-                    onChanged: (v) {
-                      HapticFeedback.lightImpact();
-                      setState(() => _notificationsEnabled = v);
-                    },
+                    onChanged: _handleNotificationsToggle,
                   ),
                   const SettingsDivider(),
                   SettingsNavRow(
@@ -331,40 +297,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               ),
               const SizedBox(height: 20),
 
-              // 6. Yapay Zeka (Gemini API) Bölümü
-              const SettingsSectionHeader(
-                label: 'Yapay Zeka (Gemini API) Ayarları',
-              ),
-              const SizedBox(height: 8),
-              SettingsGroup(
-                children: [
-                  SettingsNavRow(
-                    icon: Icons.auto_awesome,
-                    title: 'Gemini API Anahtarı',
-                    subtitleWidget: Text(
-                      authState.geminiApiKey.isEmpty
-                          ? 'Girilmedi (Varsayılan mod)'
-                          : '••••••••${authState.geminiApiKey.length > 8 ? authState.geminiApiKey.substring(authState.geminiApiKey.length - 4) : ""}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: authState.geminiApiKey.isEmpty
-                            ? context.textMuted
-                            : context.accentPrimary,
-                      ),
-                    ),
-                    trailing:
-                        authState.geminiApiKey.isEmpty ? 'Ekle' : 'Düzenle',
-                    onTap: () =>
-                        SettingsDialogs.showGeminiApiKeyDialog(context, ref),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // 7. Akıllı Özellikler & Otomasyon
+              // 6. Akıllı Özellikler & Otomasyon
               const SettingsSectionHeader(
                 label: 'Akıllı Özellikler & Otomasyon',
               ),
@@ -398,7 +331,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               ),
               const SizedBox(height: 20),
 
-              // 8. Veri ve Bulut Senkronizasyonu Bölümü
+              // 7. Veri ve Bulut Senkronizasyonu Bölümü
               const SettingsSectionHeader(label: 'Bulut & Veri Senkronizasyonu'),
               const SizedBox(height: 8),
               SettingsGroup(
@@ -409,58 +342,63 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       final syncService = CloudSyncService.instance;
                       final isSyncing = syncService.isSyncing;
                       final user = ref.watch(authProvider);
+                      final isLinked = user.isFirebaseLinked;
 
                       return SettingsNavRow(
                         icon: Icons.cloud_sync_outlined,
                         title: 'Bulut Senkronizasyonu',
-                        subtitleWidget: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isSyncing
-                                  ? 'Bulut ile eşitleniyor...'
-                                  : 'Son: ${syncService.formattedLastSyncTime}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: context.textMuted,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: user.isFirebaseLinked
-                                        ? context.accentGreen
-                                        : context.borderSubtle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    user.isFirebaseLinked
-                                        ? 'Cloud Firestore Aktif'
-                                        : 'Yerel Mod (Offline-First)',
+                        subtitleWidget: isLinked
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isSyncing
+                                        ? 'Bulut ile eşitleniyor...'
+                                        : 'Son: ${syncService.formattedLastSyncTime}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
-                                      color: user.isFirebaseLinked
-                                          ? context.accentGreen
-                                          : context.textMuted,
+                                      fontSize: 13,
+                                      color: context.textMuted,
                                     ),
                                   ),
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: context.accentGreen,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'Cloud Firestore Aktif',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w500,
+                                            color: context.accentGreen,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                'Verileriniz bu cihazda · Bulut yedekleme için bağlanın',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: context.textMuted,
                                 ),
-                              ],
-                            ),
-                          ],
-                        ),
+                              ),
                         trailingWidget: isSyncing
                             ? SizedBox(
                                 width: 20,
@@ -480,7 +418,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                                   ),
                                   decoration: BoxDecoration(
                                     border: Border.all(
-                                      color: context.borderSubtle,
+                                      color: isLinked
+                                          ? context.borderSubtle
+                                          : context.accentPrimary
+                                              .withValues(alpha: 0.45),
                                     ),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
@@ -488,20 +429,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
-                                        Icons.sync,
+                                        isLinked
+                                            ? Icons.sync
+                                            : Icons.cloud_upload_outlined,
                                         size: 14,
-                                        color: context.textPrimary,
+                                        color: isLinked
+                                            ? context.textPrimary
+                                            : context.accentPrimary,
                                       ),
                                       const SizedBox(width: 4),
                                       Flexible(
                                         child: Text(
-                                          'Eşitle',
+                                          isLinked ? 'Eşitle' : 'Bağlan',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w600,
-                                            color: context.textPrimary,
+                                            color: isLinked
+                                                ? context.textPrimary
+                                                : context.accentPrimary,
                                           ),
                                         ),
                                       ),
@@ -509,7 +456,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                                   ),
                                 ),
                               ),
-                        onTap: () => _handleManualCloudSync(context),
+                        onTap: isLinked
+                            ? () => _handleManualCloudSync(context)
+                            : () => _showCloudConnectSheet(context),
                       );
                     },
                   ),
@@ -523,23 +472,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   ),
                   const SettingsDivider(),
                   SettingsNavRow(
-                    icon: Icons.file_download_outlined,
-                    title: 'Çevrimdışı Verileri Dışa Aktar',
-                    subtitle: 'CSV ve JSON formatında ham defter',
-                    onTap: () =>
-                        SettingsDialogs.exportTransactionsCsv(context, state),
-                  ),
-                  const SettingsDivider(),
-                  SettingsNavRow(
-                    icon: Icons.enhanced_encryption_outlined,
-                    title: 'Şifreli Yerel Yedekleme',
-                    subtitle: 'AES-256 cihaz içi arşiv anahtarı',
-                    onTap: () => SettingsDialogs.showBackupSheet(context, state),
-                  ),
-                  const SettingsDivider(),
-                  SettingsNavRow(
                     icon: Icons.lock_outline,
-                    title: 'Şifreli Yerel Yedek (.leitabackup)',
+                    title: 'Şifreli Yedekle & Geri Yükle (.leitabackup)',
                     subtitle: 'AES-256 parola korumalı dışa/içe aktarım',
                     onTap: () => SettingsEncryptedBackupModal.show(context),
                   ),
@@ -547,14 +481,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               ),
               const SizedBox(height: 20),
 
-              // 9. Geliştirici & Tanılama Araçları (Varsayılan kapalı)
+              // 8. Geliştirici & Gelişmiş Araçlar (Varsayılan kapalı)
               SettingsGroup(
                 children: [
                   Semantics(
                     button: true,
                     expanded: _showDevTools,
                     excludeSemantics: true,
-                    label: 'Geliştirici ve tanılama araçlarını aç/kapat',
+                    label: 'Geliştirici ve gelişmiş araçları aç/kapat',
                     child: InkWell(
                       onTap: () {
                         HapticFeedback.selectionClick();
@@ -583,7 +517,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                             const SizedBox(width: 14),
                             Expanded(
                               child: Text(
-                                'Geliştirici & Tanılama Araçları',
+                                'Geliştirici & Gelişmiş Araçlar',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -607,6 +541,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     ),
                   ),
                   if (_showDevTools) ...[
+                    const SettingsDivider(),
+                    SettingsNavRow(
+                      icon: Icons.auto_awesome,
+                      title: 'Gemini API Anahtarı',
+                      subtitle:
+                          'Opsiyonel — Uygulama anahtarsız çevrimdışı çalışır',
+                      trailing:
+                          authState.geminiApiKey.isEmpty ? 'Ekle' : 'Düzenle',
+                      onTap: () =>
+                          SettingsDialogs.showGeminiApiKeyDialog(context, ref),
+                    ),
                     const SettingsDivider(),
                     SettingsNavRow(
                       icon: Icons.sms_outlined,
@@ -642,14 +587,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               ),
               const SizedBox(height: 24),
 
-              // 10. Çıkış Butonu
+              // 9. Çıkış Butonu
               SettingsSignOutButton(
                 isLoading: _isSigningOut,
                 onTap: _handleSignOut,
               ),
               const SizedBox(height: 20),
 
-              // 11. Versiyon Bilgisi
+              // 10. Versiyon Bilgisi
               const SettingsVersionInfo(),
             ],
           ),
@@ -659,71 +604,254 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   }
 
   PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: context.cardColor.withValues(alpha: 0.92),
-      elevation: 0,
-      scrolledUnderElevation: 1,
-      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
-      titleSpacing: 20,
-      title: Text(
-        'Ayarlar',
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          color: context.textPrimary,
-        ),
-      ),
+    return const LeitaPageAppBar(
+      title: 'Ayarlar',
+      showProfileAvatar: false,
     );
   }
 
   // ── Aksiyonlar ─────────────────────────────────────────────
 
+  Future<void> _handleNotificationsToggle(bool value) async {
+    HapticFeedback.lightImpact();
+    setState(() => _notificationsEnabled = value);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_notificationsPrefsKey, value);
+    } catch (_) {}
+
+    if (!value) {
+      await NotificationService.cancelAll();
+    } else {
+      await ref.read(subscriptionsProvider.notifier).reload();
+    }
+  }
+
   Future<void> _copyCrashLogs(BuildContext context) async {
     HapticFeedback.selectionClick();
-    final messenger = ScaffoldMessenger.maybeOf(context);
     final text = await CrashLogService.instance.exportAsText();
     await Clipboard.setData(ClipboardData(text: text));
-    if (!mounted) return;
-    messenger?.showSnackBar(
-      const SnackBar(
-        content: Text('Hata günlüğü panoya kopyalandı'),
-        backgroundColor: AppColors.secondary,
+    if (!context.mounted) return;
+    AppToast.showSuccess(context, 'Hata günlüğü panoya kopyalandı');
+  }
+
+  void _showCloudConnectSheet(BuildContext context) {
+    HapticFeedback.selectionClick();
+    bool isConnecting = false;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (modalCtx, setModalState) {
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: modalCtx.borderSubtle,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: modalCtx.accentPrimary.withValues(alpha: 0.12),
+                    ),
+                    child: Icon(
+                      Icons.cloud_sync_outlined,
+                      size: 28,
+                      color: modalCtx.accentPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Bulut Senkronizasyonu',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: modalCtx.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Şu anda tüm hesap, işlem ve abonelik verileriniz yalnızca bu cihazda saklanıyor. Google hesabınızı bağlayarak verilerinizi Cloud Firestore ile eşitleyebilir ve cihaz değiştirirken koruyabilirsiniz.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.45,
+                      color: modalCtx.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: modalCtx.primaryButtonBg,
+                        foregroundColor: modalCtx.primaryButtonFg,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: isConnecting
+                          ? null
+                          : () async {
+                              setModalState(() => isConnecting = true);
+                              final result = await ref
+                                  .read(authProvider.notifier)
+                                  .loginWithGoogle();
+                              if (!mounted) return;
+                              if (result.cancelled) {
+                                if (modalCtx.mounted) {
+                                  setModalState(() => isConnecting = false);
+                                }
+                                return;
+                              }
+                              if (!result.success) {
+                                if (modalCtx.mounted) {
+                                  setModalState(() => isConnecting = false);
+                                }
+                                AppToast.showError(
+                                  this.context,
+                                  result.error ??
+                                      'Google hesabı bağlanamadı.',
+                                );
+                                return;
+                              }
+
+                              if (sheetCtx.mounted) {
+                                Navigator.pop(sheetCtx);
+                              }
+                              final db = ref.read(appDatabaseProvider);
+                              final synced = await CloudSyncService.instance
+                                  .syncAll(db: db);
+                              if (!mounted) return;
+                              await ref
+                                  .read(accountsProvider.notifier)
+                                  .loadAccounts();
+                              await ref.read(capitalProvider.notifier).reload();
+                              await ref
+                                  .read(subscriptionsProvider.notifier)
+                                  .reload();
+                              await ref.read(debtsProvider.notifier).reload();
+                              if (!mounted) return;
+
+                              if (synced) {
+                                AppToast.showSuccess(
+                                  this.context,
+                                  CloudSyncService.instance.statusMessage,
+                                );
+                              } else {
+                                AppToast.showWarning(
+                                  this.context,
+                                  CloudSyncService.instance.statusMessage,
+                                );
+                              }
+                            },
+                      icon: isConnecting
+                          ? SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: modalCtx.primaryButtonFg,
+                              ),
+                            )
+                          : const Icon(Icons.login, size: 18),
+                      label: Text(
+                        isConnecting
+                            ? 'Bağlanıyor...'
+                            : 'Google Hesabı ile Bağlan',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: modalCtx.textPrimary,
+                        side: BorderSide(color: modalCtx.borderSubtle),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: isConnecting
+                          ? null
+                          : () async {
+                              Navigator.pop(sheetCtx);
+                              await ref.read(authProvider.notifier).logout();
+                              if (!context.mounted) return;
+                              Navigator.of(context).pushAndRemoveUntil(
+                                MaterialPageRoute(
+                                  builder: (_) => const LoginScreen(),
+                                ),
+                                (route) => false,
+                              );
+                            },
+                      child: const Text(
+                        'Hesap Değiştir / Giriş Yap',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
   Future<void> _handleManualCloudSync(BuildContext context) async {
     HapticFeedback.mediumImpact();
-    final messenger = ScaffoldMessenger.of(context);
     final user = ref.read(authProvider);
 
-    if (!user.isLoggedIn) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Senkronizasyon için önce giriş yapmalısınız.'),
-          backgroundColor: AppColors.warning,
-        ),
-      );
+    if (!user.isFirebaseLinked) {
+      _showCloudConnectSheet(context);
       return;
     }
 
     final db = ref.read(appDatabaseProvider);
     final success = await CloudSyncService.instance.syncAll(db: db);
 
-    if (mounted) {
-      await ref.read(accountsProvider.notifier).loadAccounts();
-      await ref.read(capitalProvider.notifier).reload();
-      await ref.read(subscriptionsProvider.notifier).reload();
-      await ref.read(debtsProvider.notifier).reload();
+    if (!mounted) return;
+    await ref.read(accountsProvider.notifier).loadAccounts();
+    await ref.read(capitalProvider.notifier).reload();
+    await ref.read(subscriptionsProvider.notifier).reload();
+    await ref.read(debtsProvider.notifier).reload();
 
-      final statusMsg = CloudSyncService.instance.statusMessage;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(statusMsg),
-          backgroundColor: success ? AppColors.secondary : AppColors.error,
-        ),
-      );
+    if (!context.mounted) return;
+    final statusMsg = CloudSyncService.instance.statusMessage;
+    if (success) {
+      AppToast.showSuccess(context, statusMsg);
+    } else {
+      AppToast.showError(context, statusMsg);
     }
   }
 
@@ -731,17 +859,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final confirmed = await SettingsDialogs.showSignOutConfirmDialog(context);
     if (confirmed != true || !mounted) return;
 
-    final messenger = ScaffoldMessenger.of(context);
     setState(() => _isSigningOut = true);
     await ref.read(authProvider.notifier).logout();
     if (!mounted) return;
     setState(() => _isSigningOut = false);
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Oturum başarıyla kapatıldı.'),
-        backgroundColor: AppColors.secondary,
-      ),
-    );
+    AppToast.showSuccess(context, 'Oturum başarıyla kapatıldı.');
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (route) => false,
