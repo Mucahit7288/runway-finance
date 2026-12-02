@@ -53,5 +53,28 @@
   - Emülatörde `adb install -r` ile kurulan `app-release.apk` üzerine 400 olaylı `adb shell monkey` stres testi (`--pct-touch 45 --pct-motion 30 --pct-nav 15`) uygulandı: süreç (`PID=7458`) hayatta kaldı, `logcat` çökme sayısı **0**.
 - **Final Kalite Kapısı:** `flutter analyze` → `No issues found!`, `flutter test` → **175/175 geçti**.
 
+---
+
+## Faz 5 (v1.3 Cila & Derin QA Sprinti): Gerçek Koyu Tema, A11y, Tam Modülerleştirme & Varlık Temizliği
+- **Dal:** `autonomous/polish-v1.3` -> `main`
+- **Kullanılmayan Varlık Temizliği (~1,85 MB APK Kazancı):** `LeitaAppLogo.png` (671 KB) ve `LeitaWalletSplash.png` (1.175 KB) referansları doğrulandı ve projeden kaldırıldı.
+- **Kalan 5 Büyük Ekran Modülerleştirildi (17/17 ekran <720 satır):**
+  - `notifications_screen.dart` (2.114 → **345** satır) + `widgets/notifications_*.dart`
+  - `loan_detail_screen.dart` (1.603 → **255** satır) + `widgets/loan_detail_*.dart`
+  - `add_subscription_screen.dart` (1.600 → **393** satır) + `widgets/add_sub_*.dart`
+  - `login_screen.dart` (1.275 → **346** satır) + `widgets/login_*.dart`
+  - `two_factor_setup_screen.dart` (962 → **316** satır) + `widgets/two_factor_*.dart`
+- **Gerçek Tema Uyumlu Koyu Mod (`lib/core/theme/theme_colors.dart` & 5 Ana Sekme + AI Asistan):**
+  - `AppThemeColors` (`BuildContext` uzantısı: `bgPrimary`, `surfaceCard`, `surfaceElevated`, `borderSubtle`, `textPrimary`, `textSecondary`, `textMuted`, `accentGreen`, `accentRed`, `warningSurface` vb.) ve `AppColors.onWarningContainer` eklendi.
+  - `AiAdvisorScreen`, Dashboard, Cüzdan/İşlemler, Abonelikler, Analiz ve Ayarlar ekranları ile alt bileşenlerindeki tüm sabit açık tema renkleri (`AppColors.background`, `surfaceContainerLowest`, `Colors.white` vb.) gerçek Açık/Koyu tema tokenlarına geçirildi.
+- **WCAG / Erişilebilirlik İyileştirmeleri (`flutter_a11y_agent` Top-10):**
+  - Etkileşimli alanlar için `Semantics` / `MergeSemantics(Semantics(toggled: ...))` geçiş anahtarları, `IconButton(tooltip: 'Profil ve Güvenlik')`, `FloatingActionButton(tooltip: 'Yeni İşlem Ekle')`, `CustomSemanticsAction(label: 'İşlemi sil')` ve ≥48dp dokunma hedefleri eklendi.
+- **Genişletilmiş Test & Emülatör Doğrulaması:**
+  - `test/features/v1_2_interactive_features_test.dart`: `OfflineQueueBanner`, `AddTransactionScreen` hızlı tutar & akıllı kategori önerisi, `WalletHistoryTab` filtreleme & kaydırarak silme, `FinancialIntelligenceSection` What-If kaydırıcısı, `AiAdvisorScreen` Açık/Koyu 360x640 render ve `labeledTapTargetGuideline` testleri eklendi (**181/181** toplam birim/widget testi geçti).
+  - `integration_test/app_test.dart`: `emulator-5554` (`360x640 dp`) üzerinde Açık + Koyu temalarda 5 ana sekme ve `Gider Ekle` (`+100 ₺`) akışı sıfır istisna ile geçti.
+  - **500 Olaylı Monkey Stres Testi:** `app-release.apk` temiz kurulum sonrası 500 olay (`PID=10603`) hayatta kaldı, `logcat` hata/çökme **0**.
+  - **Güncel APK Boyutları:** `app-release.apk`: **112.92 MB** (114.53 MB'tan düştü), `app-arm64-v8a-release.apk`: **47.72 MB** (49.46 MB'tan düştü), `app-armeabi-v7a-release.apk`: **41.90 MB**, `app-x86_64-release.apk`: **49.76 MB**.
+
+
 
 

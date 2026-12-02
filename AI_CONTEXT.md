@@ -350,6 +350,21 @@ Gelir, gider ve bütçe hareketlerini tutar.
    - Büyük ekranların tümü 750 satır altına indirildi; `AddTransactionScreen` hızlı tutar çipleri & akıllı kategori önerisi; `WalletHistoryTab` tutar/dürtüsel çoklu filtre & kaydırarak silme; `AppTheme.darkTheme` cilası.
    - Android 34 emülatöründe (`leita_api34`) `integration_test/app_test.dart` (`360x640 dp`) ve 400 olaylı `adb shell monkey` stres testi (`0` çökme) geçirildi; `flutter analyze` `0` sorun, `175/175` birim/widget testi + Split-ABI **`app-arm64-v8a-release.apk` (49.46 MB)** doğrulandı.
 
+---
+
+## 13. 🎨 v1.3 Cila Sprinti (`autonomous/polish-v1.3` -> `main`)
+
+1. **Varlık Temizliği & 17/17 Ekran Modülerleştirmesi (`<720` satır):**
+   - Kullanılmayan `LeitaAppLogo.png` (671 KB) ve `LeitaWalletSplash.png` (1.175 KB) kaldırıldı (~1,85 MB APK tasarrufu).
+   - Kalan 5 büyük ekran modülerleştirildi: `notifications_screen.dart` (345 satır), `loan_detail_screen.dart` (255 satır), `add_subscription_screen.dart` (393 satır), `login_screen.dart` (346 satır), `two_factor_setup_screen.dart` (316 satır). Projede tüm `*_screen.dart` dosyaları (17/17) artık `66–716` satır aralığındadır.
+2. **Gerçek Koyu Tema (`AppThemeColors`) & WCAG Erişilebilirlik:**
+   - `lib/core/theme/theme_colors.dart` (`extension AppThemeColors on BuildContext`) ve `AppColors.onWarningContainer` oluşturuldu; 5 ana sekme + `AiAdvisorScreen` tamamen tema adaptif hale getirildi.
+   - `Semantics`, `MergeSemantics(Semantics(toggled: ...))`, `IconButton(tooltip:)`, `FloatingActionButton(tooltip:)`, `CustomSemanticsAction` ve ≥48dp dokunma alanı düzeltmeleri uygulandı.
+3. **Derin QA Doğrulaması & APK Boyutları:**
+   - `flutter analyze`: `No issues found!`, `flutter test`: **`181/181` geçti** (`test/features/v1_2_interactive_features_test.dart` dahil).
+   - `integration_test/app_test.dart`: `emulator-5554` (`360x640 dp`) üzerinde Açık + Koyu temalarda 5 sekme + `Gider Ekle` (`+100 ₺`) akışı sıfır istisna ile geçti.
+   - 500 olaylı `adb shell monkey` stres testi sıfır çökmeyle (`PID=10603`) tamamlandı; Split-ABI **`app-arm64-v8a-release.apk` (`47.72 MB`)**, `app-release.apk` (`112.92 MB`).
+
 
 
 
