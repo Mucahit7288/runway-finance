@@ -58,6 +58,7 @@ class _WalletHistoryTabState extends ConsumerState<WalletHistoryTab> {
   _TxTypeFilter _typeFilter = _TxTypeFilter.all;
   _AmountFilter _amountFilter = _AmountFilter.all;
   bool _onlyImpulse = false;
+  bool _showCategoryBar = false;
   String _searchQuery = '';
   final _searchCtrl = TextEditingController();
   final Set<String> _pendingDeletedIds = {};
@@ -84,6 +85,7 @@ class _WalletHistoryTabState extends ConsumerState<WalletHistoryTab> {
       _activeCategory = 'Tümü';
       _amountFilter = _AmountFilter.all;
       _onlyImpulse = false;
+      _showCategoryBar = false;
     });
   }
 
@@ -160,20 +162,21 @@ class _WalletHistoryTabState extends ConsumerState<WalletHistoryTab> {
         _SearchBar(
           controller: _searchCtrl,
           hasQuery: _searchQuery.isNotEmpty,
+          showCategoryBar: _showCategoryBar,
+          hasCategoryFilter: _activeCategory != 'Tümü',
           onChanged: (v) => setState(() => _searchQuery = v),
           onClear: () {
             _searchCtrl.clear();
             setState(() => _searchQuery = '');
           },
+          onToggleCategories: () {
+            HapticFeedback.selectionClick();
+            setState(() => _showCategoryBar = !_showCategoryBar);
+          },
         ),
         _TypeSegmentedBar(
           activeType: _typeFilter,
           onChanged: (t) => setState(() => _typeFilter = t),
-        ),
-        _CategoryFilterBar(
-          labels: categoryLabels,
-          activeFilter: _activeCategory,
-          onFilterChanged: (f) => setState(() => _activeCategory = f),
         ),
         _QuickAndImpulseBar(
           amountFilter: _amountFilter,
@@ -181,11 +184,17 @@ class _WalletHistoryTabState extends ConsumerState<WalletHistoryTab> {
           onAmountChanged: (a) => setState(() => _amountFilter = a),
           onImpulseToggle: () => setState(() => _onlyImpulse = !_onlyImpulse),
         ),
+        if (_showCategoryBar || _activeCategory != 'Tümü')
+          _CategoryFilterBar(
+            labels: categoryLabels,
+            activeFilter: _activeCategory,
+            onFilterChanged: (f) => setState(() => _activeCategory = f),
+          ),
         Expanded(
           child: filtered.isEmpty
               ? _buildEmptyState(hasActiveFilters: _hasActiveFilters)
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 88),
                   children: grouped.entries.map((entry) {
                     return _DateGroup(
                       label: entry.key,
@@ -327,60 +336,121 @@ class _WalletHistoryTabState extends ConsumerState<WalletHistoryTab> {
 class _SearchBar extends StatelessWidget {
   final TextEditingController controller;
   final bool hasQuery;
+  final bool showCategoryBar;
+  final bool hasCategoryFilter;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
+  final VoidCallback onToggleCategories;
 
   const _SearchBar({
     required this.controller,
     required this.hasQuery,
+    required this.showCategoryBar,
+    required this.hasCategoryFilter,
     required this.onChanged,
     required this.onClear,
+    required this.onToggleCategories,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isFilterHighlighted = showCategoryBar || hasCategoryFilter;
+
     return Container(
       color: context.bgColor,
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-      child: TextField(
-        controller: controller,
-        style: TextStyle(color: context.textPrimary, fontSize: 14),
-        onChanged: onChanged,
-        decoration: InputDecoration(
-          hintText: 'İşlem ara...',
-          hintStyle: TextStyle(
-            color: context.textMuted,
-            fontSize: 14,
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: controller,
+              style: TextStyle(color: context.textPrimary, fontSize: 14),
+              onChanged: onChanged,
+              decoration: InputDecoration(
+                hintText: 'İşlem ara...',
+                hintStyle: TextStyle(
+                  color: context.textMuted,
+                  fontSize: 14,
+                ),
+                prefixIcon: Icon(
+                  Icons.search,
+                  color: context.textMuted,
+                  size: 20,
+                ),
+                suffixIcon: hasQuery
+                    ? IconButton(
+                        tooltip: 'Aramayı temizle',
+                        icon: Icon(
+                          Icons.close,
+                          color: context.textMuted,
+                          size: 18,
+                        ),
+                        onPressed: onClear,
+                      )
+                    : null,
+                filled: true,
+                fillColor: context.surfaceLowColor,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                isDense: true,
+              ),
+            ),
           ),
-          prefixIcon: Icon(
-            Icons.search,
-            color: context.textMuted,
-            size: 20,
-          ),
-          suffixIcon: hasQuery
-              ? IconButton(
-                  tooltip: 'Aramayı temizle',
-                  icon: Icon(
-                    Icons.close,
-                    color: context.textMuted,
-                    size: 18,
+          const SizedBox(width: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: context.surfaceLowColor,
+              borderRadius: BorderRadius.circular(12),
+              border: isFilterHighlighted
+                  ? Border.all(
+                      color: hasCategoryFilter
+                          ? context.accentGreen.withValues(alpha: 0.55)
+                          : context.borderSubtle,
+                    )
+                  : null,
+            ),
+            child: IconButton(
+              tooltip: 'Kategori Filtreleri',
+              onPressed: onToggleCategories,
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(
+                    Icons.tune_rounded,
+                    size: 20,
+                    color: isFilterHighlighted
+                        ? context.textPrimary
+                        : context.textMuted,
                   ),
-                  onPressed: onClear,
-                )
-              : null,
-          filled: true,
-          fillColor: context.surfaceLowColor,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
+                  if (hasCategoryFilter)
+                    Positioned(
+                      top: -2,
+                      right: -2,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: context.accentGreen,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: context.surfaceLowColor,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
-          ),
-          contentPadding: const EdgeInsets.symmetric(vertical: 10),
-          isDense: true,
-        ),
+        ],
       ),
     );
   }
@@ -521,6 +591,11 @@ class _QuickAndImpulseBar extends StatelessWidget {
     required this.onImpulseToggle,
   });
 
+  static const List<_AmountFilter> _quickAmountFilters = [
+    _AmountFilter.over500,
+    _AmountFilter.over2000,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final impulseBg = context.isDark
@@ -534,13 +609,16 @@ class _QuickAndImpulseBar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
-            ..._AmountFilter.values.map((filter) {
+            ..._quickAmountFilters.map((filter) {
+              final isActive = filter == amountFilter;
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: _PillChip(
                   label: filter.label,
-                  isActive: filter == amountFilter,
-                  onTap: () => onAmountChanged(filter),
+                  isActive: isActive,
+                  onTap: () => onAmountChanged(
+                    isActive ? _AmountFilter.all : filter,
+                  ),
                 ),
               );
             }),
@@ -551,7 +629,8 @@ class _QuickAndImpulseBar extends StatelessWidget {
               color: context.borderSubtle.withValues(alpha: 0.7),
             ),
             _PillChip(
-              label: '🌙 Dürtüsel',
+              label: 'Dürtüsel',
+              icon: Icons.nightlight_round,
               isActive: onlyImpulse,
               activeBackgroundColor: impulseBg,
               activeTextColor: context.accentRed,
@@ -566,6 +645,7 @@ class _QuickAndImpulseBar extends StatelessWidget {
 
 class _PillChip extends StatelessWidget {
   final String label;
+  final IconData? icon;
   final bool isActive;
   final Color? activeBackgroundColor;
   final Color? activeTextColor;
@@ -573,6 +653,7 @@ class _PillChip extends StatelessWidget {
 
   const _PillChip({
     required this.label,
+    this.icon,
     required this.isActive,
     required this.onTap,
     this.activeBackgroundColor,
@@ -612,13 +693,22 @@ class _PillChip extends StatelessWidget {
                   color: bgColor,
                   borderRadius: BorderRadius.circular(9999),
                 ),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: fgColor,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 14, color: fgColor),
+                      const SizedBox(width: 5),
+                    ],
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: fgColor,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -801,15 +891,26 @@ class _TransactionTile extends StatelessWidget {
                                     color: impulseBg,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
-                                  child: Text(
-                                    '🌙 Dürtüsel',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      color: context.accentRed,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.nightlight_round,
+                                        size: 14,
+                                        color: context.accentRed,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        'Dürtüsel',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          color: context.accentRed,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],

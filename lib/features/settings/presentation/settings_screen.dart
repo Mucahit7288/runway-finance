@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,7 +20,6 @@ import '../../dashboard/providers/capital_provider.dart';
 import '../../debts/providers/debts_provider.dart';
 import '../../subscriptions/providers/subscriptions_provider.dart';
 import '../../transactions/providers/account_provider.dart';
-import 'profile_security_screen.dart';
 import 'two_factor_setup_screen.dart';
 import 'widgets/settings_dialogs.dart';
 import 'widgets/settings_encrypted_backup_modal.dart';
@@ -42,9 +39,12 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen>
     with WidgetsBindingObserver {
   static const _nativeChannel = MethodChannel('com.leitawallet/native_bridge');
+  static const _twoFactorPrefsKey = 'security_two_factor_enabled';
   bool _notificationsEnabled = true;
   bool _isNotificationListenerEnabled = false;
   bool _flagSecureEnabled = false;
+  bool _twoFactorEnabled = false;
+  bool _showDevTools = false;
   bool _isSigningOut = false;
   String _selectedCurrency = 'TRY (₺)';
 
@@ -54,6 +54,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     WidgetsBinding.instance.addObserver(this);
     _refreshNotificationListenerStatus();
     _loadFlagSecurePreference();
+    _loadTwoFactorPreference();
   }
 
   Future<void> _loadFlagSecurePreference() async {
@@ -62,6 +63,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       final enabled = prefs.getBool('security_flag_secure') ?? false;
       if (mounted) {
         setState(() => _flagSecureEnabled = enabled);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _loadTwoFactorPreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final enabled = prefs.getBool(_twoFactorPrefsKey) ?? false;
+      if (mounted) {
+        setState(() => _twoFactorEnabled = enabled);
       }
     } catch (_) {}
   }
@@ -222,23 +233,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     icon: Icons.phonelink_lock_outlined,
                     title: 'İki Adımlı Doğrulama',
                     subtitleWidget: Text(
-                      'Aktif (Authenticator Uygulaması)',
+                      _twoFactorEnabled
+                          ? 'Aktif (Authenticator Uygulaması)'
+                          : 'Kapalı — Kurulum için dokunun',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: context.accentGreen,
+                        color: _twoFactorEnabled
+                            ? context.accentGreen
+                            : context.textMuted,
                       ),
                     ),
-                    onTap: () {
-                      Navigator.of(context).push(
+                    onTap: () async {
+                      await Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => const TwoFactorSetupScreen(
-                            isCurrentlyEnabled: true,
+                          builder: (_) => TwoFactorSetupScreen(
+                            isCurrentlyEnabled: _twoFactorEnabled,
                           ),
                         ),
                       );
+                      await _loadTwoFactorPreference();
                     },
                   ),
                 ],
@@ -356,15 +372,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               SettingsGroup(
                 children: [
                   SettingsNavRow(
-                    icon: Icons.sms_outlined,
-                    title: 'Banka SMS Simülatörü',
-                    subtitle: 'Gelen banka SMS bildirimini test et',
-                    trailing: 'Test Et',
-                    onTap: () =>
-                        SmsExpensePromptDialog.showSimulationDialog(context, ref),
-                  ),
-                  const SettingsDivider(),
-                  SettingsNavRow(
                     icon: Icons.notifications_on_outlined,
                     title: 'Banka Bildirim Dinleyici',
                     subtitleWidget: Text(
@@ -386,17 +393,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     trailing:
                         _isNotificationListenerEnabled ? 'Aktif' : 'İzin Ver',
                     onTap: _openNotificationListenerSettings,
-                  ),
-                  const SettingsDivider(),
-                  SettingsNavRow(
-                    icon: Icons.notifications_active_outlined,
-                    title: 'Akıllı Bildirim Testi',
-                    subtitle: 'Gün sonu & limit özet bildirimini tetikle',
-                    trailing: 'Gönder',
-                    onTap: () => SettingsDialogs.handleSmartNotificationTest(
-                      context,
-                      state,
-                    ),
                   ),
                 ],
               ),
@@ -547,26 +543,113 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     subtitle: 'AES-256 parola korumalı dışa/içe aktarım',
                     onTap: () => SettingsEncryptedBackupModal.show(context),
                   ),
-                  const SettingsDivider(),
-                  SettingsNavRow(
-                    icon: Icons.bug_report_outlined,
-                    title: 'Hata Günlüğü (Crash-Guard)',
-                    subtitle: 'Son yerel hataları tek dokunuşla kopyala',
-                    trailing: 'Kopyala',
-                    onTap: () => _copyCrashLogs(context),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // 9. Geliştirici & Tanılama Araçları (Varsayılan kapalı)
+              SettingsGroup(
+                children: [
+                  Semantics(
+                    button: true,
+                    expanded: _showDevTools,
+                    excludeSemantics: true,
+                    label: 'Geliştirici ve tanılama araçlarını aç/kapat',
+                    child: InkWell(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _showDevTools = !_showDevTools);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 13,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: context.surfaceLowColor,
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: Icon(
+                                Icons.developer_mode_outlined,
+                                size: 18,
+                                color: context.textMuted,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                'Geliştirici & Tanılama Araçları',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: context.textPrimary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              _showDevTools
+                                  ? Icons.expand_less
+                                  : Icons.expand_more,
+                              size: 20,
+                              color: context.textMuted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
+                  if (_showDevTools) ...[
+                    const SettingsDivider(),
+                    SettingsNavRow(
+                      icon: Icons.sms_outlined,
+                      title: 'Banka SMS Simülatörü',
+                      subtitle: 'Gelen banka SMS bildirimini test et',
+                      trailing: 'Test Et',
+                      onTap: () => SmsExpensePromptDialog.showSimulationDialog(
+                        context,
+                        ref,
+                      ),
+                    ),
+                    const SettingsDivider(),
+                    SettingsNavRow(
+                      icon: Icons.notifications_active_outlined,
+                      title: 'Akıllı Bildirim Testi',
+                      subtitle: 'Gün sonu & limit özet bildirimini tetikle',
+                      trailing: 'Gönder',
+                      onTap: () => SettingsDialogs.handleSmartNotificationTest(
+                        context,
+                        state,
+                      ),
+                    ),
+                    const SettingsDivider(),
+                    SettingsNavRow(
+                      icon: Icons.bug_report_outlined,
+                      title: 'Hata Günlüğü (Crash-Guard)',
+                      subtitle: 'Son yerel hataları tek dokunuşla kopyala',
+                      trailing: 'Kopyala',
+                      onTap: () => _copyCrashLogs(context),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 24),
 
-              // 9. Çıkış Butonu
+              // 10. Çıkış Butonu
               SettingsSignOutButton(
                 isLoading: _isSigningOut,
                 onTap: _handleSignOut,
               ),
               const SizedBox(height: 20),
 
-              // 10. Versiyon Bilgisi
+              // 11. Versiyon Bilgisi
               const SettingsVersionInfo(),
             ],
           ),
@@ -576,10 +659,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   }
 
   PreferredSizeWidget _buildAppBar() {
-    final user = ref.watch(authProvider);
-    final hasImage = user.hasProfileImage;
-    final imagePath = user.profileImagePath;
-
     return AppBar(
       backgroundColor: context.cardColor.withValues(alpha: 0.92),
       elevation: 0,
@@ -595,48 +674,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           color: context.textPrimary,
         ),
       ),
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: IconButton(
-            tooltip: 'Profil ve Güvenlik',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const ProfileSecurityScreen(),
-                ),
-              );
-            },
-            icon: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: hasImage ? Colors.transparent : context.primaryButtonBg,
-              ),
-              child: hasImage && imagePath != null
-                  ? ClipOval(
-                      child: Image.file(
-                        File(imagePath),
-                        width: 34,
-                        height: 34,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Icon(
-                          Icons.person,
-                          size: 18,
-                          color: context.primaryButtonFg,
-                        ),
-                      ),
-                    )
-                  : Icon(
-                      Icons.person,
-                      size: 18,
-                      color: context.primaryButtonFg,
-                    ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 

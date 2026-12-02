@@ -10,7 +10,7 @@ import '../../../../main.dart' show currentTabProvider;
 import '../../../auth/providers/auth_provider.dart';
 import '../notifications_screen.dart';
 
-/// Minimalist Dashboard üst başlığı: selamlama + canlı durum + cüzdan/bildirim/profil aksiyonları.
+/// Minimalist Dashboard üst başlığı: selamlama + canlı durum + bildirim/profil aksiyonları.
 class DashboardHeader extends ConsumerWidget {
   const DashboardHeader({super.key});
 
@@ -83,15 +83,6 @@ class DashboardHeader extends ConsumerWidget {
               ),
             ],
           ),
-        ),
-        const SizedBox(width: 8),
-        _HeaderIconAction(
-          icon: Icons.account_balance_wallet_outlined,
-          semanticsLabel: 'Cüzdanım',
-          onTap: () {
-            HapticFeedback.selectionClick();
-            ref.read(currentTabProvider.notifier).state = 0;
-          },
         ),
         const SizedBox(width: 8),
         _HeaderIconAction(

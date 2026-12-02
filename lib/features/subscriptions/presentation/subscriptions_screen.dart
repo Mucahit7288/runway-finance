@@ -43,8 +43,10 @@ class SubscriptionsScreen extends ConsumerWidget {
               const SizedBox(height: 16),
 
               // 2. Yeni Abonelik Ekle Butonu
-              SubscriptionAddButton(onTap: () => _showAddSheet(context)),
-              const SizedBox(height: 20),
+              if (allItems.isNotEmpty) ...[
+                SubscriptionAddButton(onTap: () => _showAddSheet(context)),
+                const SizedBox(height: 20),
+              ],
 
               // 3. Bölüm başlığı
               SubscriptionSectionHeader(activeCount: state.activeCount),

@@ -40,18 +40,11 @@ class _ProfileSecurityScreenState extends ConsumerState<ProfileSecurityScreen> {
 
   final List<ActiveDevice> _devices = const [
     ActiveDevice(
-      name: 'iPhone 15 Pro',
-      location: 'İstanbul, TR',
+      name: 'Bu Cihaz (Android)',
+      location: 'Aktif Oturum',
       statusText: 'Şu an aktif',
       isCurrentDevice: true,
       icon: Icons.smartphone,
-    ),
-    ActiveDevice(
-      name: 'MacBook Pro 16"',
-      location: 'İstanbul, TR',
-      statusText: '2 gün önce',
-      isCurrentDevice: false,
-      icon: Icons.laptop_mac,
     ),
   ];
 

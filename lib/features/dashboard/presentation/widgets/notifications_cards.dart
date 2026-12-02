@@ -3,33 +3,48 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
+import '../../../../core/utils/calculation_utils.dart';
 import 'notifications_models.dart';
 
-// ── 1. Kritik Bütçe Aşımı Kartı ──────────────────────────────────────────────
+// ── 1. Kritik Bütçe & Anomali Uyarı Kartı ───────────────────────────────────
 
 class NotificationsCriticalCard extends StatelessWidget {
   final NotifItem item;
-  final double budgetLimit;
-  final double spentAmount;
+  final double? budgetLimit;
+  final double? spentAmount;
   final VoidCallback onClose;
-  final VoidCallback onUpdateBudget;
-  final VoidCallback onInspectExpenses;
+  final VoidCallback? onUpdateBudget;
+  final VoidCallback? onInspectExpenses;
+  final String updateBudgetLabel;
+  final String inspectExpensesLabel;
 
   const NotificationsCriticalCard({
     super.key,
     required this.item,
-    required this.budgetLimit,
-    required this.spentAmount,
+    this.budgetLimit,
+    this.spentAmount,
     required this.onClose,
-    required this.onUpdateBudget,
-    required this.onInspectExpenses,
+    this.onUpdateBudget,
+    this.onInspectExpenses,
+    this.updateBudgetLabel = 'Limiti Güncelle',
+    this.inspectExpensesLabel = 'Harcamaları İncele',
   });
 
   @override
   Widget build(BuildContext context) {
-    final double overrun = spentAmount - budgetLimit;
-    final double overrunPercent = (spentAmount / budgetLimit) * 100;
-    final bool isOver = overrun > 0;
+    final bool hasBudgetBar =
+        budgetLimit != null && budgetLimit! > 0 && spentAmount != null;
+    final double ratio = hasBudgetBar ? (spentAmount! / budgetLimit!) : 0.0;
+    final double overrunPercent = ratio * 100.0;
+    final bool isOver = hasBudgetBar ? spentAmount! >= budgetLimit! : item.isUrgent;
+    final Color alertColor = isOver
+        ? context.accentRed
+        : (context.isDark ? AppColors.warning : AppColors.onWarningContainer);
+    final Color iconBgColor = isOver
+        ? (context.isDark
+            ? context.accentRed.withValues(alpha: 0.16)
+            : AppColors.errorContainer.withValues(alpha: 0.6))
+        : AppColors.warning.withValues(alpha: context.isDark ? 0.18 : 0.16);
 
     return Container(
       decoration: BoxDecoration(
@@ -50,7 +65,7 @@ class NotificationsCriticalCard extends StatelessWidget {
           children: [
             Container(
               width: 5,
-              color: isOver ? context.accentRed : context.accentGreen,
+              color: alertColor,
             ),
             Expanded(
               child: Padding(
@@ -65,26 +80,15 @@ class NotificationsCriticalCard extends StatelessWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: isOver
-                                ? (context.isDark
-                                    ? context.accentRed.withValues(alpha: 0.16)
-                                    : AppColors.errorContainer
-                                        .withValues(alpha: 0.6))
-                                : (context.isDark
-                                    ? context.accentGreen
-                                        .withValues(alpha: 0.16)
-                                    : AppColors.secondaryContainer
-                                        .withValues(alpha: 0.6)),
+                            color: iconBgColor,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             isOver
                                 ? Icons.warning_amber_rounded
-                                : Icons.check_circle,
+                                : Icons.notifications_active_outlined,
                             size: 22,
-                            color: isOver
-                                ? context.accentRed
-                                : context.accentGreen,
+                            color: alertColor,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -113,7 +117,7 @@ class NotificationsCriticalCard extends StatelessWidget {
                                       height: 8,
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
-                                        color: context.accentRed,
+                                        color: alertColor,
                                       ),
                                     ),
                                   ],
@@ -132,151 +136,112 @@ class NotificationsCriticalCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        GestureDetector(
-                          onTap: onClose,
-                          child: Container(
-                            width: 32,
-                            height: 32,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.transparent,
-                            ),
-                            child: Icon(
-                              Icons.close,
-                              size: 18,
-                              color: context.textMuted,
-                            ),
+                        IconButton(
+                          onPressed: onClose,
+                          tooltip: 'Kapat',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 32,
+                            minHeight: 32,
+                          ),
+                          icon: Icon(
+                            Icons.close,
+                            size: 18,
+                            color: context.textMuted,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 10),
-                    RichText(
-                      text: TextSpan(
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: context.textMuted,
-                          height: 1.5,
-                        ),
-                        children: [
-                          const TextSpan(text: 'Bu ay belirlenen '),
-                          TextSpan(
-                            text: '₺${budgetLimit.toStringAsFixed(0)}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: context.textPrimary,
-                            ),
-                          ),
-                          const TextSpan(text: ' bütçesini '),
-                          if (isOver) ...[
-                            TextSpan(
-                              text: '₺${overrun.toStringAsFixed(0)}',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: context.accentRed,
-                              ),
-                            ),
-                            TextSpan(
-                              text:
-                                  ' aştınız (%${overrunPercent.toStringAsFixed(1)} kullanım). Kalan 18 gün için harcama kısıtlaması önerilir.',
-                            ),
-                          ] else ...[
-                            TextSpan(
-                              text:
-                                  'kontrol altında tutuyorsunuz. Tebrikler!',
-                              style: TextStyle(
-                                color: context.accentGreen,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ],
+                    Text(
+                      item.body,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: context.textMuted,
+                        height: 1.5,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Kullanılan: ₺${spentAmount.toStringAsFixed(2).replaceAll('.', ',')}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: context.textMuted,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                isOver
-                                    ? '%${overrunPercent.toStringAsFixed(1)} Aşıldı'
-                                    : '%${overrunPercent.toStringAsFixed(1)} Bütçe İçi',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: isOver
-                                      ? context.accentRed
-                                      : context.accentGreen,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: Row(
+                    if (hasBudgetBar) ...[
+                      const SizedBox(height: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Expanded(
-                                flex: isOver
-                                    ? 85
-                                    : overrunPercent.round().clamp(1, 100),
-                                child: Container(
-                                  height: 8,
-                                  color: context.accentGreen,
-                                ),
-                              ),
-                              if (isOver)
-                                Expanded(
-                                  flex: 15,
-                                  child: Container(
-                                    height: 8,
-                                    color: context.accentRed,
+                                child: Text(
+                                  'Kullanılan: ${CalculationUtils.formatCurrency(spentAmount!)} / ${CalculationUtils.formatCurrency(budgetLimit!)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: context.textMuted,
                                   ),
                                 ),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  isOver
+                                      ? '%${overrunPercent.toStringAsFixed(0)} Aşıldı'
+                                      : '%${overrunPercent.toStringAsFixed(0)} Kullanım',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: alertColor,
+                                  ),
+                                ),
+                              ),
                             ],
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: NotificationsActionButton(
-                            label: 'Bütçeyi Güncelle',
-                            isPrimary: true,
-                            onTap: onUpdateBudget,
+                          const SizedBox(height: 6),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: Container(
+                              height: 8,
+                              width: double.infinity,
+                              color: context.surfaceMidColor,
+                              alignment: Alignment.centerLeft,
+                              child: FractionallySizedBox(
+                                widthFactor: ratio.clamp(0.0, 1.0),
+                                child: Container(
+                                  height: 8,
+                                  color: alertColor,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: NotificationsActionButton(
-                            label: 'Harcamaları İncele',
-                            isPrimary: false,
-                            onTap: onInspectExpenses,
-                          ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
+                    if (onUpdateBudget != null || onInspectExpenses != null) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          if (onUpdateBudget != null)
+                            Expanded(
+                              child: NotificationsActionButton(
+                                label: updateBudgetLabel,
+                                isPrimary: true,
+                                onTap: onUpdateBudget!,
+                              ),
+                            ),
+                          if (onUpdateBudget != null && onInspectExpenses != null)
+                            const SizedBox(width: 10),
+                          if (onInspectExpenses != null)
+                            Expanded(
+                              child: NotificationsActionButton(
+                                label: inspectExpensesLabel,
+                                isPrimary: onUpdateBudget == null,
+                                onTap: onInspectExpenses!,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -564,15 +529,29 @@ class NotificationsLoanReminderCard extends StatelessWidget {
   }
 }
 
-// ── 3. Spotify Abonelik Hatırlatma Kartı ─────────────────────────────────────
+// ── 3. Abonelik Hatırlatma Kartı ─────────────────────────────────────────────
 
 class NotificationsSubscriptionCard extends StatelessWidget {
   final NotifItem item;
+  final String? accountLabel;
+  final String? emoji;
+  final VoidCallback? onClose;
+  final VoidCallback? onPayNow;
 
-  const NotificationsSubscriptionCard({super.key, required this.item});
+  const NotificationsSubscriptionCard({
+    super.key,
+    required this.item,
+    this.accountLabel,
+    this.emoji,
+    this.onClose,
+    this.onPayNow,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final accentColor =
+        item.isUrgent ? context.accentRed : context.accentGreen;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -598,26 +577,46 @@ class NotificationsSubscriptionCard extends StatelessWidget {
                   color: context.surfaceMidColor,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  Icons.subscriptions_outlined,
-                  size: 22,
-                  color: context.textPrimary,
-                ),
+                alignment: Alignment.center,
+                child: emoji != null && emoji!.isNotEmpty
+                    ? Text(emoji!, style: const TextStyle(fontSize: 20))
+                    : Icon(
+                        Icons.subscriptions_outlined,
+                        size: 22,
+                        color: context.textPrimary,
+                      ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: context.textPrimary,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: context.textPrimary,
+                            ),
+                          ),
+                        ),
+                        if (item.isUnread) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: accentColor,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     Text(
                       item.timeLabel,
@@ -625,35 +624,37 @@ class NotificationsSubscriptionCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
-                        color: context.textMuted,
+                        fontWeight: FontWeight.w600,
+                        color: accentColor,
                       ),
                     ),
                   ],
                 ),
               ),
+              if (onClose != null)
+                IconButton(
+                  onPressed: onClose,
+                  tooltip: 'Kapat',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  icon: Icon(
+                    Icons.close,
+                    size: 18,
+                    color: context.textMuted,
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 10),
-          RichText(
-            text: TextSpan(
-              style: TextStyle(
-                fontSize: 14,
-                color: context.textMuted,
-                height: 1.5,
-              ),
-              children: [
-                const TextSpan(text: 'Yarın '),
-                TextSpan(
-                  text: '₺89,99',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: context.textPrimary,
-                  ),
-                ),
-                const TextSpan(
-                  text: ' tutarındaki aylık yenileme ücreti tahsil edilecek.',
-                ),
-              ],
+          Text(
+            item.body,
+            style: TextStyle(
+              fontSize: 14,
+              color: context.textMuted,
+              height: 1.5,
             ),
           ),
           const SizedBox(height: 12),
@@ -673,14 +674,16 @@ class NotificationsSubscriptionCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.credit_card_outlined,
+                        Icons.account_balance_wallet_outlined,
                         size: 15,
                         color: context.textMuted,
                       ),
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
-                          'Mastercard (•••• 8821)',
+                          accountLabel != null && accountLabel!.isNotEmpty
+                              ? accountLabel!
+                              : 'Abonelik Ödemesi',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -693,41 +696,39 @@ class NotificationsSubscriptionCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Flexible(
-                flex: 0,
-                child: GestureDetector(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Spotify Premium aboneliği aktif durumda.'),
-                      ),
-                    );
-                  },
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
+              if (onPayNow != null) ...[
+                const SizedBox(width: 10),
+                Flexible(
+                  flex: 0,
+                  child: Material(
+                    color: AppColors.secondary,
+                    borderRadius: BorderRadius.circular(20),
+                    child: InkWell(
+                      onTap: () {
+                        HapticFeedback.lightImpact();
+                        onPayNow!();
+                      },
+                      borderRadius: BorderRadius.circular(20),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
                         child: Text(
-                          'Aboneliği Yönet',
+                          'Ödendi İşaretle',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: context.textPrimary,
+                            color: Colors.white,
                           ),
                         ),
                       ),
-                      Icon(
-                        Icons.chevron_right,
-                        size: 16,
-                        color: context.textPrimary,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ],
@@ -736,12 +737,19 @@ class NotificationsSubscriptionCard extends StatelessWidget {
   }
 }
 
-// ── 4. Haftalık Özet Insight Kartı ───────────────────────────────────────────
+// ── 4. Akıllı Analiz / Insight Kartı ──────────────────────────────────────────
 
 class NotificationsInsightCard extends StatelessWidget {
   final NotifItem item;
+  final List<String> tags;
+  final VoidCallback? onClose;
 
-  const NotificationsInsightCard({super.key, required this.item});
+  const NotificationsInsightCard({
+    super.key,
+    required this.item,
+    this.tags = const [],
+    this.onClose,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -783,15 +791,32 @@ class NotificationsInsightCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: context.textPrimary,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: context.textPrimary,
+                            ),
+                          ),
+                        ),
+                        if (item.isUnread) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: context.accentGreen,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     Text(
                       item.timeLabel,
@@ -805,142 +830,51 @@ class NotificationsInsightCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onClose != null)
+                IconButton(
+                  onPressed: onClose,
+                  tooltip: 'Kapat',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  icon: Icon(
+                    Icons.close,
+                    size: 18,
+                    color: context.textMuted,
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 10),
-          RichText(
-            text: TextSpan(
-              style: TextStyle(
-                fontSize: 14,
-                color: context.textMuted,
-                height: 1.5,
-              ),
-              children: [
-                const TextSpan(text: 'Geçen haftaya göre '),
-                TextSpan(
-                  text: '%14 daha az',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: context.accentGreen,
-                  ),
-                ),
-                const TextSpan(text: ' harcadınız ve toplam '),
-                TextSpan(
-                  text: '₺1.420',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: context.accentGreen,
-                  ),
-                ),
-                const TextSpan(
-                  text: ' tasarruf ettiniz! Harika bir disiplin sergilediniz.',
-                ),
-              ],
+          Text(
+            item.body,
+            style: TextStyle(
+              fontSize: 14,
+              color: context.textMuted,
+              height: 1.5,
             ),
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _InsightChip(
-                icon: Icons.trending_up,
-                label: '+₺1.420 Tasarruf',
-                bgColor: context.isDark
-                    ? context.accentGreen.withValues(alpha: 0.18)
-                    : AppColors.secondaryContainer,
-                fgColor: context.accentGreen,
-              ),
-              _InsightChip(
-                icon: Icons.arrow_downward,
-                label: '%14 Düşüş',
-                bgColor: context.isDark
-                    ? context.accentGreen.withValues(alpha: 0.12)
-                    : AppColors.secondaryContainer.withValues(alpha: 0.4),
-                fgColor: context.accentGreen,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Material(
-            color: context.surfaceMidColor,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              onTap: () {
-                showModalBottomSheet(
-                  context: context,
-                  backgroundColor: context.cardColor,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(24),
+          if (tags.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: tags
+                  .map(
+                    (tag) => _InsightChip(
+                      icon: Icons.auto_awesome,
+                      label: tag,
+                      bgColor: context.isDark
+                          ? context.accentGreen.withValues(alpha: 0.16)
+                          : AppColors.secondaryContainer.withValues(alpha: 0.5),
+                      fgColor: context.accentGreen,
                     ),
-                  ),
-                  builder: (sheetCtx) => Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: 16),
-                          decoration: BoxDecoration(
-                            color: sheetCtx.borderSubtle,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                        Text(
-                          'Haftalık Tasarruf Özeti',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: sheetCtx.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Tasarruf edilen toplam ₺1.420,00 bütçe hedeflerinize eklendi. Tebrikler!',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: sheetCtx.textMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 12,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.analytics_outlined,
-                      size: 18,
-                      color: context.textPrimary,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        'Raporu Görüntüle',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: context.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+                  )
+                  .toList(),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -1067,6 +1001,72 @@ class NotificationsSecurityCard extends StatelessWidget {
               fontSize: 14,
               color: context.textMuted,
               height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Boş Durum Kartı ──────────────────────────────────────────────────────────
+
+class NotificationsEmptyState extends StatelessWidget {
+  const NotificationsEmptyState({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      decoration: BoxDecoration(
+        color: context.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: context.isDark
+                  ? context.accentGreen.withValues(alpha: 0.16)
+                  : AppColors.secondaryContainer.withValues(alpha: 0.45),
+            ),
+            child: Icon(
+              Icons.check_circle_outline_rounded,
+              size: 28,
+              color: context.accentGreen,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Her şey yolunda!',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: context.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Aktif bütçe uyarısı veya yaklaşan ödeme bildiriminiz bulunmuyor.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.45,
+              color: context.textMuted,
             ),
           ),
         ],

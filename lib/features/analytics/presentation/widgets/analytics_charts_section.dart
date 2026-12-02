@@ -805,6 +805,7 @@ class BurnRateCard extends StatelessWidget {
     final burnPercent = monthsLeft != null
         ? (monthsLeft! / 12.0).clamp(0.0, 1.0)
         : 0.0;
+    final hasBalance = availableBalance > 0;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -835,7 +836,9 @@ class BurnRateCard extends StatelessWidget {
                 child: Icon(
                   Icons.hourglass_bottom_outlined,
                   size: 20,
-                  color: isSafe ? context.accentGreen : context.accentRed,
+                  color: !hasBalance
+                      ? context.textMuted
+                      : (isSafe ? context.accentGreen : context.accentRed),
                 ),
               ),
               const SizedBox(width: 12),
@@ -869,24 +872,33 @@ class BurnRateCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isSafe
-                      ? (context.isDark
-                          ? context.accentGreen.withValues(alpha: 0.18)
-                          : AppColors.secondaryFixed)
-                      : (context.isDark
-                          ? context.accentRed.withValues(alpha: 0.18)
-                          : AppColors.errorContainer),
+                  color: !hasBalance
+                      ? context.surfaceLowColor
+                      : (isSafe
+                          ? (context.isDark
+                              ? context.accentGreen.withValues(alpha: 0.18)
+                              : AppColors.secondaryFixed)
+                          : (context.isDark
+                              ? context.accentRed.withValues(alpha: 0.18)
+                              : AppColors.errorContainer)),
                   borderRadius: BorderRadius.circular(20),
+                  border: !hasBalance
+                      ? Border.all(color: context.borderSubtle)
+                      : null,
                 ),
                 child: Text(
-                  isSafe ? 'GÜVENLİ' : 'RİSKLİ',
+                  !hasBalance
+                      ? 'VERİ YOK'
+                      : (isSafe ? 'GÜVENLİ' : 'RİSKLİ'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
-                    color: isSafe ? context.accentGreen : context.accentRed,
+                    color: !hasBalance
+                        ? context.textMuted
+                        : (isSafe ? context.accentGreen : context.accentRed),
                   ),
                 ),
               ),

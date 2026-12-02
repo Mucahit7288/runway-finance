@@ -401,7 +401,7 @@ void main() {
         expect(find.text('Gece siparişi'), findsOneWidget);
 
         // Impulse filter (.first is the filter chip above the list)
-        final impulseChip = find.text('🌙 Dürtüsel').first;
+        final impulseChip = find.text('Dürtüsel').first;
         await tester.ensureVisible(impulseChip);
         await tester.pumpAndSettle();
         await tester.tap(impulseChip);

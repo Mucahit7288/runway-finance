@@ -22,17 +22,22 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  late int _currentSubTab;
 
   @override
   void initState() {
     super.initState();
     final initialIndex = ref.read(walletInitialSubTabProvider);
+    _currentSubTab = (initialIndex >= 0 && initialIndex < 2) ? initialIndex : 0;
     _tabController = TabController(
       length: 2,
       vsync: this,
-      initialIndex: (initialIndex >= 0 && initialIndex < 2) ? initialIndex : 0,
+      initialIndex: _currentSubTab,
     );
     _tabController.addListener(() {
+      if (mounted && _currentSubTab != _tabController.index) {
+        setState(() => _currentSubTab = _tabController.index);
+      }
       if (!_tabController.indexIsChanging) {
         ref.read(walletInitialSubTabProvider.notifier).state =
             _tabController.index;
@@ -105,14 +110,18 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen>
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Yeni İşlem Ekle',
-        onPressed: () => _showAddSheet(context),
-        backgroundColor: context.primaryButtonBg,
-        foregroundColor: context.primaryButtonFg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: const Icon(Icons.add, size: 28),
-      ),
+      floatingActionButton: _currentSubTab == 1
+          ? FloatingActionButton(
+              tooltip: 'Yeni İşlem Ekle',
+              onPressed: () => _showAddSheet(context),
+              backgroundColor: context.primaryButtonBg,
+              foregroundColor: context.primaryButtonFg,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(Icons.add, size: 28),
+            )
+          : null,
     );
   }
 

@@ -12,7 +12,6 @@ import '../../../services/ai_vision_service.dart';
 import '../../../widgets/voice_command_sheet.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/capital_provider.dart';
-import '../../settings/presentation/profile_security_screen.dart';
 import '../providers/account_provider.dart';
 import 'widgets/add_tx_account_section.dart';
 import 'widgets/add_tx_ai_banner.dart';
@@ -529,43 +528,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         ),
       ),
       centerTitle: true,
-      actions: [
-        IconButton(
-          icon: Icon(
-            Icons.mic_none_outlined,
-            size: 22,
-            color: context.textPrimary,
-          ),
-          tooltip: 'Sesli komut',
-          onPressed: () =>
-              VoiceCommandSheet.show(context, ref, replaceCurrentRoute: true),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(right: 14),
-          child: GestureDetector(
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const ProfileSecurityScreen(),
-                ),
-              );
-            },
-            child: Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: context.primaryButtonBg,
-              ),
-              child: Icon(
-                Icons.person,
-                size: 16,
-                color: context.primaryButtonFg,
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
