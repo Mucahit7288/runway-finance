@@ -52,6 +52,7 @@ class AppColors {
   // ── Durum renkleri ───────────────────────────────────
   static const Color success = Color(0xFF006C49); // secondary ile aynı
   static const Color warning = Color(0xFFFFAB00);
+  static const Color onWarningContainer = Color(0xFFB45309); // WCAG AA >= 5.0:1 on white
   static const Color danger = Color(0xFFBA1A1A); // error ile aynı
   static const Color info = Color(0xFF2979FF);
 

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../../main.dart' show currentTabProvider;
 import '../../../subscriptions/providers/subscriptions_provider.dart';
@@ -52,7 +53,7 @@ class UpcomingBillsPreview extends ConsumerWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Yaklaşan Ödemeler',
                 maxLines: 1,
@@ -60,7 +61,7 @@ class UpcomingBillsPreview extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
             ),
@@ -74,7 +75,7 @@ class UpcomingBillsPreview extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
@@ -82,13 +83,13 @@ class UpcomingBillsPreview extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                   Icon(
                     Icons.chevron_right,
                     size: 16,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ],
               ),
@@ -98,9 +99,13 @@ class UpcomingBillsPreview extends ConsumerWidget {
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.surfaceVariant),
+            border: Border.all(
+              color: context.isDark
+                  ? context.borderSubtle
+                  : AppColors.surfaceVariant,
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.03),
@@ -118,17 +123,17 @@ class UpcomingBillsPreview extends ConsumerWidget {
                   },
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 56),
-                    child: const Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
                       child: Row(
                         children: [
                           Icon(
                             Icons.event_available_outlined,
                             size: 20,
-                            color: AppColors.secondary,
+                            color: context.accentGreen,
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               'Ödenmemiş yaklaşan fatura yok',
@@ -136,24 +141,24 @@ class UpcomingBillsPreview extends ConsumerWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.onSurfaceVariant,
+                                color: context.textMuted,
                               ),
                             ),
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Text(
                             'Abonelikler',
                             maxLines: 1,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                           Icon(
                             Icons.chevron_right,
                             size: 16,
-                            color: AppColors.onSurface,
+                            color: context.textPrimary,
                           ),
                         ],
                       ),
@@ -181,16 +186,19 @@ class UpcomingBillsPreview extends ConsumerWidget {
                                 height: 38,
                                 decoration: BoxDecoration(
                                   color: isUrgent
-                                      ? AppColors.errorContainer
-                                      : AppColors.surfaceContainer,
+                                      ? (context.isDark
+                                          ? context.accentRed
+                                              .withValues(alpha: 0.16)
+                                          : AppColors.errorContainer)
+                                      : context.surfaceMidColor,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Icon(
                                   _iconForSubscription(sub.name),
                                   size: 19,
                                   color: isUrgent
-                                      ? AppColors.error
-                                      : AppColors.onSurfaceVariant,
+                                      ? context.accentRed
+                                      : context.textMuted,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -203,10 +211,10 @@ class UpcomingBillsPreview extends ConsumerWidget {
                                       sub.name,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.onSurface,
+                                        color: context.textPrimary,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -220,8 +228,8 @@ class UpcomingBillsPreview extends ConsumerWidget {
                                             ? FontWeight.w600
                                             : FontWeight.w400,
                                         color: isUrgent
-                                            ? AppColors.error
-                                            : AppColors.onSurfaceVariant,
+                                            ? context.accentRed
+                                            : context.textMuted,
                                       ),
                                     ),
                                   ],
@@ -231,11 +239,13 @@ class UpcomingBillsPreview extends ConsumerWidget {
                               Text(
                                 CalculationUtils.formatCurrency(sub.amount),
                                 maxLines: 1,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.onSurface,
-                                  fontFeatures: [FontFeature.tabularFigures()],
+                                  color: context.textPrimary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ],
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -285,17 +295,17 @@ class UpcomingBillsPreview extends ConsumerWidget {
                                             vertical: 7,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: AppColors.onSurface,
+                                            color: context.primaryButtonBg,
                                             borderRadius:
                                                 BorderRadius.circular(10),
                                           ),
-                                          child: const Text(
+                                          child: Text(
                                             'Öde',
                                             maxLines: 1,
                                             style: TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
-                                              color: Colors.white,
+                                              color: context.primaryButtonFg,
                                             ),
                                           ),
                                         ),
@@ -308,10 +318,12 @@ class UpcomingBillsPreview extends ConsumerWidget {
                           ),
                         ),
                         if (!isLast)
-                          const Divider(
+                          Divider(
                             height: 1,
                             indent: 64,
-                            color: AppColors.surfaceVariant,
+                            color: context.isDark
+                                ? context.borderSubtle
+                                : AppColors.surfaceVariant,
                           ),
                       ],
                     );

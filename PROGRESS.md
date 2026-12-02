@@ -4,8 +4,8 @@
 > **Çalışma Dizini:** `c:\Users\muham\OneDrive\Desktop\PROJELER\LeitaWalleT\LeitaWalletApp`  
 > **Git Remote / Branch:** `https://github.com/Mucahit7288/LeitaWalletApp` (`main`)  
 > **Başlangıç Referans Commit:** `e57b55d` (`fix(wallet): resolve 15px RenderFlex overflow in upcoming payments header row`)  
-> **Son Güncelleme (UTC):** `2026-12-01T22:41Z`  
-> **Genel Durum:** 🟢 v1.0 (0–6), v1.1 (1–5) ve **v1.2 Otonom Gece Yükseltmesi** Tamamlandı & `main` Dalına Birleştirildi (`175/175` test, `analyze` 0, Emülatör `integration_test` + `monkey` 0 çökme, Split-ABI APK `49.46 MB`)
+> **Son Güncelleme (UTC):** `2026-12-02T08:10Z`  
+> **Genel Durum:** 🟢 v1.0 (0–6), v1.1 (1–5), v1.2 Gece Yükseltmesi ve **v1.3 Cila & Derin QA Sprinti** Tamamlandı & `main` Dalına Birleştirildi (`181/181` test, `analyze` 0, Emülatör `360x640` Açık+Koyu `integration_test` + 500 olaylı `monkey` 0 çökme, Split-ABI ARM64 APK `47.72 MB`)
 
 ---
 
@@ -70,6 +70,7 @@
 | v1.1 Aşama 4 | `[x]` | `lib/services/cloud_sync_service.dart`, `account_provider.dart`, `capital_provider.dart`, `subscriptions_provider.dart`, `debts_provider.dart`, `settings_screen.dart`, `firestore.rules`, `test/services/cloud_sync_tombstone_test.dart` | `6341234` | Abonelik/Borç iki yönlü sync + `isDeleted` tombstone takibi + `firestore.rules`; 74/74 test, analyze 0. |
 | v1.1 Aşama 5 | `[x]` | `AI_CONTEXT.md`, `PROGRESS.md`, `walkthrough.md` (artifact) | `1cd6837` | Split-ABI Release APK (`arm64-v8a: 48.5 MB`, `armeabi-v7a: 42.7 MB`, `x86_64: 50.6 MB`), 74/74 test, analyze 0, final doküman & push. |
 | v1.2 Faz 1–4 | `[x]` | ProGuard R8 + `CrashLogService`, `test/sms_parser_test.dart` (60), Share Sheet + offline kuyruk + ön işleme, `financial_intelligence_service.dart`, `FLAG_SECURE` + PBKDF2/AES `.leitabackup`, <750 satır modülerleştirme, `integration_test/app_test.dart`, Koyu Tema & `AUTONOMOUS_CHANGELOG.md` | `autonomous/nightly-v1.2 -> main` | Açılış çökmesi çözüldü (`PID` hayatta); `175/175` test + emülatör `360x640` integration_test + 400 olaylı `monkey` (0 çökme), `analyze` 0, **`app-arm64-v8a-release.apk` (`49.46 MB`)**. |
+| v1.3 Cila Sprinti | `[x]` | `lib/core/theme/theme_colors.dart`, `app_colors.dart` (`onWarningContainer`), kalan 5 büyük ekran modülerleştirildi (`<720` satır), 5 ana sekme + `AiAdvisorScreen` gerçek Koyu Mod + Top-10 A11y (`Semantics`/`tooltip`), ~1,85 MB kullanılmayan PNG temizliği, `v1_2_interactive_features_test.dart`, genişletilmiş `integration_test/app_test.dart` | `autonomous/polish-v1.3 -> main` | `flutter analyze` **0 sorun**, **`181/181`** test, emülatör `360x640` Açık+Koyu integration_test + **500 olaylı `monkey` (0 çökme)**, **`app-arm64-v8a-release.apk` (`47.72 MB`)**. |
 
 ---
 
@@ -77,12 +78,12 @@
 
 | Kontrol | Kapsam / Komut | Sonuç | Tarih (UTC) | Detay |
 |---|---|---|---|---|
-| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-12-01T22:39Z` | `No issues found!` |
-| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (175/175 geçti) | `2026-12-01T22:39Z` | Tüm v1.0, v1.1 ve v1.2 testleri (175/175) geçti |
-| Emülatör Integration Testi | `flutter test integration_test/app_test.dart -d emulator-5554` (`360x640`) | ✅ Başarılı (1/1 geçti) | `2026-12-01T22:33Z` | Android 34 emülatöründe 5 sekme taşmasız gezildi |
-| Emülatör Monkey Stres Testi | `adb shell monkey -p com.leita.leita_wallet ... -v 400` | ✅ Başarılı (0 çökme) | `2026-12-01T22:38Z` | 400 rastgele dokunma/kaydırma/navigasyon sonrası `PID=7458` hayatta |
-| Universal Release APK | `C:\src\flutter\bin\flutter.bat build apk --release` | ✅ Başarılı (`114.53 MB`) | `2026-12-01T22:36Z` | `build\app\outputs\flutter-apk\app-release.apk` |
-| Split-ABI Release APK | `C:\src\flutter\bin\flutter.bat build apk --release --split-per-abi` | ✅ Başarılı (`49.46 MB` ARM64) | `2026-12-01T22:37Z` | `app-arm64-v8a-release.apk` (`49.46 MB`), `app-armeabi-v7a-release.apk` (`43.65 MB`), `app-x86_64-release.apk` (`51.5 MB`) |
+| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-12-02T08:02Z` | `No issues found!` |
+| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (181/181 geçti) | `2026-12-02T08:02Z` | Tüm v1.0, v1.1, v1.2 ve v1.3 (`v1_2_interactive_features_test.dart` dahil) testleri geçti |
+| Emülatör Integration Testi | `flutter test integration_test/app_test.dart -d emulator-5554` (`360x640`) | ✅ Başarılı (1/1 geçti) | `2026-12-02T08:04Z` | Açık + Koyu tema 5 sekme + `Gider Ekle` (`+100 ₺`) akışı taşmasız geçti |
+| Emülatör Monkey Stres Testi | `adb shell monkey -p com.leita.leita_wallet ... -v 500` | ✅ Başarılı (0 çökme) | `2026-12-02T08:08Z` | 500 rastgele dokunma/kaydırma/navigasyon sonrası `PID=10603` hayatta, 0 exception |
+| Universal Release APK | `C:\src\flutter\bin\flutter.bat build apk --release` | ✅ Başarılı (`112.92 MB`) | `2026-12-02T08:07Z` | `build\app\outputs\flutter-apk\app-release.apk` (~1,61 MB küçüldü) |
+| Split-ABI Release APK | `C:\src\flutter\bin\flutter.bat build apk --release --split-per-abi` | ✅ Başarılı (`47.72 MB` ARM64) | `2026-12-02T08:08Z` | `app-arm64-v8a-release.apk` (`47.72 MB`), `app-armeabi-v7a-release.apk` (`41.90 MB`), `app-x86_64-release.apk` (`49.76 MB`) |
 
 ---
 
@@ -90,8 +91,8 @@
 
 > **Token tükenmesi veya oturum kesintisi durumunda yeni oturumun sıfır kayıpla devam etmesi için:**
 
-- **v1.0 (0–6) VE v1.1 (1–5) TÜM AŞAMALARI EKSİKSİZ TAMAMLANDI:**
-  - Telefon kurulumu için hazır Split-ABI ARM64 APK: `build\app\outputs\flutter-apk\app-arm64-v8a-release.apk` (`48.5 MB`).
+- **v1.0 (0–6), v1.1 (1–5), v1.2 VE v1.3 CİLA SPRİNTİ TÜM AŞAMALARI EKSİKSİZ TAMAMLANDI:**
+  - Telefon kurulumu için hazır Split-ABI ARM64 APK: `build\app\outputs\flutter-apk\app-arm64-v8a-release.apk` (`47.72 MB`).
   - Firebase Firestore güvenlik kuralları: `firestore.rules` (not: makinede `firebase` CLI kurulu olmadığı için `firebase deploy --only firestore:rules` komutu Firebase projesinde ayrıca çalıştırılmalıdır).
 - **TÜM AŞAMALAR TAMAMLANDI (0–6):**
   - **Aşama 1 (`1ab247b`)**: ML Kit OCR & Türkçe tutar ayrıştırıcı, günlük SMS deduplikasyonu, atomik prompt diyaloğu.

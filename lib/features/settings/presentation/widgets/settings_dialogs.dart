@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/providers/settings_provider.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../services/smart_notification_service.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../../dashboard/providers/capital_provider.dart';
@@ -17,7 +18,7 @@ class SettingsDialogs {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -33,7 +34,7 @@ class SettingsDialogs {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -57,7 +58,7 @@ class SettingsDialogs {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -85,7 +86,7 @@ class SettingsDialogs {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -109,7 +110,7 @@ class SettingsDialogs {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -121,7 +122,7 @@ class SettingsDialogs {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -136,12 +137,12 @@ class SettingsDialogs {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
+        backgroundColor: ctx.cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.auto_awesome, color: AppColors.primary),
-            SizedBox(width: 8),
+            Icon(Icons.auto_awesome, color: ctx.accentPrimary),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Gemini API Anahtarı',
@@ -151,6 +152,7 @@ class SettingsDialogs {
                   fontFamily: 'Inter',
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
+                  color: ctx.textPrimary,
                 ),
               ),
             ),
@@ -160,9 +162,9 @@ class SettingsDialogs {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Banka ekran görüntülerinden ve dekontlardan otomatik veri okumak için Google Gemini API anahtarınızı girin.',
-              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+              style: TextStyle(fontSize: 13, color: ctx.textMuted),
             ),
             const SizedBox(height: 14),
             TextField(
@@ -172,7 +174,7 @@ class SettingsDialogs {
                 labelText: 'API Key (AIzaSy...)',
                 hintText: 'API anahtarınızı yapıştırın',
                 filled: true,
-                fillColor: AppColors.surfaceContainerLow,
+                fillColor: ctx.surfaceLowColor,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -184,24 +186,24 @@ class SettingsDialogs {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Google AI Studio üzerinden ücretsiz API anahtarı alabilirsiniz.',
-              style: TextStyle(fontSize: 11, color: AppColors.onSurfaceVariant),
+              style: TextStyle(fontSize: 11, color: ctx.textMuted),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               'İptal',
-              style: TextStyle(color: AppColors.onSurfaceVariant),
+              style: TextStyle(color: ctx.textMuted),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              backgroundColor: ctx.accentPrimary,
+              foregroundColor: ctx.primaryButtonFg,
             ),
             onPressed: () async {
               final newKey = controller.text.trim();
@@ -229,31 +231,33 @@ class SettingsDialogs {
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
+        backgroundColor: ctx.cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
+        title: Text(
           'Oturumu Kapat',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 18,
             fontWeight: FontWeight.w700,
+            color: ctx.textPrimary,
           ),
         ),
-        content: const Text(
+        content: Text(
           'Oturumunuz kapatılacak ve giriş ekranına yönlendirileceksiniz. Devam etmek istiyor musunuz?',
+          style: TextStyle(color: ctx.textMuted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
+            child: Text(
               'Vazgeç',
-              style: TextStyle(color: AppColors.onSurfaceVariant),
+              style: TextStyle(color: ctx.textMuted),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
+              backgroundColor: ctx.accentRed,
+              foregroundColor: ctx.primaryButtonFg,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Çıkış Yap'),

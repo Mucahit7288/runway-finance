@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../../auth/providers/security_lock_provider.dart';
 import '../profile_security_screen.dart';
@@ -22,7 +23,7 @@ class SettingsProfileCard extends ConsumerWidget {
     final hasImage = user.hasProfileImage;
 
     return Material(
-      color: AppColors.surfaceContainerLowest,
+      color: context.cardColor,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: () {
@@ -37,7 +38,9 @@ class SettingsProfileCard extends ConsumerWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: AppColors.surfaceVariant.withValues(alpha: 0.7),
+              color: context.isDark
+                  ? context.borderSubtle
+                  : AppColors.surfaceVariant.withValues(alpha: 0.7),
             ),
             boxShadow: [
               BoxShadow(
@@ -63,10 +66,10 @@ class SettingsProfileCard extends ConsumerWidget {
                       userName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -74,9 +77,9 @@ class SettingsProfileCard extends ConsumerWidget {
                       userEmail,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -84,17 +87,23 @@ class SettingsProfileCard extends ConsumerWidget {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
-                        const _StatusPill(
+                        _StatusPill(
                           label: 'Aktif Hesap',
-                          backgroundColor: AppColors.secondaryFixed,
-                          textColor: AppColors.onSurface,
+                          backgroundColor: context.isDark
+                              ? context.accentGreen.withValues(alpha: 0.18)
+                              : AppColors.secondaryFixed,
+                          textColor: context.isDark
+                              ? context.accentGreen
+                              : AppColors.onSurface,
                         ),
                         if (user.isFirebaseLinked)
-                          const _StatusPill(
+                          _StatusPill(
                             label: 'Bulut',
                             icon: Icons.cloud_done,
-                            backgroundColor: AppColors.surfaceContainerHigh,
-                            textColor: AppColors.secondary,
+                            backgroundColor: context.isDark
+                                ? context.surfaceMidColor
+                                : AppColors.surfaceContainerHigh,
+                            textColor: context.accentGreen,
                           ),
                       ],
                     ),
@@ -105,14 +114,14 @@ class SettingsProfileCard extends ConsumerWidget {
               Container(
                 width: 34,
                 height: 34,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.surfaceContainerLow,
+                  color: context.surfaceLowColor,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.chevron_right,
                   size: 20,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
             ],
@@ -134,17 +143,17 @@ class _ProfileAvatar extends StatelessWidget {
     required this.hasImage,
   });
 
-  Widget _initialFallback() {
+  Widget _initialFallback(BuildContext context) {
     final initial = userName.isNotEmpty
         ? userName.substring(0, 1).toUpperCase()
         : 'K';
     return Center(
       child: Text(
         initial,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 22,
           fontWeight: FontWeight.bold,
-          color: AppColors.primary,
+          color: context.accentPrimary,
         ),
       ),
     );
@@ -159,7 +168,9 @@ class _ProfileAvatar extends StatelessWidget {
           height: 54,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.surfaceContainerHigh,
+            color: context.isDark
+                ? context.surfaceMidColor
+                : AppColors.surfaceContainerHigh,
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.06),
@@ -175,10 +186,10 @@ class _ProfileAvatar extends StatelessWidget {
                     width: 54,
                     height: 54,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => _initialFallback(),
+                    errorBuilder: (_, _, _) => _initialFallback(context),
                   ),
                 )
-              : _initialFallback(),
+              : _initialFallback(context),
         ),
         Positioned(
           bottom: 0,
@@ -188,9 +199,9 @@ class _ProfileAvatar extends StatelessWidget {
             height: 14,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.secondary,
+              color: context.accentGreen,
               border: Border.all(
-                color: AppColors.surfaceContainerLowest,
+                color: context.cardColor,
                 width: 2,
               ),
             ),
@@ -276,20 +287,25 @@ class SettingsSecurityBanner extends ConsumerWidget {
       subtitle = 'Biyometrik kilit veya 4 haneli PIN belirleyin';
     }
 
-    const Color amberAccent = Color(0xFFB45309);
-    final Color accentColor = isProtected ? AppColors.secondary : amberAccent;
+    final Color amberAccent =
+        context.isDark ? AppColors.warning : AppColors.onWarningContainer;
+    final Color accentColor = isProtected ? context.accentGreen : amberAccent;
     final Color iconBgColor = isProtected
-        ? AppColors.secondaryFixed.withValues(alpha: 0.4)
+        ? (context.isDark
+            ? context.accentGreen.withValues(alpha: 0.18)
+            : AppColors.secondaryFixed.withValues(alpha: 0.4))
         : AppColors.warning.withValues(alpha: 0.14);
     final Color borderColor = isProtected
-        ? AppColors.secondary.withValues(alpha: 0.18)
+        ? context.accentGreen.withValues(alpha: 0.18)
         : AppColors.warning.withValues(alpha: 0.35);
     final Color badgeBgColor = isProtected
-        ? AppColors.secondaryFixed.withValues(alpha: 0.45)
+        ? (context.isDark
+            ? context.accentGreen.withValues(alpha: 0.18)
+            : AppColors.secondaryFixed.withValues(alpha: 0.45))
         : AppColors.warning.withValues(alpha: 0.14);
 
     return Material(
-      color: AppColors.surfaceContainerLowest,
+      color: context.cardColor,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
@@ -333,10 +349,10 @@ class SettingsSecurityBanner extends ConsumerWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -344,9 +360,9 @@ class SettingsSecurityBanner extends ConsumerWidget {
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],

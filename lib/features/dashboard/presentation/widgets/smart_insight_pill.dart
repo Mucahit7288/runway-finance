@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../ai_advisor/presentation/ai_advisor_screen.dart';
 import '../../providers/capital_provider.dart';
@@ -50,45 +51,46 @@ class SmartInsightPill extends StatelessWidget {
       summary =
           'Gece 00:00–05:00 arası $impulsiveCount dürtüsel harcama tespit edildi';
       icon = Icons.nightlight_outlined;
-      accentColor = AppColors.error;
+      accentColor = context.accentRed;
     } else if (dailyLimit > 0 && dailySpent >= dailyLimit) {
       summary =
           'Günlük limit aşıldı (${CalculationUtils.formatCurrency(dailySpent)})';
       icon = Icons.warning_amber_rounded;
-      accentColor = AppColors.error;
+      accentColor = context.accentRed;
     } else if (dailyLimit > 0 && dailySpent >= dailyLimit * 0.8) {
       final pct = ((dailySpent / dailyLimit) * 100).toStringAsFixed(0);
       summary = 'Günlük limitin %$pct\'ine ulaşıldı';
       icon = Icons.offline_bolt_outlined;
-      accentColor = AppColors.warning;
+      accentColor =
+          context.isDark ? AppColors.warning : AppColors.onWarningContainer;
     } else if (monthlyLimit > 0 && monthlyExpense >= monthlyLimit) {
       summary =
           'Aylık bütçe limiti aşıldı (${CalculationUtils.formatCurrency(monthlyExpense)})';
       icon = Icons.report_problem_outlined;
-      accentColor = AppColors.error;
+      accentColor = context.accentRed;
     } else if (topCategory != null && topCategoryAmount > 0) {
       summary =
           'Bu ay en yüksek kategori: $topCategory (${CalculationUtils.formatCurrency(topCategoryAmount)})';
       icon = Icons.auto_awesome;
-      accentColor = AppColors.secondary;
+      accentColor = context.accentGreen;
     } else if (capitalState.totalCapital > 0 &&
         monthlyExpense < capitalState.totalCapital * 0.5) {
       final savings = capitalState.totalCapital - monthlyExpense;
       summary =
           '${CalculationUtils.formatCurrency(savings)} birikime aktarılabilir';
       icon = Icons.lightbulb_outline;
-      accentColor = AppColors.secondary;
+      accentColor = context.accentGreen;
     } else {
       summary = 'Harcamalarınız bütçe limitleriniz dahilinde dengeli';
       icon = Icons.verified_user_outlined;
-      accentColor = AppColors.secondary;
+      accentColor = context.accentGreen;
     }
 
     return Semantics(
       button: true,
       label: 'AI Finansal Öneri: $summary',
       child: Material(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(color: accentColor.withValues(alpha: 0.28)),
@@ -120,12 +122,12 @@ class SmartInsightPill extends StatelessWidget {
                   Expanded(
                     child: Text(
                       summary,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                   ),
@@ -134,24 +136,24 @@ class SmartInsightPill extends StatelessWidget {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
+                      color: context.surfaceLowColor,
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Text(
+                    child: Text(
                       'AI',
                       maxLines: 1,
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right,
                     size: 18,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ],
               ),

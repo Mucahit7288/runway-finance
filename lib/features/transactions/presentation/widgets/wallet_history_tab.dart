@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../dashboard/providers/capital_provider.dart';
 import '../transaction_detail_screen.dart';
@@ -214,7 +216,9 @@ class _WalletHistoryTabState extends ConsumerState<WalletHistoryTab> {
                     width: 72,
                     height: 72,
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerHigh,
+                      color: context.isDark
+                          ? context.surfaceMidColor
+                          : AppColors.surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Icon(
@@ -222,7 +226,7 @@ class _WalletHistoryTabState extends ConsumerState<WalletHistoryTab> {
                           ? Icons.filter_list_off_rounded
                           : Icons.receipt_long_outlined,
                       size: 36,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -231,8 +235,8 @@ class _WalletHistoryTabState extends ConsumerState<WalletHistoryTab> {
                         ? 'Filtreye uygun işlem bulunamadı'
                         : 'İşlem bulunamadı',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.onSurface,
+                    style: TextStyle(
+                      color: context.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -243,8 +247,8 @@ class _WalletHistoryTabState extends ConsumerState<WalletHistoryTab> {
                         ? 'Arama veya aktif filtreleri sıfırlayarak\ntüm işlemleri tekrar görebilirsin.'
                         : 'Sağ alttaki + butonuyla\nharcama veya gelir ekleyebilirsin.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.onSurfaceVariant,
+                    style: TextStyle(
+                      color: context.textMuted,
                       fontSize: 13,
                       height: 1.5,
                     ),
@@ -254,8 +258,8 @@ class _WalletHistoryTabState extends ConsumerState<WalletHistoryTab> {
                     FilledButton.tonalIcon(
                       onPressed: _clearAllFilters,
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.onSurface,
-                        foregroundColor: Colors.white,
+                        backgroundColor: context.primaryButtonBg,
+                        foregroundColor: context.primaryButtonFg,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 18,
                           vertical: 10,
@@ -338,36 +342,41 @@ class _SearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.surface,
+      color: context.bgColor,
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
       child: TextField(
         controller: controller,
-        style: const TextStyle(color: AppColors.onSurface, fontSize: 14),
+        style: TextStyle(color: context.textPrimary, fontSize: 14),
         onChanged: onChanged,
         decoration: InputDecoration(
           hintText: 'İşlem ara...',
-          hintStyle: const TextStyle(
-            color: AppColors.onSurfaceVariant,
+          hintStyle: TextStyle(
+            color: context.textMuted,
             fontSize: 14,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             Icons.search,
-            color: AppColors.onSurfaceVariant,
+            color: context.textMuted,
             size: 20,
           ),
           suffixIcon: hasQuery
               ? IconButton(
-                  icon: const Icon(
+                  tooltip: 'Aramayı temizle',
+                  icon: Icon(
                     Icons.close,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                     size: 18,
                   ),
                   onPressed: onClear,
                 )
               : null,
           filled: true,
-          fillColor: AppColors.surfaceContainerLow,
+          fillColor: context.surfaceLowColor,
           border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
           ),
@@ -391,54 +400,66 @@ class _TypeSegmentedBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.surface,
+      color: context.bgColor,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
       child: Container(
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLow,
+          color: context.surfaceLowColor,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           children: _TxTypeFilter.values.map((type) {
             final isActive = type == activeType;
             return Expanded(
-              child: GestureDetector(
-                onTap: () => onChanged(type),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 6,
-                    horizontal: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isActive
-                        ? AppColors.surfaceContainerLowest
-                        : Colors.transparent,
+              child: Semantics(
+                button: true,
+                selected: isActive,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
                     borderRadius: BorderRadius.circular(8),
-                    boxShadow: isActive
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        type.label,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight:
-                              isActive ? FontWeight.w600 : FontWeight.w500,
+                    onTap: () => onChanged(type),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 6,
+                          horizontal: 6,
+                        ),
+                        decoration: BoxDecoration(
                           color: isActive
-                              ? AppColors.onSurface
-                              : AppColors.onSurfaceVariant,
+                              ? context.cardColor
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                          boxShadow: isActive
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.05),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              type.label,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: isActive
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: isActive
+                                    ? context.textPrimary
+                                    : context.textMuted,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -467,7 +488,7 @@ class _CategoryFilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.surface,
+      color: context.bgColor,
       padding: const EdgeInsets.fromLTRB(20, 2, 0, 6),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -504,8 +525,12 @@ class _QuickAndImpulseBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final impulseBg = context.isDark
+        ? context.accentRed.withValues(alpha: 0.18)
+        : AppColors.errorContainer;
+
     return Container(
-      color: AppColors.surface,
+      color: context.bgColor,
       padding: const EdgeInsets.fromLTRB(20, 0, 12, 10),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -525,13 +550,13 @@ class _QuickAndImpulseBar extends StatelessWidget {
               width: 1,
               height: 18,
               margin: const EdgeInsets.only(right: 8),
-              color: AppColors.outlineVariant.withValues(alpha: 0.7),
+              color: context.borderSubtle.withValues(alpha: 0.7),
             ),
             _PillChip(
               label: '🌙 Dürtüsel',
               isActive: onlyImpulse,
-              activeBackgroundColor: AppColors.errorContainer,
-              activeTextColor: AppColors.error,
+              activeBackgroundColor: impulseBg,
+              activeTextColor: context.accentRed,
               onTap: onImpulseToggle,
             ),
           ],
@@ -558,28 +583,47 @@ class _PillChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = isActive
-        ? (activeBackgroundColor ?? AppColors.onSurface)
+    final inactiveBg = context.isDark
+        ? context.surfaceMidColor
         : AppColors.surfaceContainerHigh;
+    final bgColor = isActive
+        ? (activeBackgroundColor ?? context.primaryButtonBg)
+        : inactiveBg;
     final fgColor = isActive
-        ? (activeTextColor ?? Colors.white)
-        : AppColors.onSurfaceVariant;
+        ? (activeTextColor ?? context.primaryButtonFg)
+        : context.textMuted;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-        decoration: BoxDecoration(
-          color: bgColor,
+    return Semantics(
+      button: true,
+      selected: isActive,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
           borderRadius: BorderRadius.circular(9999),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: fgColor,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: fgColor,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -600,6 +644,9 @@ class _DateGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final borderColor =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -608,19 +655,19 @@ class _DateGroup extends StatelessWidget {
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
               fontWeight: FontWeight.w500,
             ),
           ),
         ),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: AppColors.surfaceVariant.withValues(alpha: 0.55),
+              color: borderColor.withValues(alpha: 0.55),
             ),
             boxShadow: [
               BoxShadow(
@@ -665,158 +712,173 @@ class _TransactionTile extends StatelessWidget {
     final option = walletCategoryOptionFor(tx.category);
     final isIncome = _isIncomeTx(tx);
     final isImpulse = _isImpulseTx(tx);
+    final incomeBg = context.isDark
+        ? context.accentGreen.withValues(alpha: 0.18)
+        : AppColors.secondaryFixed;
+    final impulseBg = context.isDark
+        ? context.accentRed.withValues(alpha: 0.18)
+        : AppColors.errorContainer;
+    final dividerColor =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
 
-    return Dismissible(
-      key: ValueKey('hist_${tx.id}'),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        color: AppColors.error,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Sil',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+    return Semantics(
+      customSemanticsActions: {
+        const CustomSemanticsAction(label: 'İşlemi sil'): onDismissed,
+      },
+      child: Dismissible(
+        key: ValueKey('hist_${tx.id}'),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          color: AppColors.error,
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Sil',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-            SizedBox(width: 6),
-            Icon(Icons.delete_outline, color: Colors.white, size: 20),
-          ],
+              SizedBox(width: 6),
+              Icon(Icons.delete_outline, color: Colors.white, size: 20),
+            ],
+          ),
         ),
-      ),
-      onDismissed: (_) => onDismissed(),
-      child: InkWell(
-        onTap: () => _showDetail(context),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: isIncome
-                          ? AppColors.secondaryFixed
-                          : AppColors.surfaceContainer,
-                      shape: BoxShape.circle,
+        onDismissed: (_) => onDismissed(),
+        child: InkWell(
+          onTap: () => _showDetail(context),
+          child: Column(
+            children: [
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: isIncome ? incomeBg : context.surfaceMidColor,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        option.icon,
+                        size: 20,
+                        color:
+                            isIncome ? context.accentGreen : context.textMuted,
+                      ),
                     ),
-                    child: Icon(
-                      option.icon,
-                      size: 20,
-                      color: isIncome
-                          ? AppColors.secondary
-                          : AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    flex: 3,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                tx.category,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.onSurface,
-                                ),
-                              ),
-                            ),
-                            if (isImpulse) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.errorContainer,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Text(
-                                  '🌙 Dürtüsel',
+                    const SizedBox(width: 14),
+                    Expanded(
+                      flex: 3,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  tx.category,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 9,
-                                    color: AppColors.error,
-                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: context.textPrimary,
                                   ),
                                 ),
                               ),
+                              if (isImpulse) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: impulseBg,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    '🌙 Dürtüsel',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      color: context.accentRed,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
-                        ),
-                        Text(
-                          tx.note?.isNotEmpty == true ? tx.note! : option.emoji,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.onSurfaceVariant,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                          Text(
+                            tx.note?.isNotEmpty == true
+                                ? tx.note!
+                                : option.emoji,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: context.textMuted,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    flex: 2,
-                    fit: FlexFit.loose,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          isIncome
-                              ? '+ ${CalculationUtils.formatCurrency(tx.amount)}'
-                              : '- ${CalculationUtils.formatCurrency(tx.amount)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                            color: isIncome
-                                ? AppColors.secondary
-                                : AppColors.onSurface,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      flex: 2,
+                      fit: FlexFit.loose,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            isIncome
+                                ? '+ ${CalculationUtils.formatCurrency(tx.amount)}'
+                                : '- ${CalculationUtils.formatCurrency(tx.amount)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                              color: isIncome
+                                  ? context.accentGreen
+                                  : context.textPrimary,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${tx.date.hour.toString().padLeft(2, '0')}:${tx.date.minute.toString().padLeft(2, '0')}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.onSurfaceVariant,
+                          Text(
+                            '${tx.date.hour.toString().padLeft(2, '0')}:${tx.date.minute.toString().padLeft(2, '0')}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: context.textMuted,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            if (!isLast)
-              const Divider(
-                height: 1,
-                indent: 68,
-                color: AppColors.surfaceVariant,
-              ),
-          ],
+              if (!isLast)
+                Divider(
+                  height: 1,
+                  indent: 68,
+                  color: dividerColor,
+                ),
+            ],
+          ),
         ),
       ),
     );

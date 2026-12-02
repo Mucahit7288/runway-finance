@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../dashboard/providers/capital_provider.dart';
 import '../../../subscriptions/providers/subscriptions_provider.dart';
@@ -83,13 +84,20 @@ class WalletNetWorthCard extends StatelessWidget {
         ? 'Toplam aktif varlıklar · Bekleyen: ${CalculationUtils.formatCurrency(totalDebt)}'
         : 'Toplam aktif varlıklar ve borç dengesi';
 
+    final borderColor =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
+    final badgeBg = context.isDark
+        ? context.accentGreen.withValues(alpha: 0.18)
+        : AppColors.secondaryFixed;
+    final badgeFg = context.isDark ? context.accentGreen : AppColors.onSurface;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.surfaceVariant.withValues(alpha: 0.55),
+          color: borderColor.withValues(alpha: 0.55),
         ),
         boxShadow: [
           BoxShadow(
@@ -104,7 +112,7 @@ class WalletNetWorthCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'TOPLAM NET VARLIK',
                   maxLines: 1,
@@ -113,7 +121,7 @@ class WalletNetWorthCard extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.8,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -124,18 +132,18 @@ class WalletNetWorthCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.secondaryFixed,
+                    color: badgeBg,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.account_balance_wallet_outlined,
                         size: 14,
-                        color: AppColors.onSurface,
+                        color: badgeFg,
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           'Aktif Varlık',
@@ -144,7 +152,7 @@ class WalletNetWorthCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.onSurface,
+                            color: badgeFg,
                           ),
                         ),
                       ),
@@ -161,13 +169,13 @@ class WalletNetWorthCard extends StatelessWidget {
             child: Text(
               CalculationUtils.formatCurrency(totalAsset),
               maxLines: 1,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 32,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.8,
-                fontFeatures: [FontFeature.tabularFigures()],
-                color: AppColors.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -176,9 +184,9 @@ class WalletNetWorthCard extends StatelessWidget {
             subtitleText,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 18),
@@ -249,14 +257,18 @@ class WalletQuickActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final borderColor =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
+    final fgColor = isPrimary ? context.primaryButtonFg : context.textPrimary;
+
     return Material(
-      color: isPrimary ? AppColors.onSurface : AppColors.surfaceContainerLow,
+      color: isPrimary ? context.primaryButtonBg : context.surfaceLowColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(50),
         side: isPrimary
             ? BorderSide.none
             : BorderSide(
-                color: AppColors.surfaceVariant.withValues(alpha: 0.7),
+                color: borderColor.withValues(alpha: 0.7),
               ),
       ),
       child: InkWell(
@@ -273,7 +285,7 @@ class WalletQuickActionPill extends StatelessWidget {
               Icon(
                 icon,
                 size: 15,
-                color: isPrimary ? Colors.white : AppColors.onSurface,
+                color: fgColor,
               ),
               const SizedBox(width: 4),
               Flexible(
@@ -284,7 +296,7 @@ class WalletQuickActionPill extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: isPrimary ? Colors.white : AppColors.onSurface,
+                    color: fgColor,
                   ),
                 ),
               ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../providers/capital_provider.dart';
 
@@ -15,17 +16,19 @@ class BudgetHealthCard extends ConsumerWidget {
     required this.capitalState,
   });
 
-  Color _progressColor(double progress) {
-    if (progress >= 1.0) return AppColors.error;
-    if (progress > 0.8) return AppColors.warning;
-    return AppColors.secondary;
+  Color _progressColor(BuildContext context, double progress) {
+    if (progress >= 1.0) return context.accentRed;
+    if (progress > 0.8) {
+      return context.isDark ? AppColors.warning : AppColors.onWarningContainer;
+    }
+    return context.accentGreen;
   }
 
   void _showLimitsSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -55,12 +58,14 @@ class BudgetHealthCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isOver
-              ? AppColors.error.withValues(alpha: 0.35)
-              : AppColors.surfaceVariant,
+              ? context.accentRed.withValues(alpha: 0.35)
+              : (context.isDark
+                  ? context.borderSubtle
+                  : AppColors.surfaceVariant),
         ),
         boxShadow: [
           BoxShadow(
@@ -80,14 +85,14 @@ class BudgetHealthCard extends ConsumerWidget {
               Container(
                 width: 30,
                 height: 30,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.surfaceContainer,
+                  color: context.surfaceMidColor,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.donut_large,
                   size: 16,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(width: 10),
@@ -96,14 +101,14 @@ class BudgetHealthCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    Text(
                       'Bütçe & Sağlık',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -114,8 +119,9 @@ class BudgetHealthCard extends ConsumerWidget {
                           height: 6,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color:
-                                isOver ? AppColors.error : AppColors.secondary,
+                            color: isOver
+                                ? context.accentRed
+                                : context.accentGreen,
                           ),
                         ),
                         const SizedBox(width: 5),
@@ -128,8 +134,8 @@ class BudgetHealthCard extends ConsumerWidget {
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: isOver
-                                  ? AppColors.error
-                                  : AppColors.secondary,
+                                  ? context.accentRed
+                                  : context.accentGreen,
                             ),
                           ),
                         ),
@@ -153,21 +159,21 @@ class BudgetHealthCard extends ConsumerWidget {
                     child: ConstrainedBox(
                       constraints:
                           const BoxConstraints(minWidth: 48, minHeight: 48),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.tune,
-                                size: 14, color: AppColors.onSurface),
-                            SizedBox(width: 4),
+                                size: 14, color: context.textPrimary),
+                            const SizedBox(width: 4),
                             Text(
                               'Düzenle',
                               maxLines: 1,
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.onSurface,
+                                color: context.textPrimary,
                               ),
                             ),
                           ],
@@ -189,7 +195,7 @@ class BudgetHealthCard extends ConsumerWidget {
             spent: dailySpent,
             limit: dailyLimit,
             progress: dailyPercent,
-            progressColor: _progressColor(dailyPercent),
+            progressColor: _progressColor(context, dailyPercent),
           ),
 
           const SizedBox(height: 14),
@@ -201,20 +207,25 @@ class BudgetHealthCard extends ConsumerWidget {
             spent: monthlySpent,
             limit: monthlyLimit,
             progress: monthlyPercent,
-            progressColor: _progressColor(monthlyPercent),
+            progressColor: _progressColor(context, monthlyPercent),
           ),
 
           const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.surfaceVariant),
+          Divider(
+            height: 1,
+            color: context.isDark
+                ? context.borderSubtle
+                : AppColors.surfaceVariant,
+          ),
           const SizedBox(height: 10),
 
           // 3. Burn Rate kompakt tek satır alt bilgi
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.speed,
                 size: 14,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -222,11 +233,11 @@ class BudgetHealthCard extends ConsumerWidget {
                   'Güvenli günlük: ${CalculationUtils.formatCurrency(capitalState.safeDailyLimit)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.onSurfaceVariant,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                    color: context.textMuted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -234,11 +245,11 @@ class BudgetHealthCard extends ConsumerWidget {
               Text(
                 '${capitalState.daysLeftToTarget} gün kaldı',
                 maxLines: 1,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                  color: context.textPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -279,17 +290,17 @@ class _LimitProgressRow extends StatelessWidget {
             Expanded(
               child: Row(
                 children: [
-                  Icon(icon, size: 14, color: AppColors.onSurfaceVariant),
+                  Icon(icon, size: 14, color: context.textMuted),
                   const SizedBox(width: 5),
                   Flexible(
                     child: Text(
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                   ),
@@ -319,7 +330,7 @@ class _LimitProgressRow extends StatelessWidget {
           child: LinearProgressIndicator(
             value: progress.clamp(0.0, 1.0),
             minHeight: 7,
-            backgroundColor: AppColors.surfaceContainer,
+            backgroundColor: context.surfaceMidColor,
             valueColor: AlwaysStoppedAnimation<Color>(progressColor),
           ),
         ),
@@ -350,9 +361,7 @@ class _LimitProgressRow extends StatelessWidget {
                 textAlign: TextAlign.end,
                 style: TextStyle(
                   fontSize: 11,
-                  color: isExceeded
-                      ? AppColors.error
-                      : AppColors.onSurfaceVariant,
+                  color: isExceeded ? context.accentRed : context.textMuted,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
@@ -420,26 +429,26 @@ class _LimitsEditSheetState extends ConsumerState<_LimitsEditSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
+                  color: context.borderSubtle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Bütçe & Harcama Limitleri',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Harcamalarınızı kontrol altında tutmak için günlük ve aylık limitlerinizi güncelleyin.',
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ),
             const SizedBox(height: 20),
@@ -476,8 +485,8 @@ class _LimitsEditSheetState extends ConsumerState<_LimitsEditSheet> {
               height: 48,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.onSurface,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.primaryButtonBg,
+                  foregroundColor: context.primaryButtonFg,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

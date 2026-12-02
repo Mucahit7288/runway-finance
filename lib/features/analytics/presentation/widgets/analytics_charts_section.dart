@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 
 enum AnalyticsPeriod { month, quarter, year }
@@ -57,7 +58,9 @@ class AnalyticsPeriodSelector extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerHigh,
+        color: context.isDark
+            ? context.surfaceMidColor
+            : AppColors.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(50),
       ),
       child: Row(
@@ -97,36 +100,46 @@ class _PeriodBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.surfaceContainerLowest
-                : Colors.transparent,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
             borderRadius: BorderRadius.circular(50),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.3,
-              color: selected ? AppColors.onSurface : AppColors.onSurfaceVariant,
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  color: selected ? context.cardColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(50),
+                  boxShadow: selected
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.06),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.3,
+                    color: selected ? context.textPrimary : context.textMuted,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -172,8 +185,9 @@ class SpendingHeroCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(12),
+        border: context.isDark ? Border.all(color: context.borderSubtle) : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -192,11 +206,11 @@ class SpendingHeroCard extends StatelessWidget {
                   periodLabel.toUpperCase(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.8,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -206,8 +220,12 @@ class SpendingHeroCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: isBetter
-                        ? AppColors.secondaryFixed.withValues(alpha: 0.5)
-                        : AppColors.errorContainer.withValues(alpha: 0.5),
+                        ? (context.isDark
+                            ? context.accentGreen.withValues(alpha: 0.18)
+                            : AppColors.secondaryFixed.withValues(alpha: 0.5))
+                        : (context.isDark
+                            ? context.accentRed.withValues(alpha: 0.18)
+                            : AppColors.errorContainer.withValues(alpha: 0.5)),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
@@ -217,8 +235,10 @@ class SpendingHeroCard extends StatelessWidget {
                         isBetter ? Icons.trending_down : Icons.trending_up,
                         size: 14,
                         color: isBetter
-                            ? AppColors.onSecondaryContainer
-                            : AppColors.error,
+                            ? (context.isDark
+                                ? context.accentGreen
+                                : AppColors.onSecondaryContainer)
+                            : context.accentRed,
                       ),
                       const SizedBox(width: 3),
                       Text(
@@ -229,8 +249,10 @@ class SpendingHeroCard extends StatelessWidget {
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: isBetter
-                              ? AppColors.onSecondaryContainer
-                              : AppColors.error,
+                              ? (context.isDark
+                                  ? context.accentGreen
+                                  : AppColors.onSecondaryContainer)
+                              : context.accentRed,
                         ),
                       ),
                     ],
@@ -245,12 +267,12 @@ class SpendingHeroCard extends StatelessWidget {
             CalculationUtils.formatCurrency(totalSpend),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 30,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.8,
-              color: AppColors.onSurface,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -258,17 +280,17 @@ class SpendingHeroCard extends StatelessWidget {
           if (hasPrevData)
             RichText(
               text: TextSpan(
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
                 children: [
                   const TextSpan(text: 'Önceki döneme kıyasla '),
                   TextSpan(
                     text: '$diffText ${isBetter ? 'daha az' : 'daha fazla'}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                   ),
                   const TextSpan(text: ' harcadınız.'),
@@ -276,11 +298,11 @@ class SpendingHeroCard extends StatelessWidget {
               ),
             )
           else
-            const Text(
+            Text(
               'Önceki dönem kaydı oluştuğunda karşılaştırma gösterilir.',
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ),
           const SizedBox(height: 16),
@@ -293,9 +315,9 @@ class SpendingHeroCard extends StatelessWidget {
                     Container(
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -304,10 +326,10 @@ class SpendingHeroCard extends StatelessWidget {
                         'Günlük Ort: ${CalculationUtils.formatCurrency(dailyAvg)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                         ),
                       ),
                     ),
@@ -321,10 +343,10 @@ class SpendingHeroCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -348,8 +370,9 @@ class CategoryBreakdownCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(12),
+        border: context.isDark ? Border.all(color: context.borderSubtle) : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -361,7 +384,7 @@ class CategoryBreakdownCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Expanded(
                 child: Column(
@@ -374,10 +397,10 @@ class CategoryBreakdownCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       'KATEGORİYE GÖRE BÜTÇE',
                       maxLines: 1,
@@ -386,7 +409,7 @@ class CategoryBreakdownCard extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.5,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -395,20 +418,20 @@ class CategoryBreakdownCard extends StatelessWidget {
               Icon(
                 Icons.donut_small_outlined,
                 size: 22,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ],
           ),
           const SizedBox(height: 16),
 
           if (categories.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
                 'Seçili dönemde kategori harcaması bulunmuyor.',
                 style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
             )
@@ -429,17 +452,19 @@ class _SegmentedBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: SizedBox(
-        height: 12,
-        child: Row(
-          children: categories.map((cat) {
-            return Flexible(
-              flex: (cat.ratio * 100).round().clamp(1, 100),
-              child: Container(color: cat.color),
-            );
-          }).toList(),
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: SizedBox(
+          height: 12,
+          child: Row(
+            children: categories.map((cat) {
+              return Flexible(
+                flex: (cat.ratio * 100).round().clamp(1, 100),
+                child: Container(color: cat.color),
+              );
+            }).toList(),
+          ),
         ),
       ),
     );
@@ -471,10 +496,10 @@ class _CategoryRow extends StatelessWidget {
               item.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -483,24 +508,24 @@ class _CategoryRow extends StatelessWidget {
             CalculationUtils.formatCurrency(item.amount),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: AppColors.onSurface,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(width: 10),
-          SizedBox(
-            width: 38,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 38),
             child: Text(
               '%$pct',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ),
           ),
@@ -522,12 +547,17 @@ class MonthlyTrendCard extends StatelessWidget {
     final rangeLabel = monthlyData.length >= 2
         ? '${monthlyData.first.label} - ${monthlyData.last.label}'
         : '';
+    final chartSummary = monthlyData.isEmpty
+        ? 'Aylık harcama eğilimi grafiği'
+        : 'Son ${monthlyData.length} aylık harcama eğilimi: '
+            '${monthlyData.map((p) => '${p.label} ${CalculationUtils.formatCurrency(p.amount)}').join(', ')}';
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(12),
+        border: context.isDark ? Border.all(color: context.borderSubtle) : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -541,7 +571,7 @@ class MonthlyTrendCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -552,10 +582,10 @@ class MonthlyTrendCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       'SON 6 AY',
                       maxLines: 1,
@@ -564,7 +594,7 @@ class MonthlyTrendCard extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.5,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -574,20 +604,20 @@ class MonthlyTrendCard extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.calendar_today_outlined,
                     size: 16,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     rangeLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                 ],
@@ -596,33 +626,45 @@ class MonthlyTrendCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          SizedBox(
-            height: 144,
-            width: double.infinity,
-            child: CustomPaint(
-              painter: _LineChartPainter(data: monthlyData),
+          Semantics(
+            label: chartSummary,
+            child: ExcludeSemantics(
+              child: SizedBox(
+                height: 144,
+                width: double.infinity,
+                child: CustomPaint(
+                  painter: _LineChartPainter(
+                    data: monthlyData,
+                    lineColor: context.textPrimary,
+                    dashColor: context.surfaceMidColor,
+                    pointFillColor: context.cardColor,
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 8),
 
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: monthlyData.map((p) {
-              return Flexible(
-                child: Text(
-                  p.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: p.isCurrent ? FontWeight.w700 : FontWeight.w500,
-                    color: p.isCurrent
-                        ? AppColors.onSurface
-                        : AppColors.onSurfaceVariant,
+          ExcludeSemantics(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: monthlyData.map((p) {
+                return Flexible(
+                  child: Text(
+                    p.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: p.isCurrent ? FontWeight.w700 : FontWeight.w500,
+                      color: p.isCurrent
+                          ? context.textPrimary
+                          : context.textMuted,
+                    ),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
         ],
       ),
@@ -634,7 +676,16 @@ class MonthlyTrendCard extends StatelessWidget {
 
 class _LineChartPainter extends CustomPainter {
   final List<AnalyticsMonthPoint> data;
-  const _LineChartPainter({required this.data});
+  final Color lineColor;
+  final Color dashColor;
+  final Color pointFillColor;
+
+  const _LineChartPainter({
+    required this.data,
+    required this.lineColor,
+    required this.dashColor,
+    required this.pointFillColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -655,7 +706,7 @@ class _LineChartPainter extends CustomPainter {
     final avgY =
         points.map((p) => p.dy).fold(0.0, (s, y) => s + y) / points.length;
     final dashPaint = Paint()
-      ..color = AppColors.surfaceContainer
+      ..color = dashColor
       ..strokeWidth = 1;
     double dashX = 0;
     while (dashX < size.width) {
@@ -679,8 +730,8 @@ class _LineChartPainter extends CustomPainter {
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [
-        AppColors.onSurface.withValues(alpha: 0.06),
-        AppColors.onSurface.withValues(alpha: 0.00),
+        lineColor.withValues(alpha: 0.08),
+        lineColor.withValues(alpha: 0.00),
       ],
     );
     canvas.drawPath(
@@ -700,7 +751,7 @@ class _LineChartPainter extends CustomPainter {
     }
 
     final linePaint = Paint()
-      ..color = AppColors.onSurface
+      ..color = lineColor
       ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
@@ -711,15 +762,15 @@ class _LineChartPainter extends CustomPainter {
       final p = points[i];
       final isLast = i == points.length - 1;
       if (isLast) {
-        canvas.drawCircle(p, 5, Paint()..color = AppColors.onSurface);
-        canvas.drawCircle(p, 3, Paint()..color = Colors.white);
+        canvas.drawCircle(p, 5, Paint()..color = lineColor);
+        canvas.drawCircle(p, 3, Paint()..color = pointFillColor);
       } else {
-        canvas.drawCircle(p, 4, Paint()..color = Colors.white);
+        canvas.drawCircle(p, 4, Paint()..color = pointFillColor);
         canvas.drawCircle(
           p,
           4,
           Paint()
-            ..color = AppColors.onSurface
+            ..color = lineColor
             ..strokeWidth = 2
             ..style = PaintingStyle.stroke,
         );
@@ -728,7 +779,11 @@ class _LineChartPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LineChartPainter old) => old.data != data;
+  bool shouldRepaint(_LineChartPainter old) =>
+      old.data != data ||
+      old.lineColor != lineColor ||
+      old.dashColor != dashColor ||
+      old.pointFillColor != pointFillColor;
 }
 
 // ── 5. Burn Rate Kartı ────────────────────────────────────────────────────────
@@ -754,8 +809,9 @@ class BurnRateCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(12),
+        border: context.isDark ? Border.all(color: context.borderSubtle) : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -773,17 +829,17 @@ class BurnRateCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainer,
+                  color: context.surfaceMidColor,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   Icons.hourglass_bottom_outlined,
                   size: 20,
-                  color: isSafe ? AppColors.secondary : AppColors.error,
+                  color: isSafe ? context.accentGreen : context.accentRed,
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -794,7 +850,7 @@ class BurnRateCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                     Text(
@@ -803,7 +859,7 @@ class BurnRateCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -814,8 +870,12 @@ class BurnRateCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: isSafe
-                      ? AppColors.secondaryFixed
-                      : AppColors.errorContainer,
+                      ? (context.isDark
+                          ? context.accentGreen.withValues(alpha: 0.18)
+                          : AppColors.secondaryFixed)
+                      : (context.isDark
+                          ? context.accentRed.withValues(alpha: 0.18)
+                          : AppColors.errorContainer),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -826,7 +886,7 @@ class BurnRateCard extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
-                    color: isSafe ? AppColors.secondary : AppColors.error,
+                    color: isSafe ? context.accentGreen : context.accentRed,
                   ),
                 ),
               ),
@@ -837,9 +897,9 @@ class BurnRateCard extends StatelessWidget {
           if (monthsLeft != null)
             RichText(
               text: TextSpan(
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                   height: 1.5,
                 ),
                 children: [
@@ -857,9 +917,9 @@ class BurnRateCard extends StatelessWidget {
               availableBalance <= 0
                   ? 'Henüz aktif bakiye tanımlanmadı (${CalculationUtils.formatCurrency(0)}).'
                   : 'Son 30 günde harcama kaydı olmadığından tükenme hızı henüz hesaplanmadı.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
                 height: 1.45,
               ),
             ),
@@ -870,14 +930,16 @@ class BurnRateCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: burnPercent,
               minHeight: 10,
-              backgroundColor: AppColors.surfaceContainerHigh,
+              backgroundColor: context.isDark
+                  ? context.surfaceMidColor
+                  : AppColors.surfaceContainerHigh,
               valueColor: AlwaysStoppedAnimation<Color>(
-                isSafe ? AppColors.secondary : AppColors.error,
+                isSafe ? context.accentGreen : context.accentRed,
               ),
             ),
           ),
           const SizedBox(height: 6),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(
@@ -888,7 +950,7 @@ class BurnRateCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -900,7 +962,7 @@ class BurnRateCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -924,7 +986,7 @@ class AnalyticsInsightsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
             Expanded(
               child: Text(
@@ -934,11 +996,11 @@ class AnalyticsInsightsSection extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(
               'AKILLI ÖNERİ',
               maxLines: 1,
@@ -947,7 +1009,7 @@ class AnalyticsInsightsSection extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.5,
-                color: AppColors.secondary,
+                color: context.accentGreen,
               ),
             ),
           ],
@@ -970,8 +1032,9 @@ class _InsightCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(12),
+        border: context.isDark ? Border.all(color: context.borderSubtle) : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -987,10 +1050,10 @@ class _InsightCard extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainer,
+              color: context.surfaceMidColor,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(insight.icon, size: 20, color: AppColors.onSurface),
+            child: Icon(insight.icon, size: 20, color: context.textPrimary),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -1005,10 +1068,10 @@ class _InsightCard extends StatelessWidget {
                         insight.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.onSurface,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
@@ -1020,8 +1083,10 @@ class _InsightCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: insight.badgeGreen
-                            ? AppColors.secondaryFixed.withValues(alpha: 0.4)
-                            : AppColors.surfaceContainer,
+                            ? (context.isDark
+                                ? context.accentGreen.withValues(alpha: 0.18)
+                                : AppColors.secondaryFixed.withValues(alpha: 0.4))
+                            : context.surfaceMidColor,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
@@ -1032,8 +1097,10 @@ class _InsightCard extends StatelessWidget {
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: insight.badgeGreen
-                              ? AppColors.onSecondaryContainer
-                              : AppColors.onSurface,
+                              ? (context.isDark
+                                  ? context.accentGreen
+                                  : AppColors.onSecondaryContainer)
+                              : context.textPrimary,
                         ),
                       ),
                     ),
@@ -1042,9 +1109,9 @@ class _InsightCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   insight.body,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                     height: 1.5,
                   ),
                 ),

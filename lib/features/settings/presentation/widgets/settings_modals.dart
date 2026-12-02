@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/providers/settings_provider.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../../services/biometric_service.dart';
 import '../../../auth/providers/security_lock_provider.dart';
@@ -19,7 +20,7 @@ class _SheetDragHandle extends StatelessWidget {
         width: 36,
         height: 4,
         decoration: BoxDecoration(
-          color: AppColors.outlineVariant,
+          color: context.borderSubtle,
           borderRadius: BorderRadius.circular(2),
         ),
       ),
@@ -57,14 +58,14 @@ class SettingsCurrencySheet extends StatelessWidget {
           children: [
             const _SheetDragHandle(),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Para Birimi Seç',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 16),
@@ -75,17 +76,17 @@ class SettingsCurrencySheet extends StatelessWidget {
                 leading: Container(
                   width: 40,
                   height: 40,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.surfaceContainer,
+                    color: context.surfaceMidColor,
                   ),
                   child: Center(
                     child: Text(
                       c['symbol']!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                   ),
@@ -94,25 +95,25 @@ class SettingsCurrencySheet extends StatelessWidget {
                   c['name']!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
                 subtitle: Text(
                   c['code']!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
                 trailing: isSelected
-                    ? const Icon(
+                    ? Icon(
                         Icons.check_circle,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                         size: 22,
                       )
                     : null,
@@ -160,14 +161,14 @@ class SettingsLanguageSheet extends StatelessWidget {
           children: [
             const _SheetDragHandle(),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Uygulama Dilini Seçin',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 16),
@@ -178,9 +179,9 @@ class SettingsLanguageSheet extends StatelessWidget {
                 leading: Container(
                   width: 40,
                   height: 40,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.surfaceContainerLow,
+                    color: context.surfaceLowColor,
                   ),
                   child: Center(
                     child: Text(
@@ -193,25 +194,25 @@ class SettingsLanguageSheet extends StatelessWidget {
                   l['name']!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
                 subtitle: Text(
                   l['locale']!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
                 trailing: isSelected
-                    ? const Icon(
+                    ? Icon(
                         Icons.check_circle,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                         size: 22,
                       )
                     : null,
@@ -349,14 +350,14 @@ class _SettingsPinChangeSheetState
             Container(
               width: 52,
               height: 52,
-              decoration: const BoxDecoration(
-                color: AppColors.surfaceContainerLow,
+              decoration: BoxDecoration(
+                color: context.surfaceLowColor,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.lock_outline,
                 size: 26,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -365,10 +366,10 @@ class _SettingsPinChangeSheetState
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
@@ -377,9 +378,9 @@ class _SettingsPinChangeSheetState
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ),
             const SizedBox(height: 24),
@@ -397,12 +398,14 @@ class _SettingsPinChangeSheetState
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: filled
-                        ? AppColors.onSurface
-                        : AppColors.surfaceContainerHigh,
+                        ? context.textPrimary
+                        : (context.isDark
+                            ? context.surfaceMidColor
+                            : AppColors.surfaceContainerHigh),
                     border: Border.all(
                       color: filled
-                          ? AppColors.onSurface
-                          : AppColors.outlineVariant,
+                          ? context.textPrimary
+                          : context.borderSubtle,
                       width: 1.5,
                     ),
                   ),
@@ -416,10 +419,10 @@ class _SettingsPinChangeSheetState
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.error,
+                  color: context.accentRed,
                 ),
               ),
             ],
@@ -442,9 +445,9 @@ class _SettingsPinChangeSheetState
                     ),
                   );
                 },
-                child: const Text(
+                child: Text(
                   'PIN Kilidini Kaldır',
-                  style: TextStyle(color: AppColors.error),
+                  style: TextStyle(color: context.accentRed),
                 ),
               ),
             ],
@@ -473,19 +476,22 @@ class _SettingsPinChangeSheetState
           children: [
             const SizedBox(width: 64, height: 64),
             _numpadBtn('0'),
-            GestureDetector(
-              onTap: _onDelete,
-              child: Container(
-                width: 64,
-                height: 64,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.backspace_outlined,
-                  size: 22,
-                  color: AppColors.onSurface,
+            Semantics(
+              button: true,
+              label: 'Sil',
+              child: InkWell(
+                onTap: _onDelete,
+                customBorder: const CircleBorder(),
+                child: SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: Center(
+                    child: Icon(
+                      Icons.backspace_outlined,
+                      size: 22,
+                      color: context.textPrimary,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -497,7 +503,7 @@ class _SettingsPinChangeSheetState
 
   Widget _numpadBtn(String digit) {
     return Material(
-      color: AppColors.surfaceContainerLow,
+      color: context.surfaceLowColor,
       shape: const CircleBorder(),
       child: InkWell(
         onTap: () => _onDigit(digit),
@@ -508,10 +514,10 @@ class _SettingsPinChangeSheetState
           child: Center(
             child: Text(
               digit,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w600,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -576,24 +582,24 @@ class _SettingsSpendingLimitsSheetState
           children: [
             const _SheetDragHandle(),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Harcama Limitlerini Belirle',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Günlük ve aylık bütçenizi aşmamak için akıllı uyarı limitleri tanımlayın.',
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ),
             const SizedBox(height: 20),
@@ -628,8 +634,8 @@ class _SettingsSpendingLimitsSheetState
               height: 48,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.onSurface,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.primaryButtonBg,
+                  foregroundColor: context.primaryButtonFg,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -673,14 +679,14 @@ class SettingsThemeSheet extends ConsumerWidget {
           children: [
             const _SheetDragHandle(),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Tema Seç',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 16),
@@ -738,19 +744,19 @@ class _ThemeOption extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: AppColors.onSurface),
+      leading: Icon(icon, color: context.textPrimary),
       title: Text(
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w500,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       trailing: isSelected
-          ? const Icon(Icons.check_circle, color: AppColors.secondary, size: 22)
+          ? Icon(Icons.check_circle, color: context.accentGreen, size: 22)
           : null,
       onTap: () {
         HapticFeedback.selectionClick();
@@ -784,25 +790,27 @@ class SettingsBackupSheet extends StatelessWidget {
             Container(
               width: 56,
               height: 56,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.secondaryFixed,
+                color: context.isDark
+                    ? context.accentGreen.withValues(alpha: 0.18)
+                    : AppColors.secondaryFixed,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.check_circle_outline,
                 size: 32,
-                color: AppColors.secondary,
+                color: context.accentGreen,
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Yedek Hazır',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
@@ -811,9 +819,9 @@ class SettingsBackupSheet extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ),
             const SizedBox(height: 20),
@@ -821,7 +829,7 @@ class SettingsBackupSheet extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
+                color: context.surfaceLowColor,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
@@ -848,7 +856,8 @@ class SettingsBackupSheet extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.onSurface,
+                  backgroundColor: context.primaryButtonBg,
+                  foregroundColor: context.primaryButtonFg,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -884,9 +893,9 @@ class _BackupRow extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
         ),
@@ -897,10 +906,10 @@ class _BackupRow extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.end,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.onSurface,
+              color: context.textPrimary,
             ),
           ),
         ),

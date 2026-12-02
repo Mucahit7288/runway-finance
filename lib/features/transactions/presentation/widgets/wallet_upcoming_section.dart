@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../dashboard/providers/capital_provider.dart';
 import '../../../subscriptions/providers/subscriptions_provider.dart';
@@ -23,11 +24,17 @@ class WalletUpcomingPaymentsSection extends ConsumerWidget {
         .toList()
       ..sort((a, b) => a.daysUntilPayment.compareTo(b.daysUntilPayment));
 
+    final borderColor =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
+    final emptyCircleBg = context.isDark
+        ? context.surfaceMidColor
+        : AppColors.surfaceContainerHigh;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 2),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -40,11 +47,11 @@ class WalletUpcomingPaymentsSection extends ConsumerWidget {
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.3,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Flexible(
                 fit: FlexFit.loose,
                 child: Text(
@@ -55,7 +62,7 @@ class WalletUpcomingPaymentsSection extends ConsumerWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.5,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -68,10 +75,10 @@ class WalletUpcomingPaymentsSection extends ConsumerWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
+              color: context.cardColor,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AppColors.surfaceVariant.withValues(alpha: 0.65),
+                color: borderColor.withValues(alpha: 0.65),
               ),
             ),
             child: Column(
@@ -79,34 +86,34 @@ class WalletUpcomingPaymentsSection extends ConsumerWidget {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.surfaceContainerHigh,
+                    color: emptyCircleBg,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.event_available_outlined,
                     size: 22,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text(
+                Text(
                   'Yaklaşan ödeme bulunmuyor',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Önümüzdeki 14 gün içinde vadesi gelen bir faturanız veya aboneliğiniz yok.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.4,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ],
@@ -115,10 +122,10 @@ class WalletUpcomingPaymentsSection extends ConsumerWidget {
         else
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
+              color: context.cardColor,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AppColors.surfaceVariant.withValues(alpha: 0.55),
+                color: borderColor.withValues(alpha: 0.55),
               ),
               boxShadow: [
                 BoxShadow(
@@ -151,9 +158,15 @@ class WalletUpcomingPaymentsSection extends ConsumerWidget {
                           );
                       if (context.mounted && success) {
                         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content:
-                              Text('${sub.name} ödendi ve bakiyeden düşüldü!'),
-                          backgroundColor: AppColors.secondary,
+                          content: Text(
+                            '${sub.name} ödendi ve bakiyeden düşüldü!',
+                            style: TextStyle(
+                              color: context.isDark
+                                  ? const Color(0xFF0E1117)
+                                  : Colors.white,
+                            ),
+                          ),
+                          backgroundColor: context.accentGreen,
                         ));
                       }
                     },
@@ -208,6 +221,11 @@ class WalletUpcomingPaymentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUrgent = sub.daysUntilPayment <= 3;
+    final chipBg = context.isDark
+        ? context.surfaceMidColor
+        : AppColors.surfaceContainerHigh;
+    final dividerColor =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
 
     return Column(
       children: [
@@ -222,12 +240,15 @@ class WalletUpcomingPaymentTile extends StatelessWidget {
                   Container(
                     width: 36,
                     height: 36,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.surfaceContainer,
+                      color: context.surfaceMidColor,
                     ),
-                    child:
-                        Icon(_iconForSub(), size: 18, color: AppColors.onSurface),
+                    child: Icon(
+                      _iconForSub(),
+                      size: 18,
+                      color: context.textPrimary,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -242,10 +263,10 @@ class WalletUpcomingPaymentTile extends StatelessWidget {
                                 sub.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
-                                  color: AppColors.onSurface,
+                                  color: context.textPrimary,
                                 ),
                               ),
                             ),
@@ -254,17 +275,17 @@ class WalletUpcomingPaymentTile extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: AppColors.surfaceContainerHigh,
+                                color: chipBg,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 _dateLabel(),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.onSurfaceVariant,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ),
@@ -275,9 +296,9 @@ class WalletUpcomingPaymentTile extends StatelessWidget {
                           sub.category,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.onSurfaceVariant,
+                            color: context.textMuted,
                           ),
                         ),
                       ],
@@ -291,24 +312,21 @@ class WalletUpcomingPaymentTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.end,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                        color: AppColors.onSurface,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: context.textPrimary,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: onPay,
+                  ExcludeSemantics(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: isUrgent
-                            ? AppColors.onSurface
-                            : AppColors.surfaceContainerHigh,
+                        color: isUrgent ? context.primaryButtonBg : chipBg,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
@@ -318,7 +336,9 @@ class WalletUpcomingPaymentTile extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: isUrgent ? Colors.white : AppColors.onSurface,
+                          color: isUrgent
+                              ? context.primaryButtonFg
+                              : context.textPrimary,
                         ),
                       ),
                     ),
@@ -329,10 +349,10 @@ class WalletUpcomingPaymentTile extends StatelessWidget {
           ),
         ),
         if (!isLast)
-          const Divider(
+          Divider(
             height: 1,
             indent: 62,
-            color: AppColors.surfaceVariant,
+            color: dividerColor,
           ),
       ],
     );

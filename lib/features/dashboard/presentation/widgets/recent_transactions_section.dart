@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../../main.dart'
     show currentTabProvider, walletInitialSubTabProvider;
@@ -31,7 +32,7 @@ class RecentTransactionsSection extends ConsumerWidget {
             Expanded(
               child: Row(
                 children: [
-                  const Flexible(
+                  Flexible(
                     child: Text(
                       'Son İşlemler',
                       maxLines: 1,
@@ -39,7 +40,7 @@ class RecentTransactionsSection extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                   ),
@@ -69,14 +70,16 @@ class RecentTransactionsSection extends ConsumerWidget {
                             child: Container(
                               width: 26,
                               height: 26,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: AppColors.surfaceContainerHigh,
+                                color: context.isDark
+                                    ? context.surfaceMidColor
+                                    : AppColors.surfaceContainerHigh,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.add,
                                 size: 16,
-                                color: AppColors.onSurface,
+                                color: context.textPrimary,
                               ),
                             ),
                           ),
@@ -97,7 +100,7 @@ class RecentTransactionsSection extends ConsumerWidget {
                 ref.read(walletInitialSubTabProvider.notifier).state = 1;
                 ref.read(currentTabProvider.notifier).state = 0;
               },
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
@@ -105,13 +108,13 @@ class RecentTransactionsSection extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                   Icon(
                     Icons.chevron_right,
                     size: 16,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ],
               ),
@@ -121,9 +124,13 @@ class RecentTransactionsSection extends ConsumerWidget {
         const SizedBox(height: 6),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.surfaceVariant),
+            border: Border.all(
+              color: context.isDark
+                  ? context.borderSubtle
+                  : AppColors.surfaceVariant,
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.03),
@@ -133,22 +140,23 @@ class RecentTransactionsSection extends ConsumerWidget {
             ],
           ),
           child: recent.isEmpty
-              ? const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+              ? Padding(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
                   child: Center(
                     child: Column(
                       children: [
                         Icon(
                           Icons.receipt_long_outlined,
                           size: 32,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                         ),
-                        SizedBox(height: 8),
+                        const SizedBox(height: 8),
                         Text(
                           'Henüz işlem yok. Hızlı aksiyonlardan gider veya gelir ekleyin.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: AppColors.onSurfaceVariant,
+                            color: context.textMuted,
                             fontSize: 13,
                           ),
                         ),
@@ -266,13 +274,13 @@ class _TransactionTile extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainer,
+                    color: context.surfaceMidColor,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     _iconForCategory(tx.category),
                     size: 20,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -284,10 +292,10 @@ class _TransactionTile extends StatelessWidget {
                         tx.note ?? tx.category,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.onSurface,
+                          color: context.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -300,9 +308,9 @@ class _TransactionTile extends StatelessWidget {
                             _formatTime(tx.date),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: AppColors.onSurfaceVariant,
+                              color: context.textMuted,
                             ),
                           ),
                           if (isImpulsive)
@@ -312,16 +320,18 @@ class _TransactionTile extends StatelessWidget {
                                 vertical: 1,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.errorContainer,
+                                color: context.isDark
+                                    ? context.accentRed.withValues(alpha: 0.16)
+                                    : AppColors.errorContainer,
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: const Text(
+                              child: Text(
                                 '🌙 Dürtüsel',
                                 maxLines: 1,
                                 style: TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.error,
+                                  color: context.accentRed,
                                 ),
                               ),
                             ),
@@ -334,11 +344,11 @@ class _TransactionTile extends StatelessWidget {
                 Text(
                   '-${CalculationUtils.formatCurrency(tx.amount)}',
                   maxLines: 1,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                    color: context.textPrimary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -346,10 +356,12 @@ class _TransactionTile extends StatelessWidget {
           ),
         ),
         if (!isLast)
-          const Divider(
+          Divider(
             height: 1,
             indent: 66,
-            color: AppColors.surfaceVariant,
+            color: context.isDark
+                ? context.borderSubtle
+                : AppColors.surfaceVariant,
           ),
       ],
     );

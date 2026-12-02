@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import '../providers/capital_provider.dart';
 import 'widgets/budget_health_card.dart';
 import 'widgets/dashboard_header.dart';
@@ -21,7 +21,7 @@ class DashboardScreen extends ConsumerWidget {
     final capitalState = ref.watch(capitalProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
