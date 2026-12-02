@@ -12,9 +12,9 @@ class AppConstants {
   static const double defaultOgleYemegiPrice = 150.0;
   static const double defaultOtobusPrice = 20.0;
 
-  // Dürtüsel harcama saatleri (gece 00:00 - 05:00)
-  static const int impulseStartHour = 0;
-  static const int impulseEndHour = 5;
+  // Dürtüsel harcama saatleri (gece 23:00 - 04:00)
+  static const int impulseStartHour = 23;
+  static const int impulseEndHour = 4;
 
   // Veritabanı
   static const String databaseName = 'leita_wallet.sqlite';

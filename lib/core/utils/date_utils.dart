@@ -34,9 +34,13 @@ class AppDateUtils {
     return daysBetween(DateTime.now(), targetDate);
   }
 
-  /// Harcamanın dürtüsel saatte yapılıp yapılmadığını kontrol eder
+  /// Harcamanın dürtüsel saatte (gece 23:00–04:00) yapılıp yapılmadığını kontrol eder.
   static bool isImpulseHour(DateTime date) {
-    return date.hour >= AppConstants.impulseStartHour &&
-        date.hour < AppConstants.impulseEndHour;
+    const start = AppConstants.impulseStartHour;
+    const end = AppConstants.impulseEndHour;
+    if (start > end) {
+      return date.hour >= start || date.hour < end;
+    }
+    return date.hour >= start && date.hour < end;
   }
 }
