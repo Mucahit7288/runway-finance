@@ -75,7 +75,28 @@ void main() {
 
     await _visitAllFiveTabs(tester);
 
-    // Light Mode'a dön ve Gider Ekle akışını doğrula
+    // Analiz sekmesinde Kategori Bütçeleri kartını doğrula
+    await tester.tap(find.text('Analiz').last);
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(find.text('Kategori Bütçeleri'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Ana Sayfa üzerinden Dark Mode'da Gider Ekle ekranını aç
+    await tester.tap(find.text('Ana Sayfa').last);
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+
+    final addExpenseDarkBtn = find.text('Gider Ekle');
+    await tester.ensureVisible(addExpenseDarkBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(addExpenseDarkBtn);
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    expect(find.byType(AddTransactionScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    Navigator.of(tester.element(find.byType(AddTransactionScreen))).pop();
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+
+    // Light Mode'a dön ve Gider Ekle (+100 ₺) akışını doğrula
     await container.read(settingsProvider.notifier).setThemeMode(ThemeMode.light);
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
 
