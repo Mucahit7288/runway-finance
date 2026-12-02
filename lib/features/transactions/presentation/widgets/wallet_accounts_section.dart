@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../../widgets/voice_command_sheet.dart';
 import '../../../debts/presentation/debts_screen.dart';
@@ -27,6 +28,11 @@ class WalletAccountsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final accounts = ref.watch(accountsProvider);
+    final borderColor =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
+    final emptyCircleBg = context.isDark
+        ? context.surfaceMidColor
+        : AppColors.surfaceContainerHigh;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -35,7 +41,7 @@ class WalletAccountsSection extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Hesaplar & Varlıklar',
                   maxLines: 1,
@@ -44,31 +50,25 @@ class WalletAccountsSection extends ConsumerWidget {
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.3,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
               const SizedBox(width: 4),
               IconButton(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.all(6),
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 tooltip: 'Sesle hesap ekle',
-                icon: const Icon(
+                icon: Icon(
                   Icons.mic_none_outlined,
                   size: 20,
-                  color: AppColors.secondary,
+                  color: context.accentGreen,
                 ),
                 onPressed: () => VoiceCommandSheet.show(context, ref),
               ),
               TextButton.icon(
                 style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  foregroundColor: AppColors.secondary,
+                  foregroundColor: context.accentGreen,
                 ),
                 icon: const Icon(Icons.add, size: 16),
                 label: const Text(
@@ -91,10 +91,10 @@ class WalletAccountsSection extends ConsumerWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
+              color: context.cardColor,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AppColors.surfaceVariant.withValues(alpha: 0.65),
+                color: borderColor.withValues(alpha: 0.65),
               ),
             ),
             child: Column(
@@ -102,41 +102,41 @@ class WalletAccountsSection extends ConsumerWidget {
                 Container(
                   width: 48,
                   height: 48,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.surfaceContainerHigh,
+                    color: emptyCircleBg,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.account_balance_wallet_outlined,
                     size: 24,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Henüz hesap eklenmedi',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Banka hesabı, kredi kartı veya nakit cüzdanınızı ekleyerek bakiyelerinizi yönetin.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.4,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.onSurface,
-                    side: const BorderSide(color: AppColors.outlineVariant),
+                    foregroundColor: context.textPrimary,
+                    side: BorderSide(color: context.borderSubtle),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                     ),
@@ -151,10 +151,10 @@ class WalletAccountsSection extends ConsumerWidget {
         else
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
+              color: context.cardColor,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AppColors.surfaceVariant.withValues(alpha: 0.55),
+                color: borderColor.withValues(alpha: 0.55),
               ),
               boxShadow: [
                 BoxShadow(
@@ -207,6 +207,9 @@ class WalletAccountTile extends StatelessWidget {
     final subtitleText = account.iban != null && account.iban!.isNotEmpty
         ? '${account.type} · ${account.iban}'
         : account.type;
+    final dividerColor =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
+    final redColor = context.accentRed;
 
     return Column(
       children: [
@@ -239,12 +242,12 @@ class WalletAccountTile extends StatelessWidget {
                   Container(
                     width: 40,
                     height: 40,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.surfaceContainer,
+                      color: context.surfaceMidColor,
                     ),
                     child:
-                        Icon(account.icon, size: 20, color: AppColors.onSurface),
+                        Icon(account.icon, size: 20, color: context.textPrimary),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -256,10 +259,10 @@ class WalletAccountTile extends StatelessWidget {
                           account.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.onSurface,
+                            color: context.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 1),
@@ -267,9 +270,9 @@ class WalletAccountTile extends StatelessWidget {
                           subtitleText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.onSurfaceVariant,
+                            color: context.textMuted,
                           ),
                         ),
                       ],
@@ -283,23 +286,20 @@ class WalletAccountTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.end,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                        color: AppColors.onSurface,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: context.textPrimary,
                       ),
                     ),
                   ),
                   const SizedBox(width: 2),
                   PopupMenuButton<String>(
-                    padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 32, minHeight: 32),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.more_vert,
                       size: 18,
-                      color: AppColors.outline,
+                      color: Theme.of(context).colorScheme.outline,
                     ),
                     tooltip: 'Hesap İşlemleri',
                     shape: RoundedRectangleBorder(
@@ -312,8 +312,8 @@ class WalletAccountTile extends StatelessWidget {
                         onDelete();
                       }
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
                         value: 'edit',
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -336,14 +336,14 @@ class WalletAccountTile extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.delete_outline,
-                                size: 16, color: AppColors.error),
-                            SizedBox(width: 8),
+                                size: 16, color: redColor),
+                            const SizedBox(width: 8),
                             Flexible(
                               child: Text(
                                 'Sil',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(color: AppColors.error),
+                                style: TextStyle(color: redColor),
                               ),
                             ),
                           ],
@@ -357,10 +357,10 @@ class WalletAccountTile extends StatelessWidget {
           ),
         ),
         if (!isLast)
-          const Divider(
+          Divider(
             height: 1,
             indent: 66,
-            color: AppColors.surfaceVariant,
+            color: dividerColor,
           ),
       ],
     );
@@ -378,6 +378,11 @@ class WalletDebtsSection extends ConsumerWidget {
     final remaining = debtsState.totalPayable > 0
         ? debtsState.totalPayable
         : subsState.remainingThisMonth;
+    final borderColor =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
+    final emptyCircleBg = context.isDark
+        ? context.surfaceMidColor
+        : AppColors.surfaceContainerHigh;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,7 +391,7 @@ class WalletDebtsSection extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 2),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Borçlar ve Taksitler',
                   maxLines: 1,
@@ -395,7 +400,7 @@ class WalletDebtsSection extends ConsumerWidget {
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.3,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -409,54 +414,71 @@ class WalletDebtsSection extends ConsumerWidget {
                         'Toplam: ${CalculationUtils.formatCurrency(remaining)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                          color: AppColors.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: context.textMuted,
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const DebtsScreen(),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerLow,
+                    Semantics(
+                      button: true,
+                      label: 'Borçları ve taksitleri yönet',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: AppColors.surfaceVariant
-                                .withValues(alpha: 0.6),
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Yönet',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.onSurface,
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const DebtsScreen(),
+                              ),
+                            );
+                          },
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                            child: Center(
+                              widthFactor: 1,
+                              heightFactor: 1,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: context.surfaceLowColor,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: borderColor.withValues(alpha: 0.6),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Yönet',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: context.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Icon(
+                                      Icons.chevron_right,
+                                      size: 14,
+                                      color: context.textPrimary,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                            SizedBox(width: 2),
-                            Icon(
-                              Icons.chevron_right,
-                              size: 14,
-                              color: AppColors.onSurface,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -472,10 +494,10 @@ class WalletDebtsSection extends ConsumerWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
+              color: context.cardColor,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AppColors.surfaceVariant.withValues(alpha: 0.65),
+                color: borderColor.withValues(alpha: 0.65),
               ),
             ),
             child: Column(
@@ -483,34 +505,34 @@ class WalletDebtsSection extends ConsumerWidget {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.surfaceContainerHigh,
+                    color: emptyCircleBg,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.credit_card_off_outlined,
                     size: 22,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text(
+                Text(
                   'Kayıtlı borç veya taksit yok',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Borç ve taksitlerinizi \'Yönet\' butonuna basarak ekleyebilirsiniz.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
                     height: 1.4,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ],
@@ -519,6 +541,13 @@ class WalletDebtsSection extends ConsumerWidget {
         else
           Column(
             children: debtsState.items.map((debt) {
+              final settledBg = context.isDark
+                  ? context.accentGreen.withValues(alpha: 0.18)
+                  : AppColors.secondaryContainer;
+              final activeBg = context.isDark
+                  ? context.accentRed.withValues(alpha: 0.18)
+                  : AppColors.errorContainer;
+
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: WalletDebtCard(
@@ -530,13 +559,11 @@ class WalletDebtsSection extends ConsumerWidget {
                   subtitle: debt.isDebt ? 'Borcum Var' : 'Alacağım Var',
                   badge: debt.isSettled ? 'Kapandı' : 'Aktif',
                   badgeColor:
-                      debt.isSettled ? AppColors.secondary : AppColors.error,
-                  badgeBg: debt.isSettled
-                      ? AppColors.secondaryContainer
-                      : AppColors.errorContainer,
+                      debt.isSettled ? context.accentGreen : context.accentRed,
+                  badgeBg: debt.isSettled ? settledBg : activeBg,
                   progressPercent: debt.isSettled ? 1.0 : 0.5,
                   progressColor:
-                      debt.isSettled ? AppColors.secondary : AppColors.error,
+                      debt.isSettled ? context.accentGreen : context.accentRed,
                   leftLabel: debt.dueDate != null
                       ? 'Vade: ${debt.dueDate!.day}.${debt.dueDate!.month}.${debt.dueDate!.year}'
                       : 'Vadesiz',
@@ -589,12 +616,18 @@ class WalletDebtCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final borderColor =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
+    final progressBg = context.isDark
+        ? context.surfaceMidColor
+        : AppColors.surfaceContainerHigh;
+
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.surfaceVariant.withValues(alpha: 0.55),
+          color: borderColor.withValues(alpha: 0.55),
         ),
         boxShadow: [
           BoxShadow(
@@ -625,11 +658,11 @@ class WalletDebtCard extends StatelessWidget {
                     Container(
                       width: 40,
                       height: 40,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.surfaceContainer,
+                        color: context.surfaceMidColor,
                       ),
-                      child: Icon(icon, size: 20, color: AppColors.onSurface),
+                      child: Icon(icon, size: 20, color: context.textPrimary),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -640,19 +673,19 @@ class WalletDebtCard extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w500,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                           Text(
                             subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.onSurfaceVariant,
+                              color: context.textMuted,
                             ),
                           ),
                         ],
@@ -688,7 +721,7 @@ class WalletDebtCard extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: progressPercent.clamp(0.0, 1.0),
                     minHeight: 6,
-                    backgroundColor: AppColors.surfaceContainerHigh,
+                    backgroundColor: progressBg,
                     valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                   ),
                 ),
@@ -701,9 +734,9 @@ class WalletDebtCard extends StatelessWidget {
                         leftLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                         ),
                       ),
                     ),
@@ -719,7 +752,7 @@ class WalletDebtCard extends StatelessWidget {
                           fontWeight:
                               rightLabelBold ? FontWeight.w600 : FontWeight.normal,
                           fontFeatures: const [FontFeature.tabularFigures()],
-                          color: AppColors.onSurface,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),

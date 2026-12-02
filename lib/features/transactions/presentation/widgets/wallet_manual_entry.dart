@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../dashboard/providers/capital_provider.dart';
 
@@ -53,7 +54,7 @@ class WalletManualEntrySheet extends ConsumerStatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -82,6 +83,9 @@ class _WalletManualEntrySheetState
 
   @override
   Widget build(BuildContext context) {
+    final borderColor =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
+
     return Padding(
       padding: EdgeInsets.only(
         left: 20,
@@ -99,7 +103,7 @@ class _WalletManualEntrySheetState
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
+                  color: context.borderSubtle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -113,17 +117,17 @@ class _WalletManualEntrySheetState
                     _isIncome ? 'Gelir Ekle' : 'Gider Ekle',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
+                    color: context.surfaceLowColor,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -132,13 +136,13 @@ class _WalletManualEntrySheetState
                       _ToggleBtn(
                         label: 'Gider',
                         active: !_isIncome,
-                        activeColor: AppColors.error,
+                        activeColor: context.accentRed,
                         onTap: () => setState(() => _isIncome = false),
                       ),
                       _ToggleBtn(
                         label: 'Gelir',
                         active: _isIncome,
-                        activeColor: AppColors.secondary,
+                        activeColor: context.accentGreen,
                         onTap: () => setState(() => _isIncome = true),
                       ),
                     ],
@@ -147,11 +151,11 @@ class _WalletManualEntrySheetState
               ],
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Tutar (₺)',
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -160,33 +164,34 @@ class _WalletManualEntrySheetState
               controller: _amountCtrl,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
               decoration: InputDecoration(
                 hintText: '0,00',
+                hintStyle: TextStyle(color: context.textMuted),
                 prefixText: '₺ ',
-                prefixStyle: const TextStyle(
+                prefixStyle: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
                 filled: true,
-                fillColor: AppColors.surfaceContainerLow,
+                fillColor: context.surfaceLowColor,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.surfaceVariant),
+                  borderSide: BorderSide(color: borderColor),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: AppColors.onSurface,
+                  borderSide: BorderSide(
+                    color: context.textPrimary,
                     width: 1.5,
                   ),
                 ),
@@ -194,11 +199,11 @@ class _WalletManualEntrySheetState
               autofocus: true,
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Kategori',
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -218,8 +223,8 @@ class _WalletManualEntrySheetState
                     ),
                     decoration: BoxDecoration(
                       color: selected
-                          ? AppColors.onSurface
-                          : AppColors.surfaceContainerLow,
+                          ? context.primaryButtonBg
+                          : context.surfaceLowColor,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -233,8 +238,8 @@ class _WalletManualEntrySheetState
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: selected
-                                ? Colors.white
-                                : AppColors.onSurfaceVariant,
+                                ? context.primaryButtonFg
+                                : context.textMuted,
                           ),
                         ),
                       ],
@@ -244,38 +249,38 @@ class _WalletManualEntrySheetState
               }).toList(),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Not (opsiyonel)',
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
                 fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 6),
             TextField(
               controller: _noteCtrl,
-              style: const TextStyle(
-                color: AppColors.onSurface,
+              style: TextStyle(
+                color: context.textPrimary,
                 fontSize: 14,
               ),
               decoration: InputDecoration(
                 hintText: 'Açıklama ekle...',
-                hintStyle: const TextStyle(color: AppColors.outlineVariant),
-                prefixIcon: const Icon(
+                hintStyle: TextStyle(color: context.textMuted),
+                prefixIcon: Icon(
                   Icons.note_outlined,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                   size: 18,
                 ),
                 filled: true,
-                fillColor: AppColors.surfaceContainerLow,
+                fillColor: context.surfaceLowColor,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.surfaceVariant),
+                  borderSide: BorderSide(color: borderColor),
                 ),
               ),
             ),
@@ -284,9 +289,10 @@ class _WalletManualEntrySheetState
               width: double.infinity,
               child: FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor:
-                      _isIncome ? AppColors.secondary : AppColors.onSurface,
-                  foregroundColor: Colors.white,
+                  backgroundColor: _isIncome
+                      ? context.accentGreen
+                      : context.primaryButtonBg,
+                  foregroundColor: context.primaryButtonFg,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -333,6 +339,9 @@ class _WalletManualEntrySheetState
           );
     }
 
+    final snackBg =
+        _isIncome ? context.accentGreen : context.primaryButtonBg;
+    final snackFg = context.primaryButtonFg;
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -340,9 +349,9 @@ class _WalletManualEntrySheetState
           _isIncome
               ? '+${CalculationUtils.formatCurrency(val)} gelir eklendi!'
               : '-${CalculationUtils.formatCurrency(val)} $_selectedCategory eklendi!',
+          style: TextStyle(color: snackFg),
         ),
-        backgroundColor:
-            _isIncome ? AppColors.secondary : AppColors.onSurface,
+        backgroundColor: snackBg,
       ),
     );
   }
@@ -377,7 +386,7 @@ class _ToggleBtn extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: active ? Colors.white : AppColors.onSurfaceVariant,
+            color: active ? context.primaryButtonFg : context.textMuted,
           ),
         ),
       ),

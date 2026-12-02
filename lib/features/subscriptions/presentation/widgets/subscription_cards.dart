@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../dashboard/providers/capital_provider.dart';
 import '../../../transactions/providers/account_provider.dart';
@@ -52,10 +53,13 @@ class SubscriptionSummaryCard extends StatelessWidget {
         ? ((all - active) / all.clamp(1, 99)).clamp(0.0, 1.0)
         : 0.0;
 
+    final dividerColor =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -76,7 +80,7 @@ class SubscriptionSummaryCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'AYLIK TOPLAM ABONELİK',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -84,7 +88,7 @@ class SubscriptionSummaryCard extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.8,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -97,21 +101,21 @@ class SubscriptionSummaryCard extends StatelessWidget {
                             CalculationUtils.formatCurrency(total),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 32,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.8,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Text(
+                        Text(
                           '/ ay',
                           style: TextStyle(
                             fontSize: 14,
-                            color: AppColors.onSurfaceVariant,
+                            color: context.textMuted,
                           ),
                         ),
                       ],
@@ -125,12 +129,12 @@ class SubscriptionSummaryCard extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.surfaceContainerLow,
+                  color: context.surfaceLowColor,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.calendar_month_outlined,
                   size: 20,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
             ],
@@ -148,7 +152,7 @@ class SubscriptionSummaryCard extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
+                    color: context.surfaceLowColor,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
@@ -157,9 +161,9 @@ class SubscriptionSummaryCard extends StatelessWidget {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: AppColors.secondary,
+                          color: context.accentGreen,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -170,10 +174,10 @@ class SubscriptionSummaryCard extends StatelessWidget {
                               : 'Bu hafta yaklaşan ödeme yok',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.onSurface,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -184,10 +188,10 @@ class SubscriptionSummaryCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 '$active Aktif',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
             ],
@@ -203,15 +207,15 @@ class SubscriptionSummaryCard extends StatelessWidget {
                 children: [
                   Flexible(
                     flex: (paidRatio * 100).round().clamp(0, 100),
-                    child: Container(color: AppColors.onSurface),
+                    child: Container(color: context.textPrimary),
                   ),
                   Flexible(
                     flex: (remainRatio * 100).round().clamp(0, 100),
-                    child: Container(color: AppColors.onSurfaceVariant),
+                    child: Container(color: context.textMuted),
                   ),
                   Flexible(
                     flex: (inactiveRatio * 100).round().clamp(0, 100),
-                    child: Container(color: AppColors.outlineVariant),
+                    child: Container(color: context.borderSubtle),
                   ),
                   // Doldurucu
                   Flexible(
@@ -220,7 +224,7 @@ class SubscriptionSummaryCard extends StatelessWidget {
                             (remainRatio * 100).round() -
                             (inactiveRatio * 100).round())
                         .clamp(0, 100),
-                    child: Container(color: AppColors.surfaceContainer),
+                    child: Container(color: context.surfaceMidColor),
                   ),
                 ],
               ),
@@ -234,16 +238,16 @@ class SubscriptionSummaryCard extends StatelessWidget {
               Expanded(
                 child: _MiniStat(
                   icon: Icons.check_circle_outline,
-                  iconColor: AppColors.secondary,
+                  iconColor: context.accentGreen,
                   label: 'Bu Ay Ödenen',
                   value: CalculationUtils.formatCurrency(paid),
-                  valueColor: AppColors.secondary,
+                  valueColor: context.accentGreen,
                 ),
               ),
               Container(
                 height: 32,
                 width: 1,
-                color: AppColors.surfaceVariant,
+                color: dividerColor,
               ),
               Expanded(
                 child: Padding(
@@ -253,9 +257,8 @@ class SubscriptionSummaryCard extends StatelessWidget {
                     iconColor: AppColors.warning,
                     label: 'Kalan Ödeme',
                     value: CalculationUtils.formatCurrency(remaining),
-                    valueColor: remaining > 0
-                        ? AppColors.warning
-                        : AppColors.onSurfaceVariant,
+                    valueColor:
+                        remaining > 0 ? AppColors.warning : context.textMuted,
                   ),
                 ),
               ),
@@ -296,9 +299,9 @@ class _MiniStat extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
               Text(
@@ -329,7 +332,7 @@ class SubscriptionAddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.onSurface,
+      color: context.primaryButtonBg,
       borderRadius: BorderRadius.circular(50),
       child: InkWell(
         onTap: () {
@@ -349,11 +352,11 @@ class SubscriptionAddButton extends StatelessWidget {
               ),
             ],
           ),
-          child: const Row(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.add, size: 20, color: Colors.white),
-              SizedBox(width: 8),
+              Icon(Icons.add, size: 20, color: context.primaryButtonFg),
+              const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   'Yeni Abonelik Ekle',
@@ -362,7 +365,7 @@ class SubscriptionAddButton extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white,
+                    color: context.primaryButtonFg,
                   ),
                 ),
               ),
@@ -383,8 +386,8 @@ class SubscriptionSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 2),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -396,11 +399,11 @@ class SubscriptionSectionHeader extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
           ),
-          SizedBox(width: 8),
+          const SizedBox(width: 8),
           Flexible(
             child: Text(
               'Otomatik Yenileme',
@@ -409,7 +412,7 @@ class SubscriptionSectionHeader extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ),
           ),
@@ -493,6 +496,16 @@ class SubscriptionCard extends StatelessWidget {
     final days = item.daysUntilPayment;
     final isUpcoming = days <= 7 && !item.isPaidThisMonth;
     final isPaid = item.isPaidThisMonth;
+    final defaultBorder =
+        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
+    final iconBg = context.isDark
+        ? context.surfaceMidColor
+        : AppColors.surfaceContainerHigh;
+    final paidBadgeBg = context.isDark
+        ? context.accentGreen.withValues(alpha: 0.18)
+        : AppColors.secondaryFixed;
+    final paidBadgeFg =
+        context.isDark ? context.accentGreen : AppColors.onSurface;
 
     return GestureDetector(
       onLongPress: onEdit,
@@ -502,14 +515,14 @@ class SubscriptionCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isPaid
-                  ? AppColors.secondary.withValues(alpha: 0.25)
+                  ? context.accentGreen.withValues(alpha: 0.25)
                   : (isUpcoming
                       ? AppColors.warning.withValues(alpha: 0.3)
-                      : AppColors.surfaceVariant),
+                      : defaultBorder),
             ),
             boxShadow: [
               BoxShadow(
@@ -526,13 +539,13 @@ class SubscriptionCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerHigh,
+                  color: iconBg,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   _iconForSubscription(item.name),
                   size: 22,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -549,10 +562,10 @@ class SubscriptionCard extends StatelessWidget {
                             item.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                         ),
@@ -562,9 +575,9 @@ class SubscriptionCard extends StatelessWidget {
                           Container(
                             width: 7,
                             height: 7,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppColors.secondary,
+                              color: context.accentGreen,
                             ),
                           ),
                         // Ödendi rozeti
@@ -575,15 +588,15 @@ class SubscriptionCard extends StatelessWidget {
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.secondaryFixed,
+                              color: paidBadgeBg,
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Text(
+                            child: Text(
                               'Ödendi',
                               style: TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.onSurface,
+                                color: paidBadgeFg,
                               ),
                             ),
                           ),
@@ -597,18 +610,18 @@ class SubscriptionCard extends StatelessWidget {
                                 vertical: 1,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.surfaceContainerHigh,
+                                color: iconBg,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 item.category.toUpperCase(),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w600,
                                   letterSpacing: 0.5,
-                                  color: AppColors.onSurfaceVariant,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ),
@@ -621,9 +634,9 @@ class SubscriptionCard extends StatelessWidget {
                       _renewalLabel(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -637,17 +650,17 @@ class SubscriptionCard extends StatelessWidget {
                 children: [
                   Text(
                     CalculationUtils.formatCurrency(item.amount),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                   ),
-                  const Text(
+                  Text(
                     'aylık',
                     style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                 ],
@@ -672,6 +685,10 @@ class _SubscriptionToggle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final offTrack = context.isDark
+        ? context.surfaceMidColor
+        : AppColors.surfaceContainerHigh;
+
     return GestureDetector(
       onTap: () async {
         HapticFeedback.lightImpact();
@@ -690,9 +707,13 @@ class _SubscriptionToggle extends ConsumerWidget {
             SnackBar(
               content: Text(
                 '${item.name} ödendi olarak işaretlendi ve bakiyeden düşüldü (${CalculationUtils.formatCurrency(item.amount)})',
+                style: TextStyle(
+                  color:
+                      context.isDark ? const Color(0xFF0E1117) : Colors.white,
+                ),
               ),
               duration: const Duration(seconds: 2),
-              backgroundColor: AppColors.secondary,
+              backgroundColor: context.accentGreen,
             ),
           );
         } else if (wasPaid) {
@@ -712,9 +733,7 @@ class _SubscriptionToggle extends ConsumerWidget {
         height: 24,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          color: item.isPaidThisMonth
-              ? AppColors.onSurface
-              : AppColors.surfaceContainerHigh,
+          color: item.isPaidThisMonth ? context.primaryButtonBg : offTrack,
         ),
         child: Stack(
           children: [
@@ -728,7 +747,9 @@ class _SubscriptionToggle extends ConsumerWidget {
                 height: 20,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white,
+                  color: item.isPaidThisMonth
+                      ? context.primaryButtonFg
+                      : Colors.white,
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.15),
@@ -755,6 +776,10 @@ class SubscriptionEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final emptyBg = context.isDark
+        ? context.surfaceMidColor
+        : AppColors.surfaceContainerHigh;
+
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 48),
       child: Column(
@@ -764,39 +789,39 @@ class SubscriptionEmptyState extends StatelessWidget {
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerHigh,
+              color: emptyBg,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.subscriptions_outlined,
               size: 36,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Henüz abonelik eklenmedi',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,
-              color: AppColors.onSurface,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Netflix, Spotify veya kira gibi\nsabit giderlerini ekleyebilirsin.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
               height: 1.5,
             ),
           ),
           const SizedBox(height: 24),
           FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.onSurface,
-              foregroundColor: Colors.white,
+              backgroundColor: context.primaryButtonBg,
+              foregroundColor: context.primaryButtonFg,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(50),
@@ -845,7 +870,7 @@ class SubscriptionInsightCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -863,12 +888,12 @@ class SubscriptionInsightCard extends StatelessWidget {
             height: 32,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.surfaceContainer,
+              color: context.surfaceMidColor,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.lightbulb_outline,
               size: 18,
-              color: AppColors.onSurface,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(width: 12),
@@ -876,7 +901,7 @@ class SubscriptionInsightCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Flexible(
                       child: Text(
@@ -887,11 +912,11 @@ class SubscriptionInsightCard extends StatelessWidget {
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
-                          color: AppColors.onSurface,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Text(
                       'Tasarruf',
                       maxLines: 1,
@@ -899,7 +924,7 @@ class SubscriptionInsightCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                       ),
                     ),
                   ],
@@ -907,9 +932,9 @@ class SubscriptionInsightCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   tipBody,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                     height: 1.5,
                   ),
                 ),

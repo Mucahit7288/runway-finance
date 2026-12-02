@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../transactions/providers/account_provider.dart';
 import '../../providers/capital_provider.dart';
@@ -39,9 +40,12 @@ class HeroBalanceCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.surfaceVariant),
+        border: Border.all(
+          color:
+              context.isDark ? context.borderSubtle : AppColors.surfaceVariant,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -56,7 +60,7 @@ class HeroBalanceCard extends ConsumerWidget {
           // Üst başlık + Gizle/Göster kontrolü
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'TOPLAM VARLIK',
                   maxLines: 1,
@@ -65,7 +69,7 @@ class HeroBalanceCard extends ConsumerWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.9,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -92,7 +96,7 @@ class HeroBalanceCard extends ConsumerWidget {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerLow,
+                            color: context.surfaceLowColor,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
@@ -103,16 +107,16 @@ class HeroBalanceCard extends ConsumerWidget {
                                     ? Icons.visibility_outlined
                                     : Icons.visibility_off_outlined,
                                 size: 14,
-                                color: AppColors.onSurfaceVariant,
+                                color: context.textMuted,
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 isVisible ? 'Gizle' : 'Göster',
                                 maxLines: 1,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.onSurfaceVariant,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ],
@@ -139,12 +143,12 @@ class HeroBalanceCard extends ConsumerWidget {
                         ? CalculationUtils.formatCurrency(totalAsset)
                         : '₺ ••••••••',
                     maxLines: 1,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.8,
-                      color: AppColors.onSurface,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                      color: context.textPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -159,16 +163,18 @@ class HeroBalanceCard extends ConsumerWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.secondaryFixed,
+                      color: context.isDark
+                          ? context.accentGreen.withValues(alpha: 0.18)
+                          : AppColors.secondaryFixed,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.trending_up,
                           size: 14,
-                          color: AppColors.onSurface,
+                          color: context.textPrimary,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -177,11 +183,11 @@ class HeroBalanceCard extends ConsumerWidget {
                               : '+%•• bu ay',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.onSurface,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                            color: context.textPrimary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -199,14 +205,19 @@ class HeroBalanceCard extends ConsumerWidget {
                 : 'Kullanılabilir toplam nakit ve sermaye',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
 
           const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.surfaceVariant),
+          Divider(
+            height: 1,
+            color: context.isDark
+                ? context.borderSubtle
+                : AppColors.surfaceVariant,
+          ),
           const SizedBox(height: 12),
 
           // Entegre Kompakt Nakit Akışı Şeridi (↓ Gelir | ↑ Gider)
@@ -215,35 +226,41 @@ class HeroBalanceCard extends ConsumerWidget {
               Expanded(
                 child: _CashFlowCell(
                   icon: Icons.arrow_downward,
-                  iconColor: AppColors.secondary,
-                  iconBg: AppColors.secondaryFixed.withValues(alpha: 0.45),
+                  iconColor: context.accentGreen,
+                  iconBg: context.isDark
+                      ? context.accentGreen.withValues(alpha: 0.16)
+                      : AppColors.secondaryFixed.withValues(alpha: 0.45),
                   label: 'Gelir / Sermaye',
                   value: isVisible
                       ? CalculationUtils.formatCurrency(
                           capitalState.totalCapital,
                         )
                       : '••••',
-                  valueColor: AppColors.secondary,
+                  valueColor: context.accentGreen,
                 ),
               ),
               Container(
                 width: 1,
                 height: 28,
                 margin: const EdgeInsets.symmetric(horizontal: 10),
-                color: AppColors.surfaceVariant,
+                color: context.isDark
+                    ? context.borderSubtle
+                    : AppColors.surfaceVariant,
               ),
               Expanded(
                 child: _CashFlowCell(
                   icon: Icons.arrow_upward,
-                  iconColor: AppColors.error,
-                  iconBg: AppColors.errorContainer,
+                  iconColor: context.accentRed,
+                  iconBg: context.isDark
+                      ? context.accentRed.withValues(alpha: 0.16)
+                      : AppColors.errorContainer,
                   label: 'Bu Ay Gider',
                   value: isVisible
                       ? CalculationUtils.formatCurrency(
                           capitalState.currentMonthTotalExpense,
                         )
                       : '••••',
-                  valueColor: AppColors.onSurface,
+                  valueColor: context.textPrimary,
                 ),
               ),
             ],
@@ -294,9 +311,9 @@ class _CashFlowCell extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
               Text(

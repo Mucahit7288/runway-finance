@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import '../../settings/presentation/profile_security_screen.dart';
 import '../providers/subscriptions_provider.dart';
 import 'add_subscription_screen.dart';
@@ -26,7 +26,7 @@ class SubscriptionsScreen extends ConsumerWidget {
         activeItems.where((s) => s.daysUntilPayment <= 7).length;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       appBar: _buildAppBar(context),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -71,37 +71,38 @@ class SubscriptionsScreen extends ConsumerWidget {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return AppBar(
-      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
+      backgroundColor: context.cardColor.withValues(alpha: 0.92),
       elevation: 0,
       scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
       titleSpacing: 20,
-      title: const Text(
+      title: Text(
         'Abonelik',
         style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       actions: [
         Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: GestureDetector(
-            onTap: () {
+          padding: const EdgeInsets.only(right: 8),
+          child: IconButton(
+            tooltip: 'Profil ve Güvenlik',
+            onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ProfileSecurityScreen()),
               );
             },
-            child: Container(
+            icon: Container(
               width: 32,
               height: 32,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.onSurface,
+                color: context.primaryButtonBg,
               ),
-              child: const Icon(Icons.person, size: 18, color: Colors.white),
+              child: Icon(Icons.person, size: 18, color: context.primaryButtonFg),
             ),
           ),
         ),

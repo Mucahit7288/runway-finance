@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../services/ai_vision_service.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../providers/account_provider.dart';
@@ -24,7 +25,7 @@ class WalletAddAccountSheet extends ConsumerStatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -41,30 +42,30 @@ class WalletAddAccountSheet extends ConsumerStatefulWidget {
     return showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
+        backgroundColor: ctx.cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
+        title: Text(
           'Hesabı Sil',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
+            color: ctx.textPrimary,
           ),
         ),
         content: Text(
           '\'${account.name}\' hesabını silmek istediğinize emin misiniz? Bu işlem geri alınamaz.',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
-            color: AppColors.onSurfaceVariant,
+            color: ctx.textMuted,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               'Vazgeç',
-              style: TextStyle(color: AppColors.onSurfaceVariant),
+              style: TextStyle(color: ctx.textMuted),
             ),
           ),
           ElevatedButton(
@@ -138,7 +139,7 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
     final picker = ImagePicker();
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLow,
+      backgroundColor: context.surfaceLowColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -148,25 +149,35 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 'Banka Ekran Görüntüsü Yükle',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: ctx.textPrimary,
+                ),
               ),
               const SizedBox(height: 12),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.photo_library_outlined,
-                  color: AppColors.primary,
+                  color: ctx.accentPrimary,
                 ),
-                title: const Text('Galeriden Seç'),
+                title: Text(
+                  'Galeriden Seç',
+                  style: TextStyle(color: ctx.textPrimary),
+                ),
                 onTap: () => Navigator.pop(ctx, ImageSource.gallery),
               ),
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.camera_alt_outlined,
-                  color: AppColors.primary,
+                  color: ctx.accentPrimary,
                 ),
-                title: const Text('Kamera ile Çek'),
+                title: Text(
+                  'Kamera ile Çek',
+                  style: TextStyle(color: ctx.textPrimary),
+                ),
                 onTap: () => Navigator.pop(ctx, ImageSource.camera),
               ),
             ],
@@ -225,9 +236,12 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('✨ Hesap bilgileri ekran görüntüsünden aktarıldı!'),
-          backgroundColor: AppColors.primary,
+        SnackBar(
+          content: Text(
+            '✨ Hesap bilgileri ekran görüntüsünden aktarıldı!',
+            style: TextStyle(color: context.primaryButtonFg),
+          ),
+          backgroundColor: context.primaryButtonBg,
         ),
       );
     } catch (e) {
@@ -265,11 +279,17 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
         iban: iban,
       );
       if (mounted) {
+        final snackFg =
+            context.isDark ? const Color(0xFF0E1117) : Colors.white;
+        final snackBg = context.accentGreen;
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('\'$name\' hesabı güncellendi.'),
-            backgroundColor: AppColors.secondary,
+            content: Text(
+              '\'$name\' hesabı güncellendi.',
+              style: TextStyle(color: snackFg),
+            ),
+            backgroundColor: snackBg,
           ),
         );
       }
@@ -281,11 +301,17 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
         iban: iban,
       );
       if (mounted) {
+        final snackFg =
+            context.isDark ? const Color(0xFF0E1117) : Colors.white;
+        final snackBg = context.accentGreen;
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('\'$name\' hesabı başarıyla eklendi!'),
-            backgroundColor: AppColors.secondary,
+            content: Text(
+              '\'$name\' hesabı başarıyla eklendi!',
+              style: TextStyle(color: snackFg),
+            ),
+            backgroundColor: snackBg,
           ),
         );
       }
@@ -313,7 +339,7 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
+                  color: context.borderSubtle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -321,18 +347,18 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
             const SizedBox(height: 16),
             Text(
               isEdit ? 'Hesabı Düzenle' : 'Yeni Hesap Ekle',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Banka hesabı, kredi kartı veya nakit cüzdanınızı tanımlayın.',
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ),
             if (!isEdit) ...[
@@ -349,13 +375,15 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        AppColors.primary.withValues(alpha: 0.08),
-                        AppColors.surfaceContainerHigh,
+                        context.accentPrimary.withValues(alpha: 0.08),
+                        context.isDark
+                            ? context.surfaceMidColor
+                            : AppColors.surfaceContainerHigh,
                       ],
                     ),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.15),
+                      color: context.accentPrimary.withValues(alpha: 0.15),
                     ),
                   ),
                   child: Row(
@@ -368,10 +396,10 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       else
-                        const Icon(
+                        Icon(
                           Icons.auto_awesome,
                           size: 20,
-                          color: AppColors.primary,
+                          color: context.accentPrimary,
                         ),
                       const SizedBox(width: 8),
                       Flexible(
@@ -381,10 +409,10 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
                               : '📸 Ekran Görüntüsü ile Otomatik Ekle (AI)',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                            color: context.accentPrimary,
                           ),
                         ),
                       ),
@@ -407,12 +435,15 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
                       onSelected: (val) {
                         if (val) setState(() => _selectedType = type);
                       },
-                      selectedColor: AppColors.onSurface,
-                      backgroundColor: AppColors.surfaceContainerLow,
+                      selectedColor: context.primaryButtonBg,
+                      backgroundColor: context.surfaceLowColor,
+                      checkmarkColor: context.primaryButtonFg,
                       labelStyle: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: isSelected ? Colors.white : AppColors.onSurface,
+                        color: isSelected
+                            ? context.primaryButtonFg
+                            : context.textPrimary,
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
@@ -426,16 +457,22 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
             const SizedBox(height: 14),
             TextField(
               controller: _nameCtrl,
+              style: TextStyle(color: context.textPrimary, fontSize: 14),
               decoration: InputDecoration(
                 labelText: 'Hesap Adı',
                 hintText: 'Örn: Akbank, Ziraat, Nakit',
-                labelStyle: const TextStyle(
+                hintStyle: TextStyle(color: context.textMuted),
+                labelStyle: TextStyle(
                   fontSize: 13,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
                 filled: true,
-                fillColor: AppColors.surfaceContainerLow,
+                fillColor: context.surfaceLowColor,
                 border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
                 ),
@@ -448,16 +485,22 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
             const SizedBox(height: 10),
             TextField(
               controller: _ibanCtrl,
+              style: TextStyle(color: context.textPrimary, fontSize: 14),
               decoration: InputDecoration(
                 labelText: 'IBAN veya Kart Numarası (Opsiyonel)',
                 hintText: 'Örn: TR82 ... veya •••• 1234',
-                labelStyle: const TextStyle(
+                hintStyle: TextStyle(color: context.textMuted),
+                labelStyle: TextStyle(
                   fontSize: 13,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
                 filled: true,
-                fillColor: AppColors.surfaceContainerLow,
+                fillColor: context.surfaceLowColor,
                 border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
                 ),
@@ -470,19 +513,26 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
             const SizedBox(height: 10),
             TextField(
               controller: _balanceCtrl,
+              style: TextStyle(color: context.textPrimary, fontSize: 14),
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: 'Güncel Bakiye (₺)',
                 hintText: '0,00',
+                hintStyle: TextStyle(color: context.textMuted),
                 prefixText: '₺ ',
-                labelStyle: const TextStyle(
+                prefixStyle: TextStyle(color: context.textPrimary),
+                labelStyle: TextStyle(
                   fontSize: 13,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
                 filled: true,
-                fillColor: AppColors.surfaceContainerLow,
+                fillColor: context.surfaceLowColor,
                 border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
                 ),
@@ -496,7 +546,7 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
             SizedBox(
               width: double.infinity,
               child: Material(
-                color: AppColors.onSurface,
+                color: context.primaryButtonBg,
                 borderRadius: BorderRadius.circular(14),
                 child: InkWell(
                   onTap: _submit,
@@ -506,10 +556,10 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
                     child: Center(
                       child: Text(
                         isEdit ? 'Değişiklikleri Kaydet' : 'Hesabı Ekle',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: context.primaryButtonFg,
                         ),
                       ),
                     ),

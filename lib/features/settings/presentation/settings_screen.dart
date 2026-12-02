@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../../core/utils/crash_log_service.dart';
 import '../../../main.dart';
@@ -121,7 +122,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final currentLangLabel = settings.language == 'en' ? 'English' : 'Türkçe';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       appBar: _buildAppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -209,8 +210,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                         color: lockState.hasPin
-                            ? AppColors.secondary
-                            : AppColors.onSurfaceVariant,
+                            ? context.accentGreen
+                            : context.textMuted,
                       ),
                     ),
                     trailing: lockState.hasPin ? 'Düzenle' : 'Ayarla',
@@ -220,14 +221,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   SettingsNavRow(
                     icon: Icons.phonelink_lock_outlined,
                     title: 'İki Adımlı Doğrulama',
-                    subtitleWidget: const Text(
+                    subtitleWidget: Text(
                       'Aktif (Authenticator Uygulaması)',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                       ),
                     ),
                     onTap: () {
@@ -256,9 +257,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       'Günlük: ${CalculationUtils.formatCurrency(state.dailySpendingLimit)} • Aylık: ${CalculationUtils.formatCurrency(state.monthlySpendingLimit)}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                     trailing: 'Düzenle',
@@ -334,8 +335,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                         color: authState.geminiApiKey.isEmpty
-                            ? AppColors.onSurfaceVariant
-                            : AppColors.primary,
+                            ? context.textMuted
+                            : context.accentPrimary,
                       ),
                     ),
                     trailing:
@@ -376,8 +377,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                         color: _isNotificationListenerEnabled
-                            ? AppColors.secondary
-                            : AppColors.warning,
+                            ? context.accentGreen
+                            : (context.isDark
+                                ? AppColors.warning
+                                : AppColors.onWarningContainer),
                       ),
                     ),
                     trailing:
@@ -423,9 +426,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                                   : 'Son: ${syncService.formattedLastSyncTime}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
-                                color: AppColors.onSurfaceVariant,
+                                color: context.textMuted,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -437,8 +440,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: user.isFirebaseLinked
-                                        ? AppColors.secondary
-                                        : AppColors.outlineVariant,
+                                        ? context.accentGreen
+                                        : context.borderSubtle,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -453,8 +456,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                                       fontSize: 11,
                                       fontWeight: FontWeight.w500,
                                       color: user.isFirebaseLinked
-                                          ? AppColors.secondary
-                                          : AppColors.onSurfaceVariant,
+                                          ? context.accentGreen
+                                          : context.textMuted,
                                     ),
                                   ),
                                 ),
@@ -463,55 +466,51 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                           ],
                         ),
                         trailingWidget: isSyncing
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    AppColors.primary,
+                                    context.accentPrimary,
                                   ),
                                 ),
                               )
-                            : OutlinedButton(
-                                style: OutlinedButton.styleFrom(
+                            : ExcludeSemantics(
+                                child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 10,
-                                    vertical: 4,
+                                    vertical: 5,
                                   ),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  side: const BorderSide(
-                                    color: AppColors.outlineVariant,
-                                  ),
-                                  shape: RoundedRectangleBorder(
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: context.borderSubtle,
+                                    ),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                ),
-                                onPressed: () => _handleManualCloudSync(context),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.sync,
-                                      size: 14,
-                                      color: AppColors.onSurface,
-                                    ),
-                                    SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        'Eşitle',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.onSurface,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.sync,
+                                        size: 14,
+                                        color: context.textPrimary,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          'Eşitle',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: context.textPrimary,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                         onTap: () => _handleManualCloudSync(context),
@@ -582,37 +581,38 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final imagePath = user.profileImagePath;
 
     return AppBar(
-      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
+      backgroundColor: context.cardColor.withValues(alpha: 0.92),
       elevation: 0,
       scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
       titleSpacing: 20,
-      title: const Text(
+      title: Text(
         'Ayarlar',
         style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       actions: [
         Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: GestureDetector(
-            onTap: () {
+          padding: const EdgeInsets.only(right: 8),
+          child: IconButton(
+            tooltip: 'Profil ve Güvenlik',
+            onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => const ProfileSecurityScreen(),
                 ),
               );
             },
-            child: Container(
+            icon: Container(
               width: 34,
               height: 34,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: hasImage ? Colors.transparent : AppColors.onSurface,
+                color: hasImage ? Colors.transparent : context.primaryButtonBg,
               ),
               child: hasImage && imagePath != null
                   ? ClipOval(
@@ -621,14 +621,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         width: 34,
                         height: 34,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const Icon(
+                        errorBuilder: (_, _, _) => Icon(
                           Icons.person,
                           size: 18,
-                          color: Colors.white,
+                          color: context.primaryButtonFg,
                         ),
                       ),
                     )
-                  : const Icon(Icons.person, size: 18, color: Colors.white),
+                  : Icon(
+                      Icons.person,
+                      size: 18,
+                      color: context.primaryButtonFg,
+                    ),
             ),
           ),
         ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../transactions/presentation/add_transaction_screen.dart';
 import 'ai_quick_entry_sheet.dart';
 
@@ -90,12 +91,11 @@ class _QuickActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor =
-        isPrimary ? AppColors.onSurface : AppColors.surfaceContainerLowest;
-    final fgColor = isPrimary ? Colors.white : AppColors.onSurface;
+    final bgColor = isPrimary ? context.primaryButtonBg : context.cardColor;
+    final fgColor = isPrimary ? context.primaryButtonFg : context.textPrimary;
     final iconCircleBg = isPrimary
-        ? Colors.white.withValues(alpha: 0.14)
-        : AppColors.surfaceContainerLow;
+        ? context.primaryButtonFg.withValues(alpha: 0.14)
+        : context.surfaceLowColor;
 
     return Semantics(
       button: true,
@@ -106,7 +106,11 @@ class _QuickActionTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           side: isPrimary
               ? BorderSide.none
-              : const BorderSide(color: AppColors.surfaceVariant),
+              : BorderSide(
+                  color: context.isDark
+                      ? context.borderSubtle
+                      : AppColors.surfaceVariant,
+                ),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),

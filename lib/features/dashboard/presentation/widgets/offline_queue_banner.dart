@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../services/offline_receipt_queue_service.dart';
 import '../../../auth/providers/auth_provider.dart';
 
@@ -22,7 +23,9 @@ class OfflineQueueBanner extends ConsumerWidget {
     final pendingCount = queueState.pendingCount;
     final isProcessing = queueState.isProcessing;
 
-    final Color accentColor = isOffline ? AppColors.warning : AppColors.secondary;
+    final Color accentColor = isOffline
+        ? (context.isDark ? AppColors.warning : AppColors.onWarningContainer)
+        : context.accentGreen;
     final IconData icon = isOffline
         ? Icons.cloud_off_rounded
         : (isProcessing ? Icons.sync_rounded : Icons.receipt_long_outlined);
@@ -49,7 +52,7 @@ class OfflineQueueBanner extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLowest,
+          color: context.cardColor,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: accentColor.withValues(alpha: 0.35),
@@ -74,7 +77,7 @@ class OfflineQueueBanner extends ConsumerWidget {
               child: Icon(
                 icon,
                 size: 18,
-                color: isOffline ? AppColors.onSurface : accentColor,
+                color: isOffline ? context.textPrimary : accentColor,
               ),
             ),
             const SizedBox(width: 10),
@@ -87,10 +90,10 @@ class OfflineQueueBanner extends ConsumerWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -98,9 +101,9 @@ class OfflineQueueBanner extends ConsumerWidget {
                     subtitle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                       height: 1.3,
                     ),
                   ),
@@ -111,8 +114,8 @@ class OfflineQueueBanner extends ConsumerWidget {
               const SizedBox(width: 8),
               TextButton(
                 style: TextButton.styleFrom(
-                  backgroundColor: AppColors.secondary.withValues(alpha: 0.12),
-                  foregroundColor: AppColors.secondary,
+                  backgroundColor: context.accentGreen.withValues(alpha: 0.12),
+                  foregroundColor: context.accentGreen,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 8,
@@ -140,12 +143,12 @@ class OfflineQueueBanner extends ConsumerWidget {
               ),
             ] else if (queueState.isOnline && pendingCount > 0 && isProcessing) ...[
               const SizedBox(width: 10),
-              const SizedBox(
+              SizedBox(
                 width: 18,
                 height: 18,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.secondary,
+                  color: context.accentGreen,
                 ),
               ),
             ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 /// Ayarlar bölüm başlığı.
 class SettingsSectionHeader extends StatelessWidget {
@@ -16,11 +17,11 @@ class SettingsSectionHeader extends StatelessWidget {
         label.toUpperCase(),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.8,
-          color: AppColors.outline,
+          color: context.textMuted,
         ),
       ),
     );
@@ -37,10 +38,12 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.surfaceVariant.withValues(alpha: 0.7),
+          color: context.isDark
+              ? context.borderSubtle
+              : AppColors.surfaceVariant.withValues(alpha: 0.7),
         ),
         boxShadow: [
           BoxShadow(
@@ -68,7 +71,7 @@ class SettingsDivider extends StatelessWidget {
     return Container(
       height: 1,
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      color: AppColors.surfaceContainerLow,
+      color: context.surfaceLowColor,
     );
   }
 }
@@ -92,52 +95,62 @@ class SettingsToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(icon, size: 18, color: AppColors.onSurface),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return MergeSemantics(
+      child: Semantics(
+        toggled: value,
+        child: InkWell(
+          onTap: () => onChanged(!value),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            child: Row(
               children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.onSurface,
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: context.surfaceLowColor,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Icon(icon, size: 18, color: context.textPrimary),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: context.textPrimary,
+                        ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 1),
+                        Text(
+                          subtitle!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: context.textMuted,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 1),
-                  Text(
-                    subtitle!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+                const SizedBox(width: 12),
+                ExcludeSemantics(
+                  child: SettingsCustomSwitch(value: value, onChanged: onChanged),
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          SettingsCustomSwitch(value: value, onChanged: onChanged),
-        ],
+        ),
       ),
     );
   }
@@ -176,10 +189,10 @@ class SettingsNavRow extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
+                color: context.surfaceLowColor,
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: Icon(icon, size: 18, color: AppColors.onSurface),
+              child: Icon(icon, size: 18, color: context.textPrimary),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -190,10 +203,10 @@ class SettingsNavRow extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                   ),
                   if (subtitleWidget != null) ...[
@@ -205,9 +218,9 @@ class SettingsNavRow extends StatelessWidget {
                       subtitle!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -229,22 +242,22 @@ class SettingsNavRow extends StatelessWidget {
                       constraints: const BoxConstraints(maxWidth: 112),
                       child: Text(
                         trailing!,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.end,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                         ),
                       ),
                     ),
                     const SizedBox(width: 4),
                   ],
-                  const Icon(
+                  Icon(
                     Icons.chevron_right,
                     size: 20,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ],
               ),
@@ -278,8 +291,10 @@ class SettingsCustomSwitch extends StatelessWidget {
           height: 24,
           decoration: BoxDecoration(
             color: value
-                ? AppColors.onSurface
-                : AppColors.surfaceContainerHighest,
+                ? context.primaryButtonBg
+                : (context.isDark
+                    ? context.surfaceMidColor
+                    : AppColors.surfaceContainerHighest),
             borderRadius: BorderRadius.circular(12),
           ),
           child: AnimatedAlign(
@@ -289,10 +304,14 @@ class SettingsCustomSwitch extends StatelessWidget {
               margin: const EdgeInsets.all(2),
               width: 20,
               height: 20,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.surfaceContainerLowest,
-                boxShadow: [
+                color: context.isDark
+                    ? (value
+                        ? const Color(0xFF0E1117)
+                        : const Color(0xFFF0F3F6))
+                    : context.cardColor,
+                boxShadow: const [
                   BoxShadow(
                     color: Colors.black26,
                     blurRadius: 4,
@@ -322,7 +341,7 @@ class SettingsSignOutButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surfaceContainerLowest,
+      color: context.cardColor,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: isLoading ? null : onTap,
@@ -333,7 +352,7 @@ class SettingsSignOutButton extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: AppColors.error.withValues(alpha: 0.16),
+              color: context.accentRed.withValues(alpha: 0.16),
             ),
             boxShadow: [
               BoxShadow(
@@ -347,16 +366,16 @@ class SettingsSignOutButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (isLoading) ...[
-                const SizedBox(
+                SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.error,
+                    color: context.accentRed,
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Flexible(
+                Flexible(
                   child: Text(
                     'Güvenli Oturum Kapatılıyor...',
                     maxLines: 1,
@@ -364,14 +383,14 @@ class SettingsSignOutButton extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.error,
+                      color: context.accentRed,
                     ),
                   ),
                 ),
               ] else ...[
-                const Icon(Icons.logout, size: 20, color: AppColors.error),
+                Icon(Icons.logout, size: 20, color: context.accentRed),
                 const SizedBox(width: 8),
-                const Flexible(
+                Flexible(
                   child: Text(
                     'Çıkış Yap',
                     maxLines: 1,
@@ -379,7 +398,7 @@ class SettingsSignOutButton extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.error,
+                      color: context.accentRed,
                     ),
                   ),
                 ),
@@ -406,13 +425,13 @@ class SettingsVersionInfo extends StatelessWidget {
             Container(
               width: 6,
               height: 6,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.secondary,
+                color: context.accentGreen,
               ),
             ),
             const SizedBox(width: 6),
-            const Flexible(
+            Flexible(
               child: Text(
                 'KINETIC LEDGER v2.5',
                 maxLines: 1,
@@ -421,21 +440,21 @@ class SettingsVersionInfo extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.5,
-                  color: AppColors.outline,
+                  color: context.textMuted,
                 ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        const Text(
+        Text(
           'Minimalist Edition • Gizlilik Odaklı Defter',
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 12,
-            color: AppColors.onSurfaceVariant,
+            color: context.textMuted,
           ),
         ),
       ],

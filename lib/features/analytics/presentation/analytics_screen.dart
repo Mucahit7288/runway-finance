@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../../widgets/report_export_sheet.dart';
 import '../../dashboard/providers/capital_provider.dart';
@@ -90,7 +91,7 @@ class AnalyticsScreen extends ConsumerWidget {
     final dailyAvg = totalSpend / daysInPeriod;
 
     final budgetTarget = state.monthlySpendingLimit * periodMonths;
-    final categoryData = _buildCategoryData(periodTxs, totalSpend);
+    final categoryData = _buildCategoryData(context, periodTxs, totalSpend);
     final monthlyTrend = _buildMonthlyTrend(allTransactions);
 
     // Gerçek nakit / bakiye + gerçek günlük ortalama harcama hızı
@@ -111,7 +112,7 @@ class AnalyticsScreen extends ConsumerWidget {
     final insights = _buildInsights(state, periodTxs, totalSpend, isSafe);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       appBar: _buildAppBar(context, ref),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -181,46 +182,51 @@ class AnalyticsScreen extends ConsumerWidget {
 
   PreferredSizeWidget _buildAppBar(BuildContext context, WidgetRef ref) {
     return AppBar(
-      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
+      backgroundColor: context.cardColor.withValues(alpha: 0.92),
       elevation: 0,
       scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
       titleSpacing: 20,
-      title: const Text(
+      title: Text(
         'Analiz',
         style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       actions: [
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.ios_share_outlined,
             size: 20,
-            color: AppColors.onSurface,
+            color: context.textPrimary,
           ),
           tooltip: 'Rapor Dışa Aktar',
           onPressed: () => ReportExportSheet.show(context, ref),
         ),
         Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: GestureDetector(
-            onTap: () {
+          padding: const EdgeInsets.only(right: 8),
+          child: IconButton(
+            tooltip: 'Profil ve Güvenlik',
+            onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const ProfileSecurityScreen()),
               );
             },
-            child: Container(
+            icon: Container(
               width: 32,
               height: 32,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.onSurface,
+                color: context.primaryButtonBg,
               ),
-              child: const Icon(Icons.person, size: 18, color: Colors.white),
+              child: Icon(
+                Icons.person,
+                size: 18,
+                color: context.primaryButtonFg,
+              ),
             ),
           ),
         ),
@@ -231,6 +237,7 @@ class AnalyticsScreen extends ConsumerWidget {
   // ── Gerçek Veri Hesaplamaları ─────────────────────────────
 
   List<AnalyticsCategoryItem> _buildCategoryData(
+    BuildContext context,
     List<TransactionEntry> transactions,
     double total,
   ) {
@@ -242,12 +249,12 @@ class AnalyticsScreen extends ConsumerWidget {
 
     final sorted = map.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    const colors = [
-      AppColors.onSurface,
-      AppColors.secondary,
-      AppColors.onSurfaceVariant,
+    final colors = [
+      context.textPrimary,
+      context.accentGreen,
+      context.textMuted,
       AppColors.outline,
-      AppColors.outlineVariant,
+      context.borderSubtle,
     ];
     final items = <AnalyticsCategoryItem>[];
     double otherTotal = 0;
@@ -389,10 +396,13 @@ class _AnalyticsEmptyState extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.surfaceVariant.withValues(alpha: 0.7),
+          color: (context.isDark
+                  ? context.borderSubtle
+                  : AppColors.surfaceVariant)
+              .withValues(alpha: 0.7),
         ),
       ),
       child: Column(
@@ -400,42 +410,44 @@ class _AnalyticsEmptyState extends StatelessWidget {
           Container(
             width: 56,
             height: 56,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.surfaceContainerHigh,
+              color: context.isDark
+                  ? context.surfaceMidColor
+                  : AppColors.surfaceContainerHigh,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.insights_outlined,
               size: 28,
-              color: AppColors.onSurface,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'Henüz Analiz Edilecek İşlem Yok',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: AppColors.onSurface,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'İlk gelir veya giderinizi eklediğinizde kategori dağılımı, aylık eğilim ve tasarruf içgörüleri gerçek verilerle burada görünecek.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
               height: 1.45,
             ),
           ),
           const SizedBox(height: 18),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.onSurface,
-              foregroundColor: Colors.white,
+              backgroundColor: context.primaryButtonBg,
+              foregroundColor: context.primaryButtonFg,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),

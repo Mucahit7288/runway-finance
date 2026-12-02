@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/providers/database_provider.dart';
 import '../../../../core/providers/settings_provider.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../services/encrypted_backup_service.dart';
 import '../../../dashboard/providers/capital_provider.dart';
 import '../../../debts/providers/debts_provider.dart';
@@ -26,7 +27,7 @@ class SettingsEncryptedBackupModal extends ConsumerStatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -264,28 +265,28 @@ class _SettingsEncryptedBackupModalState
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
+                  color: context.borderSubtle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Şifreli Yerel Yedek (.leitabackup)',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'PBKDF2 + AES-256-GCM ile parola korumalı tam cihaz yedeği.',
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ),
             const SizedBox(height: 16),
@@ -294,7 +295,7 @@ class _SettingsEncryptedBackupModalState
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
+                color: context.surfaceLowColor,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -350,11 +351,11 @@ class _SettingsEncryptedBackupModalState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Yedek dosyanızı açmak için kullanacağınız güçlü bir parola belirleyin. Parola unutulursa yedek çözülemez.',
           style: TextStyle(
             fontSize: 12,
-            color: AppColors.onSurfaceVariant,
+            color: context.textMuted,
           ),
         ),
         const SizedBox(height: 14),
@@ -380,8 +381,8 @@ class _SettingsEncryptedBackupModalState
           width: double.infinity,
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.onSurface,
-              foregroundColor: Colors.white,
+              backgroundColor: context.primaryButtonBg,
+              foregroundColor: context.primaryButtonFg,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -389,12 +390,12 @@ class _SettingsEncryptedBackupModalState
             ),
             onPressed: _isBusy ? null : _handleExport,
             icon: _isBusy
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: context.primaryButtonFg,
                     ),
                   )
                 : const Icon(Icons.enhanced_encryption_outlined, size: 18),
@@ -419,12 +420,12 @@ class _SettingsEncryptedBackupModalState
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: _selectedFileName != null
-                    ? AppColors.secondary
-                    : AppColors.outlineVariant,
+                    ? context.accentGreen
+                    : context.borderSubtle,
               ),
             ),
             child: Row(
@@ -435,8 +436,8 @@ class _SettingsEncryptedBackupModalState
                       : Icons.folder_open_outlined,
                   size: 20,
                   color: _selectedFileName != null
-                      ? AppColors.secondary
-                      : AppColors.onSurface,
+                      ? context.accentGreen
+                      : context.textPrimary,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -448,18 +449,18 @@ class _SettingsEncryptedBackupModalState
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: _selectedFileName != null
-                          ? AppColors.onSurface
-                          : AppColors.onSurfaceVariant,
+                          ? context.textPrimary
+                          : context.textMuted,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   _selectedFileName != null ? 'Değiştir' : 'Gözat',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.primary,
+                    color: context.accentPrimary,
                   ),
                 ),
               ],
@@ -467,12 +468,12 @@ class _SettingsEncryptedBackupModalState
           ),
         ),
         const SizedBox(height: 14),
-        const Text(
+        Text(
           'Geri Yükleme Modu',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: AppColors.onSurfaceVariant,
+            color: context.textMuted,
           ),
         ),
         const SizedBox(height: 8),
@@ -507,9 +508,9 @@ class _SettingsEncryptedBackupModalState
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
               backgroundColor: _restoreMode == BackupRestoreMode.replace
-                  ? AppColors.error
-                  : AppColors.secondary,
-              foregroundColor: Colors.white,
+                  ? context.accentRed
+                  : context.accentGreen,
+              foregroundColor: context.primaryButtonFg,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -517,12 +518,12 @@ class _SettingsEncryptedBackupModalState
             ),
             onPressed: _isBusy ? null : _handleRestore,
             icon: _isBusy
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: context.primaryButtonFg,
                     ),
                   )
                 : const Icon(Icons.restore_outlined, size: 18),
@@ -558,7 +559,7 @@ class _TabButton extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: selected ? AppColors.surfaceContainerLowest : Colors.transparent,
+          color: selected ? context.cardColor : Colors.transparent,
           borderRadius: BorderRadius.circular(9),
           boxShadow: selected
               ? [
@@ -576,7 +577,7 @@ class _TabButton extends StatelessWidget {
             Icon(
               icon,
               size: 16,
-              color: selected ? AppColors.onSurface : AppColors.onSurfaceVariant,
+              color: selected ? context.textPrimary : context.textMuted,
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -587,8 +588,7 @@ class _TabButton extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color:
-                      selected ? AppColors.onSurface : AppColors.onSurfaceVariant,
+                  color: selected ? context.textPrimary : context.textMuted,
                 ),
               ),
             ),
@@ -625,7 +625,7 @@ class _PassphraseField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         filled: true,
-        fillColor: AppColors.surfaceContainerLow,
+        fillColor: context.surfaceLowColor,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -639,7 +639,7 @@ class _PassphraseField extends StatelessWidget {
           icon: Icon(
             obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
             size: 18,
-            color: AppColors.onSurfaceVariant,
+            color: context.textMuted,
           ),
         ),
       ),
@@ -666,7 +666,7 @@ class _RestoreModeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = isDestructive ? AppColors.error : AppColors.secondary;
+    final activeColor = isDestructive ? context.accentRed : context.accentGreen;
     return InkWell(
       onTap: enabled ? onTap : null,
       borderRadius: BorderRadius.circular(12),
@@ -675,10 +675,10 @@ class _RestoreModeTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected
               ? activeColor.withValues(alpha: 0.06)
-              : AppColors.surfaceContainerLow,
+              : context.surfaceLowColor,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? activeColor : AppColors.outlineVariant,
+            color: selected ? activeColor : context.borderSubtle,
           ),
         ),
         child: Row(
@@ -688,7 +688,7 @@ class _RestoreModeTile extends StatelessWidget {
                   ? Icons.radio_button_checked
                   : Icons.radio_button_unchecked,
               size: 18,
-              color: selected ? activeColor : AppColors.onSurfaceVariant,
+              color: selected ? activeColor : context.textMuted,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -703,8 +703,8 @@ class _RestoreModeTile extends StatelessWidget {
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: selected && isDestructive
-                          ? AppColors.error
-                          : AppColors.onSurface,
+                          ? context.accentRed
+                          : context.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -712,9 +712,9 @@ class _RestoreModeTile extends StatelessWidget {
                     subtitle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                 ],
@@ -738,7 +738,7 @@ class _StatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isError ? AppColors.error : AppColors.secondary;
+    final color = isError ? context.accentRed : context.accentGreen;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../main.dart' show currentTabProvider;
 import '../../../auth/providers/auth_provider.dart';
 import '../notifications_screen.dart';
@@ -48,11 +49,11 @@ class DashboardHeader extends ConsumerWidget {
                       _timeGreeting(auth.name),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.3,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                   ),
@@ -62,22 +63,22 @@ class DashboardHeader extends ConsumerWidget {
                     child: Container(
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                       ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 2),
-              const Text(
+              Text(
                 'Finansal durumunuz kontrol altında.',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
             ],
@@ -123,7 +124,7 @@ class DashboardHeader extends ConsumerWidget {
                     height: 36,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.onSurface,
+                      color: context.primaryButtonBg,
                       image: auth.hasProfileImage
                           ? DecorationImage(
                               image: FileImage(File(auth.profileImagePath!)),
@@ -135,10 +136,10 @@ class DashboardHeader extends ConsumerWidget {
                         ? Center(
                             child: Text(
                               auth.initials,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                                color: context.primaryButtonFg,
                               ),
                             ),
                           )
@@ -183,13 +184,17 @@ class _HeaderIconAction extends StatelessWidget {
                 height: 38,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.surfaceContainerLowest,
-                  border: Border.all(color: AppColors.surfaceVariant),
+                  color: context.cardColor,
+                  border: Border.all(
+                    color: context.isDark
+                        ? context.borderSubtle
+                        : AppColors.surfaceVariant,
+                  ),
                 ),
                 child: Icon(
                   icon,
                   size: 19,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
             ),

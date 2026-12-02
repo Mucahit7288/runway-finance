@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../../services/financial_intelligence_service.dart';
 import '../../../dashboard/providers/capital_provider.dart';
@@ -23,7 +24,7 @@ class FinancialIntelligenceSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
             Expanded(
               child: Text(
@@ -33,11 +34,11 @@ class FinancialIntelligenceSection extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(
               'AKILLI ANALİZ',
               maxLines: 1,
@@ -46,7 +47,7 @@ class FinancialIntelligenceSection extends ConsumerWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.5,
-                color: AppColors.secondary,
+                color: context.accentGreen,
               ),
             ),
           ],
@@ -75,10 +76,11 @@ class FinancialIntelligenceSection extends ConsumerWidget {
   }
 }
 
-BoxDecoration _cardDecoration() {
+BoxDecoration _cardDecoration(BuildContext context) {
   return BoxDecoration(
-    color: AppColors.surfaceContainerLowest,
+    color: context.cardColor,
     borderRadius: BorderRadius.circular(12),
+    border: context.isDark ? Border.all(color: context.borderSubtle) : null,
     boxShadow: [
       BoxShadow(
         color: Colors.black.withValues(alpha: 0.03),
@@ -96,35 +98,39 @@ class _HealthScoreCard extends StatelessWidget {
 
   const _HealthScoreCard({required this.health});
 
-  Color _gradeColor(HealthGrade grade) {
+  Color _gradeColor(BuildContext context, HealthGrade grade) {
     switch (grade) {
       case HealthGrade.excellent:
       case HealthGrade.good:
-        return AppColors.secondary;
+        return context.accentGreen;
       case HealthGrade.improvable:
-        return AppColors.warning;
+        return context.isDark ? AppColors.warning : AppColors.onWarningContainer;
       case HealthGrade.critical:
-        return AppColors.error;
+        return context.accentRed;
     }
   }
 
-  Color _gradeBg(HealthGrade grade) {
+  Color _gradeBg(BuildContext context, HealthGrade grade) {
     switch (grade) {
       case HealthGrade.excellent:
       case HealthGrade.good:
-        return AppColors.secondaryFixed.withValues(alpha: 0.45);
+        return context.isDark
+            ? context.accentGreen.withValues(alpha: 0.18)
+            : AppColors.secondaryFixed.withValues(alpha: 0.45);
       case HealthGrade.improvable:
         return AppColors.warning.withValues(alpha: 0.16);
       case HealthGrade.critical:
-        return AppColors.errorContainer;
+        return context.isDark
+            ? context.accentRed.withValues(alpha: 0.18)
+            : AppColors.errorContainer;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final accent = _gradeColor(health.gradeLevel);
+    final accent = _gradeColor(context, health.gradeLevel);
     final badgeTextColor = health.gradeLevel == HealthGrade.improvable
-        ? AppColors.onSurface
+        ? context.textPrimary
         : accent;
     final topRecommendation = health.recommendations.isNotEmpty
         ? health.recommendations.first
@@ -132,7 +138,7 @@ class _HealthScoreCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: _cardDecoration(),
+      decoration: _cardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -149,12 +155,12 @@ class _HealthScoreCard extends StatelessWidget {
                   Icons.health_and_safety_outlined,
                   size: 19,
                   color: health.gradeLevel == HealthGrade.improvable
-                      ? AppColors.onSurface
+                      ? context.textPrimary
                       : accent,
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -165,7 +171,7 @@ class _HealthScoreCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                     Text(
@@ -174,7 +180,7 @@ class _HealthScoreCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -189,7 +195,7 @@ class _HealthScoreCard extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: _gradeBg(health.gradeLevel),
+                    color: _gradeBg(context, health.gradeLevel),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -215,21 +221,21 @@ class _HealthScoreCard extends StatelessWidget {
                 '${health.score}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 30,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.6,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(width: 4),
-              const Text(
+              Text(
                 '/ 100',
                 maxLines: 1,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
               const SizedBox(width: 12),
@@ -239,10 +245,10 @@ class _HealthScoreCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -254,7 +260,9 @@ class _HealthScoreCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: (health.score / 100.0).clamp(0.0, 1.0),
               minHeight: 8,
-              backgroundColor: AppColors.surfaceContainerHigh,
+              backgroundColor: context.isDark
+                  ? context.surfaceMidColor
+                  : AppColors.surfaceContainerHigh,
               valueColor: AlwaysStoppedAnimation<Color>(accent),
             ),
           ),
@@ -262,16 +270,16 @@ class _HealthScoreCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.lightbulb_outline,
                   size: 16,
-                  color: AppColors.secondary,
+                  color: context.accentGreen,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -279,9 +287,9 @@ class _HealthScoreCard extends StatelessWidget {
                     topRecommendation,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                       height: 1.4,
                     ),
                   ),
@@ -306,33 +314,37 @@ class _CashForecastCard extends StatelessWidget {
     required this.nightImpulse,
   });
 
-  Color _statusColor(ForecastStatus status) {
+  Color _statusColor(BuildContext context, ForecastStatus status) {
     switch (status) {
       case ForecastStatus.comfortable:
-        return AppColors.secondary;
+        return context.accentGreen;
       case ForecastStatus.tight:
-        return AppColors.warning;
+        return context.isDark ? AppColors.warning : AppColors.onWarningContainer;
       case ForecastStatus.deficit:
-        return AppColors.error;
+        return context.accentRed;
     }
   }
 
-  Color _statusBg(ForecastStatus status) {
+  Color _statusBg(BuildContext context, ForecastStatus status) {
     switch (status) {
       case ForecastStatus.comfortable:
-        return AppColors.secondaryFixed.withValues(alpha: 0.45);
+        return context.isDark
+            ? context.accentGreen.withValues(alpha: 0.18)
+            : AppColors.secondaryFixed.withValues(alpha: 0.45);
       case ForecastStatus.tight:
         return AppColors.warning.withValues(alpha: 0.16);
       case ForecastStatus.deficit:
-        return AppColors.errorContainer;
+        return context.isDark
+            ? context.accentRed.withValues(alpha: 0.18)
+            : AppColors.errorContainer;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = _statusColor(forecast.status);
+    final statusColor = _statusColor(context, forecast.status);
     final statusTextColor = forecast.status == ForecastStatus.tight
-        ? AppColors.onSurface
+        ? context.textPrimary
         : statusColor;
 
     final nightSummary = nightImpulse.hasNightImpulse
@@ -341,7 +353,7 @@ class _CashForecastCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: _cardDecoration(),
+      decoration: _cardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -351,17 +363,17 @@ class _CashForecastCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainer,
+                  color: context.surfaceMidColor,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.speed_outlined,
                   size: 19,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Ay Sonu Bakiye Tahmini & Nakit Yanma Hızı',
                   maxLines: 2,
@@ -369,7 +381,7 @@ class _CashForecastCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -380,7 +392,7 @@ class _CashForecastCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: _statusBg(forecast.status),
+                  color: _statusBg(context, forecast.status),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -397,7 +409,7 @@ class _CashForecastCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'TAHMİNİ AY SONU BAKİYESİ',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -405,7 +417,7 @@ class _CashForecastCard extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.6,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 4),
@@ -418,8 +430,8 @@ class _CashForecastCard extends StatelessWidget {
               fontWeight: FontWeight.w700,
               letterSpacing: -0.6,
               color: forecast.projectedEndOfMonthBalance < 0
-                  ? AppColors.error
-                  : AppColors.onSurface,
+                  ? context.accentRed
+                  : context.textPrimary,
             ),
           ),
           const SizedBox(height: 12),
@@ -448,8 +460,10 @@ class _CashForecastCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: nightImpulse.hasNightImpulse
-                  ? AppColors.errorContainer.withValues(alpha: 0.35)
-                  : AppColors.surfaceContainerLow,
+                  ? (context.isDark
+                      ? context.accentRed.withValues(alpha: 0.16)
+                      : AppColors.errorContainer.withValues(alpha: 0.35))
+                  : context.surfaceLowColor,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
@@ -458,8 +472,8 @@ class _CashForecastCard extends StatelessWidget {
                   Icons.nightlight_outlined,
                   size: 16,
                   color: nightImpulse.hasNightImpulse
-                      ? AppColors.error
-                      : AppColors.onSurfaceVariant,
+                      ? context.accentRed
+                      : context.textMuted,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -467,10 +481,10 @@ class _CashForecastCard extends StatelessWidget {
                     nightSummary,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                       height: 1.35,
                     ),
                   ),
@@ -498,7 +512,7 @@ class _MetricTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: context.surfaceLowColor,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -508,10 +522,10 @@ class _MetricTile extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 4),
@@ -521,10 +535,10 @@ class _MetricTile extends StatelessWidget {
             child: Text(
               value,
               maxLines: 1,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -555,7 +569,7 @@ class _AlertsAndRecurringCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: _cardDecoration(),
+      decoration: _cardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -565,17 +579,19 @@ class _AlertsAndRecurringCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.errorContainer.withValues(alpha: 0.45),
+                  color: context.isDark
+                      ? context.accentRed.withValues(alpha: 0.16)
+                      : AppColors.errorContainer.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.notifications_active_outlined,
                   size: 19,
-                  color: AppColors.error,
+                  color: context.accentRed,
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Tekrarlayan Harcama & Anomali / Zam Uyarıları',
                   maxLines: 2,
@@ -583,7 +599,7 @@ class _AlertsAndRecurringCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -591,17 +607,17 @@ class _AlertsAndRecurringCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainer,
+                  color: context.surfaceMidColor,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   '$totalCount Tespit',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -611,7 +627,7 @@ class _AlertsAndRecurringCard extends StatelessWidget {
           for (final hike in hikes)
             _AlertLine(
               icon: Icons.trending_up_rounded,
-              accent: AppColors.error,
+              accent: context.accentRed,
               title: 'Zam Uyarısı: ${hike.subscription.name}',
               subtitle:
                   '${CalculationUtils.formatCurrency(hike.previousAmount)} → ${CalculationUtils.formatCurrency(hike.currentAmount)}',
@@ -620,7 +636,7 @@ class _AlertsAndRecurringCard extends StatelessWidget {
           for (final anomaly in txAnomalies)
             _AlertLine(
               icon: Icons.warning_amber_rounded,
-              accent: AppColors.error,
+              accent: context.accentRed,
               title: 'Anomali: ${anomaly.transaction.category}',
               subtitle:
                   'Ortalamanın ${anomaly.multiplier.toStringAsFixed(1)}x üzerinde harcama',
@@ -629,7 +645,7 @@ class _AlertsAndRecurringCard extends StatelessWidget {
           for (final candidate in recurring)
             _AlertLine(
               icon: Icons.repeat_rounded,
-              accent: AppColors.secondary,
+              accent: context.accentGreen,
               title: 'Tekrarlayan: ${candidate.displayName}',
               subtitle:
                   '${candidate.occurrenceCount} kez · ~${candidate.averageIntervalDays.round()} gün arayla',
@@ -663,7 +679,7 @@ class _AlertLine extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.surfaceContainerLow,
+          color: context.surfaceLowColor,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
@@ -678,10 +694,10 @@ class _AlertLine extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -689,9 +705,9 @@ class _AlertLine extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                 ],
@@ -765,7 +781,7 @@ class _SavingsSimulatorCardState extends State<_SavingsSimulatorCard> {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: _cardDecoration(),
+      decoration: _cardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -775,17 +791,17 @@ class _SavingsSimulatorCardState extends State<_SavingsSimulatorCard> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.secondary.withValues(alpha: 0.12),
+                  color: context.accentGreen.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.tune_rounded,
                   size: 19,
-                  color: AppColors.secondary,
+                  color: context.accentGreen,
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -796,7 +812,7 @@ class _SavingsSimulatorCardState extends State<_SavingsSimulatorCard> {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                     Text(
@@ -805,7 +821,7 @@ class _SavingsSimulatorCardState extends State<_SavingsSimulatorCard> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -815,16 +831,18 @@ class _SavingsSimulatorCardState extends State<_SavingsSimulatorCard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.secondaryFixed.withValues(alpha: 0.45),
+                  color: context.isDark
+                      ? context.accentGreen.withValues(alpha: 0.18)
+                      : AppColors.secondaryFixed.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   '%${_reductionPercent.round()}',
                   maxLines: 1,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.secondary,
+                    color: context.accentGreen,
                   ),
                 ),
               ),
@@ -832,11 +850,11 @@ class _SavingsSimulatorCardState extends State<_SavingsSimulatorCard> {
           ),
           const SizedBox(height: 14),
           if (categories.isEmpty)
-            const Text(
+            Text(
               'Simülasyon için kategori harcaması bulunamadı.',
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             )
           else ...[
@@ -856,15 +874,16 @@ class _SavingsSimulatorCardState extends State<_SavingsSimulatorCard> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: selected ? Colors.white : AppColors.onSurface,
+                      color: selected
+                          ? context.primaryButtonFg
+                          : context.textPrimary,
                     ),
                   ),
                   selected: selected,
-                  selectedColor: AppColors.onSurface,
-                  backgroundColor: AppColors.surfaceContainerLow,
+                  selectedColor: context.primaryButtonBg,
+                  backgroundColor: context.surfaceLowColor,
                   side: BorderSide.none,
                   showCheckmark: false,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   onSelected: (_) {
                     setState(() => _selectedCategory = cat);
                   },
@@ -874,7 +893,7 @@ class _SavingsSimulatorCardState extends State<_SavingsSimulatorCard> {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Azaltma Oranı',
                     maxLines: 1,
@@ -882,7 +901,7 @@ class _SavingsSimulatorCardState extends State<_SavingsSimulatorCard> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                 ),
@@ -890,30 +909,37 @@ class _SavingsSimulatorCardState extends State<_SavingsSimulatorCard> {
                 Text(
                   '%${_reductionPercent.round()} kesinti',
                   maxLines: 1,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.secondary,
+                    color: context.accentGreen,
                   ),
                 ),
               ],
             ),
             SliderTheme(
               data: SliderTheme.of(context).copyWith(
-                activeTrackColor: AppColors.secondary,
-                inactiveTrackColor: AppColors.surfaceContainerHigh,
-                thumbColor: AppColors.secondary,
-                overlayColor: AppColors.secondary.withValues(alpha: 0.14),
+                activeTrackColor: context.accentGreen,
+                inactiveTrackColor: context.isDark
+                    ? context.surfaceMidColor
+                    : AppColors.surfaceContainerHigh,
+                thumbColor: context.accentGreen,
+                overlayColor: context.accentGreen.withValues(alpha: 0.14),
               ),
-              child: Slider(
-                value: _reductionPercent,
-                min: 5,
-                max: 50,
-                divisions: 9,
-                label: '%${_reductionPercent.round()}',
-                onChanged: (value) {
-                  setState(() => _reductionPercent = value);
-                },
+              child: Semantics(
+                label: 'Azaltma oranı seçici',
+                child: Slider(
+                  value: _reductionPercent,
+                  min: 5,
+                  max: 50,
+                  divisions: 9,
+                  label: '%${_reductionPercent.round()}',
+                  semanticFormatterCallback: (v) =>
+                      'Yüzde ${v.round()} kesinti',
+                  onChanged: (value) {
+                    setState(() => _reductionPercent = value);
+                  },
+                ),
               ),
             ),
             if (simulation != null) ...[
@@ -974,8 +1000,10 @@ class _SavingsHorizonTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       decoration: BoxDecoration(
         color: highlighted
-            ? AppColors.secondaryFixed.withValues(alpha: 0.35)
-            : AppColors.surfaceContainerLow,
+            ? (context.isDark
+                ? context.accentGreen.withValues(alpha: 0.16)
+                : AppColors.secondaryFixed.withValues(alpha: 0.35))
+            : context.surfaceLowColor,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -985,10 +1013,10 @@ class _SavingsHorizonTile extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 4),
@@ -1001,7 +1029,7 @@ class _SavingsHorizonTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: highlighted ? AppColors.secondary : AppColors.onSurface,
+                color: highlighted ? context.accentGreen : context.textPrimary,
               ),
             ),
           ),
