@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_colors.dart';
@@ -174,6 +175,11 @@ class _TwoFactorSetupScreenState extends State<TwoFactorSetupScreen> {
       _showToast('Hatalı kod. Lütfen tekrar deneyin.', success: false);
       return;
     }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('security_two_factor_enabled', true);
+    } catch (_) {}
+    if (!mounted) return;
     setState(() => _isVerifying = false);
     _timer?.cancel();
     widget.onStatusChanged?.call(true);

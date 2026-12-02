@@ -40,7 +40,7 @@ class WalletOverviewTab extends ConsumerWidget {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

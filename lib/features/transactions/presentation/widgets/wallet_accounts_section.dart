@@ -64,24 +64,25 @@ class WalletAccountsSection extends ConsumerWidget {
                 ),
                 onPressed: () => VoiceCommandSheet.show(context, ref),
               ),
-              TextButton.icon(
-                style: TextButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  foregroundColor: context.accentGreen,
-                ),
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text(
-                  'Hesap Ekle',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+              if (accounts.isNotEmpty)
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    foregroundColor: context.accentGreen,
                   ),
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text(
+                    'Hesap Ekle',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: onAddAccount,
                 ),
-                onPressed: onAddAccount,
-              ),
             ],
           ),
         ),

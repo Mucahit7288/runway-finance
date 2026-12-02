@@ -79,42 +79,44 @@ class CategoryBudgetsCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Flexible(
-                flex: 0,
-                child: TextButton.icon(
-                  onPressed: () => _openLimitSheet(
-                    context,
-                    ref,
-                    existingBudgets: budgets,
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.textPrimary,
-                    backgroundColor: context.isDark
-                        ? context.surfaceMidColor
-                        : AppColors.surfaceContainerLow,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+              if (statuses.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  flex: 0,
+                  child: TextButton.icon(
+                    onPressed: () => _openLimitSheet(
+                      context,
+                      ref,
+                      existingBudgets: budgets,
                     ),
-                    minimumSize: const Size(0, 36),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+                    style: TextButton.styleFrom(
+                      foregroundColor: context.textPrimary,
+                      backgroundColor: context.isDark
+                          ? context.surfaceMidColor
+                          : AppColors.surfaceContainerLow,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      minimumSize: const Size(0, 36),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                     ),
-                  ),
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text(
-                    'Limit Ekle',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text(
+                      'Limit Ekle',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 16),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:leita_wallet/core/theme/app_theme.dart';
 import 'package:leita_wallet/data/database/app_database.dart';
 import 'package:leita_wallet/data/repositories/account_repository.dart';
 import 'package:leita_wallet/data/repositories/capital_repository.dart';
@@ -11,7 +12,9 @@ import 'package:leita_wallet/features/auth/providers/auth_provider.dart';
 import 'package:leita_wallet/features/auth/providers/security_lock_provider.dart';
 import 'package:leita_wallet/features/dashboard/providers/capital_provider.dart';
 import 'package:leita_wallet/features/debts/providers/debts_provider.dart';
+import 'package:leita_wallet/features/settings/presentation/profile_security_screen.dart';
 import 'package:leita_wallet/features/settings/presentation/settings_screen.dart';
+import 'package:leita_wallet/features/settings/presentation/two_factor_setup_screen.dart';
 import 'package:leita_wallet/features/subscriptions/providers/subscriptions_provider.dart';
 import 'package:leita_wallet/features/transactions/presentation/transactions_screen.dart';
 import 'package:leita_wallet/features/transactions/providers/account_provider.dart';
@@ -306,5 +309,214 @@ void main() {
       find.text('Uygulama Kilidi Kapalı — Güvenlik için açın'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'SettingsScreen v1.5 shows clean AppBar, persisted 2FA, and collapsed dev tools at 360x640 @ 1.25x Dark Mode',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final capNotifier = CapitalNotifier(
+      _FakeCapitalRepository(),
+      _FakeTransactionRepository(),
+    );
+    final accNotifier = AccountsNotifier(_FakeAccountRepository());
+
+    await tester.pumpWidget(
+      ProviderScope(
+        key: const ValueKey('settings_v1_5_off'),
+        overrides: [
+          authProvider.overrideWith((_) => _FakeAuthNotifier()),
+          capitalProvider.overrideWith((_) => capNotifier),
+          accountsProvider.overrideWith((_) => accNotifier),
+          securityLockProvider.overrideWith(
+            (_) => _FakeSecurityLockNotifier(
+              const SecurityLockState(
+                isInitialized: true,
+                biometricEnabled: false,
+                pinEnabled: false,
+                hasPin: false,
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: ThemeMode.dark,
+          home: const MediaQuery(
+            data: MediaQueryData(
+              size: Size(360, 640),
+              textScaler: TextScaler.linear(1.25),
+            ),
+            child: SettingsScreen(),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // Clean AppBar without redundant profile avatar IconButton
+    expect(find.widgetWithText(AppBar, 'Ayarlar'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(IconButton),
+      ),
+      findsNothing,
+    );
+
+    // Default 2FA state is disabled
+    expect(find.text('Kapalı — Kurulum için dokunun'), findsOneWidget);
+
+    // Dev & diagnostics tools are collapsed by default
+    expect(find.text('Geliştirici & Tanılama Araçları'), findsOneWidget);
+    expect(find.text('Banka SMS Simülatörü'), findsNothing);
+    expect(find.text('Akıllı Bildirim Testi'), findsNothing);
+    expect(find.text('Hata Günlüğü (Crash-Guard)'), findsNothing);
+
+    // Expand dev tools via Semantics button
+    final devToggle = find.bySemanticsLabel(
+      'Geliştirici ve tanılama araçlarını aç/kapat',
+    );
+    await tester.ensureVisible(devToggle);
+    await tester.tap(devToggle);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    expect(find.text('Banka SMS Simülatörü'), findsOneWidget);
+    expect(find.text('Akıllı Bildirim Testi'), findsOneWidget);
+    expect(find.text('Hata Günlüğü (Crash-Guard)'), findsOneWidget);
+
+    // Persisted 2FA enabled state
+    SharedPreferences.setMockInitialValues({
+      'capital_daily_limit': 1000.0,
+      'capital_monthly_limit': 25000.0,
+      'security_two_factor_enabled': true,
+    });
+    final capNotifierOn = CapitalNotifier(
+      _FakeCapitalRepository(),
+      _FakeTransactionRepository(),
+    );
+    final accNotifierOn = AccountsNotifier(_FakeAccountRepository());
+
+    await tester.pumpWidget(
+      ProviderScope(
+        key: const ValueKey('settings_v1_5_on'),
+        overrides: [
+          authProvider.overrideWith((_) => _FakeAuthNotifier()),
+          capitalProvider.overrideWith((_) => capNotifierOn),
+          accountsProvider.overrideWith((_) => accNotifierOn),
+          securityLockProvider.overrideWith(
+            (_) => _FakeSecurityLockNotifier(
+              const SecurityLockState(
+                isInitialized: true,
+                biometricEnabled: false,
+                pinEnabled: false,
+                hasPin: false,
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: ThemeMode.dark,
+          home: const MediaQuery(
+            data: MediaQueryData(
+              size: Size(360, 640),
+              textScaler: TextScaler.linear(1.25),
+            ),
+            child: SettingsScreen(),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Aktif (Authenticator Uygulaması)'), findsOneWidget);
+  });
+
+  testWidgets(
+      'TwoFactorSetupScreen persists security_two_factor_enabled on activation',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: TwoFactorSetupScreen(),
+      ),
+    );
+    await tester.pump();
+
+    // Step 1 -> Step 2
+    await tester.ensureVisible(find.text('Uygulamayı İndirdim, Devam Et'));
+    await tester.tap(find.text('Uygulamayı İndirdim, Devam Et'));
+    await tester.pumpAndSettle();
+
+    // Step 2 -> Step 3
+    await tester.ensureVisible(find.text('QR Kodunu Taradım, Devam Et'));
+    await tester.tap(find.text('QR Kodunu Taradım, Devam Et'));
+    await tester.pumpAndSettle();
+
+    // Enter 6-digit OTP
+    final otpFields = find.byType(TextField);
+    expect(otpFields, findsNWidgets(6));
+    for (var i = 0; i < 6; i++) {
+      await tester.enterText(otpFields.at(i), '${i + 1}');
+    }
+    await tester.pump();
+
+    // Submit verification
+    await tester.tap(find.text("Doğrula ve 2FA'yı Etkinleştir"));
+    await tester.pump(const Duration(milliseconds: 1200));
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('security_two_factor_enabled'), isTrue);
+
+    // Let delayed toast & pop timers complete cleanly
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+      'ProfileSecurityScreen shows realistic single Android session without overflow at 360x640 @ 1.25x',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith((_) => _FakeAuthNotifier()),
+        ],
+        child: const MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: Size(360, 640),
+              textScaler: TextScaler.linear(1.25),
+            ),
+            child: ProfileSecurityScreen(),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Giriş & Güvenlik'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    expect(find.text('Bu Cihaz (Android)'), findsOneWidget);
+    expect(find.text('Aktif Oturum'), findsOneWidget);
+    expect(find.text('iPhone 15 Pro'), findsNothing);
+    expect(find.text('MacBook Pro 16"'), findsNothing);
   });
 }

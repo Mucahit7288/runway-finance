@@ -780,61 +780,67 @@ class SubscriptionEmptyState extends StatelessWidget {
         ? context.surfaceMidColor
         : AppColors.surfaceContainerHigh;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 48),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: emptyBg,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Icon(
-              Icons.subscriptions_outlined,
-              size: 36,
-              color: context.textMuted,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Henüz abonelik eklenmedi',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-              color: context.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Netflix, Spotify veya kira gibi\nsabit giderlerini ekleyebilirsin.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: context.textMuted,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: context.primaryButtonBg,
-              foregroundColor: context.primaryButtonFg,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(50),
+    return SizedBox(
+      width: double.infinity,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 48),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: emptyBg,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Icon(
+                Icons.subscriptions_outlined,
+                size: 36,
+                color: context.textMuted,
               ),
             ),
-            onPressed: onAdd,
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text(
-              'İlk Aboneliğini Ekle',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+            const SizedBox(height: 16),
+            Text(
+              'Henüz abonelik eklenmedi',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: context.textPrimary,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            Text(
+              'Netflix, Spotify veya kira gibi\nsabit giderlerini ekleyebilirsin.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: context.textMuted,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: context.primaryButtonBg,
+                foregroundColor: context.primaryButtonFg,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(50),
+                ),
+              ),
+              onPressed: onAdd,
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text(
+                'İlk Aboneliğini Ekle',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

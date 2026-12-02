@@ -382,6 +382,24 @@ Gelir, gider ve bütçe hareketlerini tutar.
    - `integration_test/app_test.dart` (`emulator-5554`, `360x640 dp`): Açık + Koyu 5 sekme, `Kategori Bütçeleri` ve her iki modda `AddTransactionScreen` geçti (`29s`).
    - 500 olaylı `adb shell monkey` stres testi (`PID=11327`, 0 çökme); `app-release.apk`: **`113.49 MB`**, Split-ABI **`app-arm64-v8a-release.apk`: `47.91 MB`**.
 
+---
+
+## 15. ✨ v1.5 Görsel Sadeleştirme, Gerçek Veri & Derin QA (`autonomous/ux-simplify-v1.5` -> `main`)
+
+1. **Arayüz Karmaşası & Çakışma Temizliği (`eb3ff5e`):**
+   - `DashboardHeader`: mükerrer Cüzdan kısayolu kaldırıldı (selamlamaya +48px alan).
+   - `TransactionsScreen`: FAB yalnızca `İşlem Geçmişi` sekmesine sınırlandı (`Genel Bakış`'taki `"Yönet"` butonu engellenmiyor); boş hesaplarda mükerrer `+ Hesap Ekle` gizlendi.
+   - `WalletHistoryTab`: kategori filtreleri toggle ikonuna (`Icons.tune_rounded`) taşındı, mükerrer `Tümü` hapı kaldırıldı ve `🌙` yerine `Icons.nightlight_round` kullanıldı.
+   - `SubscriptionsScreen` / `SubscriptionEmptyState` / `AddSubscriptionScreen` / `AddTransactionScreen`: ortalanmış boş durum, tek CTA, sade modal AppBar'ları.
+   - `AnalyticsChartsSection` (`BurnRateCard`) bakiye 0 iken nötr `'VERİ YOK'` gösterir; `CategoryBudgetsCard` boşken mükerrer `'+ Limit Ekle'` butonunu gizler.
+2. **Sahte Verilerden Arındırma:**
+   - `NotificationsScreen`: sabit demo taksit/Spotify verileri yerine gerçek `capitalProvider`, `subscriptionsProvider`, `categoryBudgetStatusesProvider` ve `financialIntelligenceProvider` uyarıları + boş durum.
+   - `SettingsScreen` & `ProfileSecurityScreen`: gerçek 2FA kalıcılığı (`security_two_factor_enabled`), varsayılan kapalı `Geliştirici & Tanılama Araçları`, tek gerçekçi `'Bu Cihaz (Android)'` oturumu.
+3. **Final Doğrulama & APK Boyutları:**
+   - `flutter analyze`: `No issues found!`, `flutter test`: **`205/205` geçti**.
+   - `integration_test/deep_qa_click_all_test.dart` (`1/1`, 74s) + `app_test.dart` (`1/1`, 31s) `360x640 dp` emülatörde geçti; canlı Açık+Koyu AFTER ekran görüntüleri ve 500 olaylı `monkey` (`PID=13921`, 0 çökme) doğrulandı.
+   - `app-release.apk`: **`113.45 MB`**, Split-ABI **`app-arm64-v8a-release.apk`: `47.91 MB`**.
+
 
 
 
