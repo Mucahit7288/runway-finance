@@ -27,7 +27,7 @@ class NotificationsCriticalCard extends StatelessWidget {
     this.onUpdateBudget,
     this.onInspectExpenses,
     this.updateBudgetLabel = 'Limiti Güncelle',
-    this.inspectExpensesLabel = 'Harcamaları İncele',
+    this.inspectExpensesLabel = 'Harcamalar',
   });
 
   @override

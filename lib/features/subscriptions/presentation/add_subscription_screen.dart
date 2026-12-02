@@ -374,20 +374,6 @@ class _AddSubscriptionScreenState
         ),
       ),
       centerTitle: true,
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: context.primaryButtonBg,
-            ),
-            child: Icon(Icons.person, size: 18, color: context.primaryButtonFg),
-          ),
-        ),
-      ],
     );
   }
 }

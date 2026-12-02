@@ -764,7 +764,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         tooltip: 'Geri',
       ),
       title: Text(
-        'Bildirim Merkezi Ve Bütçe Uyarıları',
+        'Bildirimler',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
