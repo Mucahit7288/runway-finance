@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
+import '../../../../core/utils/app_toast.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../providers/capital_provider.dart';
 
@@ -52,8 +53,7 @@ class BudgetHealthCard extends ConsumerWidget {
 
     final isOver =
         (dailyLimit > 0 && dailySpent > dailyLimit) ||
-        (monthlyLimit > 0 && monthlySpent > monthlyLimit) ||
-        capitalState.isOverBudgetToday;
+        (monthlyLimit > 0 && monthlySpent > monthlyLimit);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -230,7 +230,11 @@ class BudgetHealthCard extends ConsumerWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Güvenli günlük: ${CalculationUtils.formatCurrency(capitalState.safeDailyLimit)}',
+                  capitalState.safeDailyLimit > 0
+                      ? 'Güvenli günlük: ${CalculationUtils.formatCurrency(capitalState.safeDailyLimit)}'
+                      : (dailyLimit > 0
+                          ? 'Bugün kalan: ${CalculationUtils.formatCurrency((dailyLimit - dailySpent).clamp(0.0, double.infinity))}'
+                          : 'Güvenli günlük: ${CalculationUtils.formatCurrency(capitalState.safeDailyLimit)}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -505,11 +509,9 @@ class _LimitsEditSheetState extends ConsumerState<_LimitsEditSheet> {
                       .setSpendingLimits(daily: daily, monthly: monthly);
                   Navigator.pop(context);
                   if (widget.hostContext.mounted) {
-                    ScaffoldMessenger.of(widget.hostContext).showSnackBar(
-                      const SnackBar(
-                        content: Text('Harcama limitleri güncellendi!'),
-                        backgroundColor: AppColors.secondary,
-                      ),
+                    AppToast.showSuccess(
+                      widget.hostContext,
+                      'Harcama limitleri güncellendi!',
                     );
                   }
                 },

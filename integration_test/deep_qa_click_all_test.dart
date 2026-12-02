@@ -299,7 +299,7 @@ void main() {
       // Expand Developer Tools -> open Banka SMS Simülatörü -> close
       await _scrollDownAndTap(
         tester,
-        find.text('Geliştirici & Tanılama Araçları'),
+        find.text('Geliştirici & Gelişmiş Araçlar'),
       );
       await _scrollDownAndTap(
         tester,
@@ -309,7 +309,7 @@ void main() {
       Navigator.of(tester.element(find.byType(Dialog))).pop();
       await tester.pumpAndSettle();
 
-      // ProfileSecurityScreen -> verify realistic single Android session (no iPhone/MacBook)
+      // ProfileSecurityScreen -> verify honest security tab (no fake 2FA / active sessions)
       await tester.scrollUntilVisible(
         find.text('QA Uzman'),
         -250,
@@ -323,12 +323,9 @@ void main() {
         find.text('Giriş & Güvenlik'),
         scrollable: _verticalScroller().first,
       );
-      await _scrollDownAndTap(
-        tester,
-        find.text('Bu Cihaz (Android)'),
-        scrollable: _verticalScroller().first,
-      );
-      expect(find.text('Bu Cihaz (Android)'), findsOneWidget);
+      expect(find.text('Biyometrik Giriş'), findsOneWidget);
+      expect(find.text('4 Haneli PIN Belirle'), findsOneWidget);
+      expect(find.text('İki Adımlı Doğrulama (2FA)'), findsNothing);
       expect(find.text('iPhone 15 Pro'), findsNothing);
       Navigator.of(tester.element(find.byType(ProfileSecurityScreen))).pop();
       await tester.pumpAndSettle();

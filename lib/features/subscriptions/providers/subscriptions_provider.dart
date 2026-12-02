@@ -5,8 +5,10 @@ import '../../../core/providers/database_provider.dart';
 import '../../../core/utils/notification_service.dart';
 import '../../../data/repositories/subscription_repository.dart';
 import '../../../services/cloud_sync_service.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../../transactions/providers/account_provider.dart';
+import '../data/subscription_brand_catalog.dart';
 
 // ─────────────────────────────────────────────────────────
 //  Model
@@ -23,6 +25,8 @@ class SubscriptionItem {
   final bool isPaidThisMonth;
   final int? accountId;
   final String? accountName;
+  final String? iconKey;
+  final String? colorHex;
 
   const SubscriptionItem({
     required this.id,
@@ -36,6 +40,8 @@ class SubscriptionItem {
     this.isPaidThisMonth = false,
     this.accountId,
     this.accountName,
+    this.iconKey,
+    this.colorHex,
   });
 
   int get daysUntilPayment {
@@ -64,6 +70,8 @@ class SubscriptionItem {
     bool? isPaidThisMonth,
     int? accountId,
     String? accountName,
+    String? iconKey,
+    String? colorHex,
   }) {
     return SubscriptionItem(
       id: id ?? this.id,
@@ -77,6 +85,8 @@ class SubscriptionItem {
       isPaidThisMonth: isPaidThisMonth ?? this.isPaidThisMonth,
       accountId: accountId ?? this.accountId,
       accountName: accountName ?? this.accountName,
+      iconKey: iconKey ?? this.iconKey,
+      colorHex: colorHex ?? this.colorHex,
     );
   }
 }
@@ -112,16 +122,21 @@ class SubscriptionsState {
 class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
   static const String _disabledRemindersPrefsKey = 'sub_reminder_disabled_ids';
   final SubscriptionRepository _subRepo;
+  final String scopeKey;
   Set<String> _disabledReminderIds = {};
 
-  SubscriptionsNotifier(this._subRepo) : super(SubscriptionsState.initial()) {
+  SubscriptionsNotifier(this._subRepo, {this.scopeKey = ''})
+      : super(SubscriptionsState.initial()) {
     _loadFromDatabase();
   }
+
+  String get _scopedDisabledRemindersKey =>
+      UserProfile.scopedPrefKey(_disabledRemindersPrefsKey, scopeKey);
 
   Future<Set<String>> _loadDisabledReminderIds() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return prefs.getStringList(_disabledRemindersPrefsKey)?.toSet() ??
+      return prefs.getStringList(_scopedDisabledRemindersKey)?.toSet() ??
           <String>{};
     } catch (_) {
       return <String>{};
@@ -132,7 +147,7 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList(
-        _disabledRemindersPrefsKey,
+        _scopedDisabledRemindersKey,
         _disabledReminderIds.toList(),
       );
     } catch (_) {
@@ -181,11 +196,28 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
       final dbSubs = await _subRepo.getAllSubscriptions();
       final metas = await _subRepo.getAllSubscriptionMetas();
       final now = DateTime.now();
-      final paidIds = await _subRepo.getPaidSubscriptionIdsForMonth(now.year, now.month);
+      final paidIds =
+          await _subRepo.getPaidSubscriptionIdsForMonth(now.year, now.month);
       _disabledReminderIds = await _loadDisabledReminderIds();
+
+      Map<int, String> categoryNames = const {};
+      try {
+        categoryNames = await _subRepo.getCategoryNamesById();
+      } catch (_) {
+        categoryNames = const {};
+      }
 
       final items = dbSubs.map((s) {
         final meta = metas[s.id];
+        final resolvedStyle = resolveSubscriptionStyle(
+          name: s.name,
+          iconKey: meta?.iconKey,
+          colorHex: meta?.colorHex,
+        );
+        final matchedBrand = matchSubscriptionBrand(s.name);
+        final category =
+            matchedBrand?.category ?? categoryNames[s.categoryId] ?? 'Fatura';
+
         String emoji = meta?.emoji ?? '📄';
         if (emoji == '📄') {
           final n = s.name.toLowerCase();
@@ -205,7 +237,7 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
           id: idStr,
           name: s.name,
           emoji: emoji,
-          category: 'Fatura',
+          category: category,
           amount: s.amount,
           paymentDay: s.paymentDay,
           isActive: s.isActive,
@@ -213,6 +245,8 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
           isPaidThisMonth: paidIds.contains(s.id),
           accountId: meta?.accountId,
           accountName: meta?.accountName,
+          iconKey: resolvedStyle.iconKey,
+          colorHex: resolvedStyle.colorHex,
         );
       }).toList();
 
@@ -224,6 +258,11 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
   }
 
   Future<void> addSubscription(SubscriptionItem item) async {
+    final resolvedStyle = resolveSubscriptionStyle(
+      name: item.name,
+      iconKey: item.iconKey,
+      colorHex: item.colorHex,
+    );
     final created = await _subRepo.addSubscription(
       name: item.name,
       amount: item.amount,
@@ -232,9 +271,15 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
       accountId: item.accountId,
       accountName: item.accountName,
       emoji: item.emoji,
+      iconKey: resolvedStyle.iconKey,
+      colorHex: resolvedStyle.colorHex,
     );
 
-    final newItem = item.copyWith(id: created.id.toString());
+    final newItem = item.copyWith(
+      id: created.id.toString(),
+      iconKey: resolvedStyle.iconKey,
+      colorHex: resolvedStyle.colorHex,
+    );
     if (!newItem.reminderEnabled) {
       _disabledReminderIds.add(newItem.id);
       await _saveDisabledReminderIds();
@@ -350,32 +395,43 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
   }
 
   Future<void> updateSubscription(SubscriptionItem item) async {
-    final intId = int.tryParse(item.id);
+    final resolvedStyle = resolveSubscriptionStyle(
+      name: item.name,
+      iconKey: item.iconKey,
+      colorHex: item.colorHex,
+    );
+    final updated = item.copyWith(
+      iconKey: resolvedStyle.iconKey,
+      colorHex: resolvedStyle.colorHex,
+    );
+    final intId = int.tryParse(updated.id);
     if (intId != null) {
       await _subRepo.updateSubscription(
         id: intId,
-        name: item.name,
-        amount: item.amount,
-        paymentDay: item.paymentDay,
-        categoryName: item.category,
-        accountId: item.accountId,
-        accountName: item.accountName,
-        emoji: item.emoji,
+        name: updated.name,
+        amount: updated.amount,
+        paymentDay: updated.paymentDay,
+        categoryName: updated.category,
+        accountId: updated.accountId,
+        accountName: updated.accountName,
+        emoji: updated.emoji,
+        iconKey: updated.iconKey,
+        colorHex: updated.colorHex,
       );
     }
 
-    if (item.reminderEnabled) {
-      _disabledReminderIds.remove(item.id);
+    if (updated.reminderEnabled) {
+      _disabledReminderIds.remove(updated.id);
     } else {
-      _disabledReminderIds.add(item.id);
+      _disabledReminderIds.add(updated.id);
     }
     await _saveDisabledReminderIds();
 
     state = SubscriptionsState(
-      items: state.items.map((s) => s.id == item.id ? item : s).toList(),
+      items: state.items.map((s) => s.id == updated.id ? updated : s).toList(),
       isLoading: false,
     );
-    await _syncNotificationForItem(item);
+    await _syncNotificationForItem(updated);
   }
 
   Future<void> toggleReminder(String id) async {
@@ -427,5 +483,6 @@ class SubscriptionsNotifier extends StateNotifier<SubscriptionsState> {
 final subscriptionsProvider =
     StateNotifierProvider<SubscriptionsNotifier, SubscriptionsState>((ref) {
   final db = ref.watch(appDatabaseProvider);
-  return SubscriptionsNotifier(SubscriptionRepository(db));
+  final scopeKey = ref.watch(authProvider.select((u) => u.storageScopeKey));
+  return SubscriptionsNotifier(SubscriptionRepository(db), scopeKey: scopeKey);
 });

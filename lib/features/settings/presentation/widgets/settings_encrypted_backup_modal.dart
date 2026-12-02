@@ -1,15 +1,18 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/providers/database_provider.dart';
 import '../../../../core/providers/settings_provider.dart';
 import '../../../../core/theme/theme_colors.dart';
+import '../../../../core/utils/app_toast.dart';
 import '../../../../services/encrypted_backup_service.dart';
 import '../../../dashboard/providers/capital_provider.dart';
 import '../../../debts/providers/debts_provider.dart';
@@ -110,25 +113,46 @@ class _SettingsEncryptedBackupModalState
     try {
       final db = ref.read(appDatabaseProvider);
       final res = await EncryptedBackupService.instance.exportToFile(db, pass);
+
+      // Cihaz içi kalıcı yedek kopyasını da <appDocsDir>/backups/ altına kaydet
+      try {
+        final docsDir = await getApplicationDocumentsDirectory();
+        final backupsDir = Directory(p.join(docsDir.path, 'backups'));
+        if (!await backupsDir.exists()) {
+          await backupsDir.create(recursive: true);
+        }
+        final localCopy = File(
+          p.join(backupsDir.path, p.basename(res.file.path)),
+        );
+        await res.file.copy(localCopy.path);
+      } catch (_) {}
+
       await SharePlus.instance.share(
         ShareParams(
-          files: [XFile(res.file.path)],
+          files: [
+            XFile(res.file.path, mimeType: 'application/octet-stream'),
+          ],
           text: 'LeitaWalleT Şifreli Yedeğim',
         ),
       );
       if (!mounted) return;
+      final successText =
+          'Şifreli yedek oluşturuldu (${res.summary.totalRecords} kayıt).';
       setState(() {
-        _successMessage =
-            'Şifreli yedek oluşturuldu (${res.summary.totalRecords} kayıt).';
+        _successMessage = successText;
         _exportPassController.clear();
         _exportConfirmController.clear();
       });
+      AppToast.showSuccess(context, successText);
     } on BackupException catch (e) {
       if (!mounted) return;
       setState(() => _errorMessage = e.message);
+      AppToast.showError(context, e.message);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorMessage = 'Yedek dışa aktarılamadı: $e');
+      final msg = 'Yedek dışa aktarılamadı: $e';
+      setState(() => _errorMessage = msg);
+      AppToast.showError(context, msg);
     } finally {
       if (mounted) {
         setState(() => _isBusy = false);
@@ -149,15 +173,29 @@ class _SettingsEncryptedBackupModalState
       if (files.isEmpty) return;
 
       final picked = files.first;
-      final bytes = await picked.readAsBytes();
+      Uint8List bytes;
+      final pickedPath = picked.path;
+      if (pickedPath != null && pickedPath.isNotEmpty) {
+        final file = File(pickedPath);
+        if (await file.exists()) {
+          bytes = await file.readAsBytes();
+        } else {
+          bytes = await picked.readAsBytes();
+        }
+      } else {
+        bytes = await picked.readAsBytes();
+      }
+
       final content = utf8.decode(bytes);
       if (content.trim().isEmpty) {
         if (!mounted) return;
+        const emptyMsg = 'Seçilen yedek dosyası boş.';
         setState(() {
           _selectedFileName = null;
           _selectedFileContent = null;
-          _errorMessage = 'Seçilen yedek dosyası boş.';
+          _errorMessage = emptyMsg;
         });
+        AppToast.showWarning(context, emptyMsg);
         return;
       }
 
@@ -168,14 +206,18 @@ class _SettingsEncryptedBackupModalState
       });
     } on FormatException {
       if (!mounted) return;
+      const formatMsg = 'Seçilen dosya geçerli bir .leitabackup metni değil.';
       setState(() {
         _selectedFileName = null;
         _selectedFileContent = null;
-        _errorMessage = 'Seçilen dosya geçerli bir .leitabackup metni değil.';
+        _errorMessage = formatMsg;
       });
+      AppToast.showError(context, formatMsg);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorMessage = 'Dosya seçilemedi: $e');
+      final msg = 'Dosya seçilemedi: $e';
+      setState(() => _errorMessage = msg);
+      AppToast.showError(context, msg);
     }
   }
 
@@ -207,7 +249,6 @@ class _SettingsEncryptedBackupModalState
       _successMessage = null;
     });
 
-    final messenger = ScaffoldMessenger.maybeOf(context);
     final navigator = Navigator.of(context);
 
     try {
@@ -227,21 +268,20 @@ class _SettingsEncryptedBackupModalState
 
       if (!mounted) return;
       HapticFeedback.mediumImpact();
-      navigator.pop();
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Yedek geri yüklendi (${summary.accountsCount} hesap, ${summary.transactionsCount} işlem).',
-          ),
-          backgroundColor: AppColors.secondary,
-        ),
+      AppToast.showSuccess(
+        context,
+        'Yedek geri yüklendi (${summary.accountsCount} hesap, ${summary.transactionsCount} işlem).',
       );
+      navigator.pop();
     } on BackupException catch (e) {
       if (!mounted) return;
       setState(() => _errorMessage = e.message);
+      AppToast.showError(context, e.message);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorMessage = 'Geri yükleme başarısız: $e');
+      final msg = 'Geri yükleme başarısız: $e';
+      setState(() => _errorMessage = msg);
+      AppToast.showError(context, msg);
     } finally {
       if (mounted) {
         setState(() => _isBusy = false);

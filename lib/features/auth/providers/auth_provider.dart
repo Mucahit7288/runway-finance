@@ -1,6 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../services/auth_service.dart';
 
 /// Kullanıcı Profil Modeli
@@ -28,6 +32,31 @@ class UserProfile {
 
   bool get isFirebaseLinked => firebaseUid != null && firebaseUid!.isNotEmpty;
 
+  /// Kullanıcıya özel izole SQLite ve tercih anahtarı üretir.
+  String get storageScopeKey => computeScopeKey(
+        isLoggedIn: isLoggedIn,
+        firebaseUid: firebaseUid,
+        email: email,
+      );
+
+  static String computeScopeKey({
+    required bool isLoggedIn,
+    String? firebaseUid,
+    required String email,
+  }) {
+    if (!isLoggedIn) return '';
+    final uid = firebaseUid?.trim() ?? '';
+    final normalizedEmail = email.trim().toLowerCase();
+    final seed = uid.isNotEmpty ? 'uid:$uid' : 'email:$normalizedEmail';
+    if (uid.isEmpty && normalizedEmail.isEmpty) return '';
+    final hash = sha256.convert(utf8.encode(seed)).toString();
+    return 'u_${hash.substring(0, 16)}';
+  }
+
+  static String scopedPrefKey(String baseKey, String scopeKey) {
+    return scopeKey.isEmpty ? baseKey : '${baseKey}_$scopeKey';
+  }
+
   String get initials {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'U';
@@ -46,6 +75,7 @@ class UserProfile {
     String? geminiApiKey,
     String? firebaseUid,
     bool clearImage = false,
+    bool clearFirebaseUid = false,
   }) {
     return UserProfile(
       name: name ?? this.name,
@@ -54,9 +84,23 @@ class UserProfile {
           clearImage ? null : (profileImagePath ?? this.profileImagePath),
       isLoggedIn: isLoggedIn ?? this.isLoggedIn,
       geminiApiKey: geminiApiKey ?? this.geminiApiKey,
-      firebaseUid: firebaseUid ?? this.firebaseUid,
+      firebaseUid:
+          clearFirebaseUid ? null : (firebaseUid ?? this.firebaseUid),
     );
   }
+}
+
+/// Google Giriş sonucu (UI'a net başarı/iptal/hata geri bildirimi için).
+class GoogleAuthActionResult {
+  final bool success;
+  final bool cancelled;
+  final String? error;
+
+  const GoogleAuthActionResult({
+    required this.success,
+    this.cancelled = false,
+    this.error,
+  });
 }
 
 /// Kimlik Doğrulama ve Profil Durum Yöneticisi
@@ -67,6 +111,7 @@ class AuthNotifier extends StateNotifier<UserProfile> {
   static const _kProfileImage = 'auth_profile_image';
   static const _kGeminiApiKey = 'gemini_api_key';
   static const _kFirebaseUid = 'auth_firebase_uid';
+  static const _kSavedProfilesMap = 'auth_saved_profiles_v1';
 
   AuthNotifier() : super(const UserProfile()) {
     _init();
@@ -85,7 +130,9 @@ class AuthNotifier extends StateNotifier<UserProfile> {
       final fbUser = FirebaseAuthService.instance.currentUser;
       if (fbUser != null) {
         uid = fbUser.uid;
-        if (name.isEmpty && fbUser.displayName != null && fbUser.displayName!.isNotEmpty) {
+        if (name.isEmpty &&
+            fbUser.displayName != null &&
+            fbUser.displayName!.isNotEmpty) {
           name = fbUser.displayName!;
         }
         if (email.isEmpty && fbUser.email != null && fbUser.email!.isNotEmpty) {
@@ -93,6 +140,7 @@ class AuthNotifier extends StateNotifier<UserProfile> {
         }
       }
 
+      if (!mounted) return;
       state = UserProfile(
         name: name,
         email: email,
@@ -104,6 +152,51 @@ class AuthNotifier extends StateNotifier<UserProfile> {
     } catch (_) {
       // Varsayılan boş durum
     }
+  }
+
+  Map<String, dynamic> _readSavedProfiles(SharedPreferences prefs) {
+    final raw = prefs.getString(_kSavedProfilesMap);
+    if (raw == null || raw.isEmpty) return <String, dynamic>{};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    } catch (_) {}
+    return <String, dynamic>{};
+  }
+
+  Future<void> _saveProfileSnapshot(
+    SharedPreferences prefs, {
+    required String email,
+    required String name,
+    String? profileImagePath,
+    String? firebaseUid,
+  }) async {
+    final key = email.trim().toLowerCase();
+    if (key.isEmpty) return;
+    final all = _readSavedProfiles(prefs);
+    all[key] = <String, dynamic>{
+      'name': name.trim(),
+      'profileImagePath': profileImagePath ?? '',
+      if (firebaseUid != null && firebaseUid.isNotEmpty)
+        'firebaseUid': firebaseUid,
+    };
+    await prefs.setString(_kSavedProfilesMap, jsonEncode(all));
+  }
+
+  Map<String, dynamic>? _findSavedProfile(
+    SharedPreferences prefs,
+    String email,
+  ) {
+    final key = email.trim().toLowerCase();
+    if (key.isEmpty) return null;
+    final all = _readSavedProfiles(prefs);
+    final entry = all[key];
+    if (entry is Map) {
+      return Map<String, dynamic>.from(entry);
+    }
+    return null;
   }
 
   /// Kayıt ol (Ad, E-posta, Şifre, Profil Fotoğrafı)
@@ -123,37 +216,56 @@ class AuthNotifier extends StateNotifier<UserProfile> {
       uid = cred?.user?.uid;
     } catch (_) {}
 
+    final trimmedName = name.trim();
+    final trimmedEmail = email.trim();
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kIsLoggedIn, true);
-    await prefs.setString(_kUserName, name.trim());
-    await prefs.setString(_kUserEmail, email.trim());
-    if (uid != null) {
+    await prefs.setString(_kUserName, trimmedName);
+    await prefs.setString(_kUserEmail, trimmedEmail);
+    if (uid != null && uid.isNotEmpty) {
       await prefs.setString(_kFirebaseUid, uid);
+    } else {
+      await prefs.remove(_kFirebaseUid);
     }
     if (profileImagePath != null && profileImagePath.isNotEmpty) {
       await prefs.setString(_kProfileImage, profileImagePath);
+    } else {
+      await prefs.remove(_kProfileImage);
     }
 
-    state = state.copyWith(
-      name: name.trim(),
-      email: email.trim(),
+    await _saveProfileSnapshot(
+      prefs,
+      email: trimmedEmail,
+      name: trimmedName,
       profileImagePath: profileImagePath,
+      firebaseUid: uid,
+    );
+
+    if (!mounted) return;
+    state = state.copyWith(
+      name: trimmedName,
+      email: trimmedEmail,
+      profileImagePath: profileImagePath,
+      clearImage: profileImagePath == null || profileImagePath.isEmpty,
       isLoggedIn: true,
       firebaseUid: uid,
+      clearFirebaseUid: uid == null || uid.isEmpty,
     );
   }
 
-  /// E-posta & Şifre ile Giriş Yap
+  /// E-posta & Şifre ile Giriş Yap (hesap bazlı profil izolasyonu ile)
   Future<void> loginWithCredentials({
     required String email,
     required String password,
   }) async {
     String? uid;
     String? resolvedName;
+    final normalizedEmail = email.trim();
 
     try {
       final cred = await FirebaseAuthService.instance.signInWithEmail(
-        email: email,
+        email: normalizedEmail,
         password: password,
       );
       if (cred?.user != null) {
@@ -163,64 +275,121 @@ class AuthNotifier extends StateNotifier<UserProfile> {
     } catch (_) {}
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kIsLoggedIn, true);
-    final savedName = prefs.getString(_kUserName);
+    final savedSnapshot = _findSavedProfile(prefs, normalizedEmail);
+    final snapshotName = savedSnapshot?['name']?.toString().trim() ?? '';
+    final snapshotImage =
+        savedSnapshot?['profileImagePath']?.toString().trim() ?? '';
+
     final effectiveName = (resolvedName != null && resolvedName.isNotEmpty)
         ? resolvedName
-        : ((savedName != null && savedName.isNotEmpty)
-            ? savedName
-            : email.split('@').first);
+        : (snapshotName.isNotEmpty
+            ? snapshotName
+            : normalizedEmail.split('@').first);
 
-    await prefs.setString(_kUserEmail, email.trim());
+    final effectiveImage =
+        snapshotImage.isNotEmpty ? snapshotImage : null;
+
+    await prefs.setBool(_kIsLoggedIn, true);
+    await prefs.setString(_kUserEmail, normalizedEmail);
     await prefs.setString(_kUserName, effectiveName);
-    if (uid != null) {
+    if (uid != null && uid.isNotEmpty) {
       await prefs.setString(_kFirebaseUid, uid);
+    } else {
+      await prefs.remove(_kFirebaseUid);
+    }
+    if (effectiveImage != null) {
+      await prefs.setString(_kProfileImage, effectiveImage);
+    } else {
+      await prefs.remove(_kProfileImage);
     }
 
-    state = state.copyWith(
-      email: email.trim(),
+    await _saveProfileSnapshot(
+      prefs,
+      email: normalizedEmail,
       name: effectiveName,
+      profileImagePath: effectiveImage,
+      firebaseUid: uid,
+    );
+
+    if (!mounted) return;
+    state = state.copyWith(
+      email: normalizedEmail,
+      name: effectiveName,
+      profileImagePath: effectiveImage,
+      clearImage: effectiveImage == null,
       isLoggedIn: true,
-      firebaseUid: uid ?? prefs.getString(_kFirebaseUid),
+      firebaseUid: uid,
+      clearFirebaseUid: uid == null,
     );
   }
 
-  /// Gerçek Google ile Giriş veya Fallback Simülasyonu
-  Future<void> loginWithGoogle() async {
-    String? uid;
-    String? resolvedName;
-    String? resolvedEmail;
-
-    try {
-      final cred = await FirebaseAuthService.instance.signInWithGoogle();
-      if (cred?.user != null) {
-        uid = cred!.user!.uid;
-        resolvedName = cred.user!.displayName;
-        resolvedEmail = cred.user!.email;
-      }
-    } catch (_) {}
-
-    final prefs = await SharedPreferences.getInstance();
-    final currentName = prefs.getString(_kUserName);
-    final name = resolvedName ??
-        ((currentName != null && currentName.isNotEmpty)
-            ? currentName
-            : 'Google Kullanıcısı');
-    final email = resolvedEmail ?? 'user.google@gmail.com';
-
-    await prefs.setBool(_kIsLoggedIn, true);
-    await prefs.setString(_kUserName, name);
-    await prefs.setString(_kUserEmail, email);
-    if (uid != null) {
-      await prefs.setString(_kFirebaseUid, uid);
+  /// Gerçek Google ile Giriş — Hata veya iptal durumunda asla sahte hesaba düşmez.
+  Future<GoogleAuthActionResult> loginWithGoogle() async {
+    final result = await FirebaseAuthService.instance.signInWithGoogleDetailed();
+    if (result.cancelled) {
+      return const GoogleAuthActionResult(success: false, cancelled: true);
+    }
+    final user = result.credential?.user;
+    if (user == null) {
+      return GoogleAuthActionResult(
+        success: false,
+        error: result.errorMessage ??
+            'Google ile giriş tamamlanamadı. Lütfen tekrar deneyin.',
+      );
     }
 
-    state = state.copyWith(
-      name: name,
-      email: email,
-      isLoggedIn: true,
-      firebaseUid: uid ?? prefs.getString(_kFirebaseUid),
+    final resolvedEmail = (user.email ?? '').trim();
+    if (resolvedEmail.isEmpty) {
+      return const GoogleAuthActionResult(
+        success: false,
+        error: 'Google hesabından e-posta bilgisi alınamadı.',
+      );
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final savedSnapshot = _findSavedProfile(prefs, resolvedEmail);
+    final snapshotName = savedSnapshot?['name']?.toString().trim() ?? '';
+    final snapshotImage =
+        savedSnapshot?['profileImagePath']?.toString().trim() ?? '';
+
+    final displayName = (user.displayName ?? '').trim().isNotEmpty
+        ? user.displayName!.trim()
+        : (snapshotName.isNotEmpty
+            ? snapshotName
+            : resolvedEmail.split('@').first);
+    final effectiveImage =
+        snapshotImage.isNotEmpty ? snapshotImage : null;
+
+    await prefs.setBool(_kIsLoggedIn, true);
+    await prefs.setString(_kUserName, displayName);
+    await prefs.setString(_kUserEmail, resolvedEmail);
+    await prefs.setString(_kFirebaseUid, user.uid);
+    if (effectiveImage != null) {
+      await prefs.setString(_kProfileImage, effectiveImage);
+    } else {
+      await prefs.remove(_kProfileImage);
+    }
+
+    await _saveProfileSnapshot(
+      prefs,
+      email: resolvedEmail,
+      name: displayName,
+      profileImagePath: effectiveImage,
+      firebaseUid: user.uid,
     );
+
+    if (!mounted) {
+      return const GoogleAuthActionResult(success: true);
+    }
+    state = state.copyWith(
+      name: displayName,
+      email: resolvedEmail,
+      profileImagePath: effectiveImage,
+      clearImage: effectiveImage == null,
+      isLoggedIn: true,
+      firebaseUid: user.uid,
+    );
+    return const GoogleAuthActionResult(success: true);
   }
 
   /// Profil Bilgilerini Güncelle
@@ -231,8 +400,13 @@ class AuthNotifier extends StateNotifier<UserProfile> {
     bool clearImage = false,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    if (name != null) await prefs.setString(_kUserName, name.trim());
-    if (email != null) await prefs.setString(_kUserEmail, email.trim());
+    final nextName = name?.trim() ?? state.name;
+    final nextEmail = email?.trim() ?? state.email;
+    final nextImage =
+        clearImage ? null : (profileImagePath ?? state.profileImagePath);
+
+    await prefs.setString(_kUserName, nextName);
+    await prefs.setString(_kUserEmail, nextEmail);
 
     if (clearImage) {
       await prefs.remove(_kProfileImage);
@@ -240,10 +414,19 @@ class AuthNotifier extends StateNotifier<UserProfile> {
       await prefs.setString(_kProfileImage, profileImagePath);
     }
 
+    await _saveProfileSnapshot(
+      prefs,
+      email: nextEmail,
+      name: nextName,
+      profileImagePath: nextImage,
+      firebaseUid: state.firebaseUid,
+    );
+
+    if (!mounted) return;
     state = state.copyWith(
-      name: name?.trim(),
-      email: email?.trim(),
-      profileImagePath: profileImagePath,
+      name: nextName,
+      email: nextEmail,
+      profileImagePath: nextImage,
       clearImage: clearImage,
     );
   }
@@ -253,10 +436,11 @@ class AuthNotifier extends StateNotifier<UserProfile> {
     final prefs = await SharedPreferences.getInstance();
     final trimmed = apiKey.trim();
     await prefs.setString(_kGeminiApiKey, trimmed);
+    if (!mounted) return;
     state = state.copyWith(geminiApiKey: trimmed);
   }
 
-  /// Çıkış Yap (Hem Firebase hem Yerel Oturumu Temizle)
+  /// Çıkış Yap (Hem Firebase hem Aktif Yerel Oturumu Temizle)
   Future<void> logout() async {
     try {
       await FirebaseAuthService.instance.signOut();
@@ -265,10 +449,11 @@ class AuthNotifier extends StateNotifier<UserProfile> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kIsLoggedIn, false);
     await prefs.remove(_kFirebaseUid);
-    state = state.copyWith(
-      isLoggedIn: false,
-      firebaseUid: null,
-    );
+    await prefs.remove(_kUserName);
+    await prefs.remove(_kUserEmail);
+    await prefs.remove(_kProfileImage);
+    if (!mounted) return;
+    state = UserProfile(geminiApiKey: state.geminiApiKey);
   }
 }
 

@@ -220,11 +220,10 @@ class WalletAccountTile extends StatelessWidget {
             onTap: () {
               HapticFeedback.selectionClick();
               final accountInfo = AccountInfo(
+                accountId: account.id,
                 bankName: account.name,
                 accountType: account.type,
-                iban: account.iban ?? 'TR --',
-                branch: 'Merkez',
-                accountNo: '${account.id}',
+                iban: account.iban ?? '',
                 balance: account.balance,
                 icon: account.icon,
                 isActive: account.isActive,

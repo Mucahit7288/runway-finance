@@ -6,12 +6,16 @@ class SubscriptionMeta {
   final int? accountId;
   final String? accountName;
   final String emoji;
+  final String? iconKey;
+  final String? colorHex;
 
   const SubscriptionMeta({
     required this.subscriptionId,
     this.accountId,
     this.accountName,
     this.emoji = '📄',
+    this.iconKey,
+    this.colorHex,
   });
 }
 
@@ -46,9 +50,21 @@ class SubscriptionRepository {
         subscription_id INTEGER PRIMARY KEY,
         account_id INTEGER,
         account_name TEXT,
-        emoji TEXT
+        emoji TEXT,
+        icon_key TEXT,
+        color_hex TEXT
       )
     ''');
+    try {
+      await db.customStatement(
+        'ALTER TABLE subscription_meta ADD COLUMN icon_key TEXT',
+      );
+    } catch (_) {}
+    try {
+      await db.customStatement(
+        'ALTER TABLE subscription_meta ADD COLUMN color_hex TEXT',
+      );
+    } catch (_) {}
     await db.customStatement('''
       CREATE TABLE IF NOT EXISTS subscription_payments (
         subscription_id INTEGER NOT NULL,
@@ -63,6 +79,12 @@ class SubscriptionRepository {
     _tablesEnsured = true;
   }
 
+  /// Kategori ID -> Ad eşlemesini döner
+  Future<Map<int, String>> getCategoryNamesById() async {
+    final cats = await db.select(db.categories).get();
+    return {for (final c in cats) c.id: c.name};
+  }
+
   /// Tüm aktif abonelikleri veritabanından çeker
   Future<List<Subscription>> getAllSubscriptions() async {
     await _ensureTables();
@@ -71,21 +93,29 @@ class SubscriptionRepository {
         .get();
   }
 
-  /// Abonelik meta verilerini getirir (hesap ve emoji)
+  /// Abonelik meta verilerini getirir (hesap, emoji, ikon ve renk)
   Future<Map<int, SubscriptionMeta>> getAllSubscriptionMetas() async {
     await _ensureTables();
     final rows = await db.customSelect(
-      'SELECT subscription_id, account_id, account_name, emoji FROM subscription_meta',
+      'SELECT subscription_id, account_id, account_name, emoji, icon_key, color_hex FROM subscription_meta',
     ).get();
 
     final map = <int, SubscriptionMeta>{};
     for (final r in rows) {
       final subId = r.data['subscription_id'] as int;
+      final rawIconKey = (r.data['icon_key'] as String?)?.trim();
+      final rawColorHex = (r.data['color_hex'] as String?)?.trim();
       map[subId] = SubscriptionMeta(
         subscriptionId: subId,
         accountId: r.data['account_id'] as int?,
         accountName: r.data['account_name'] as String?,
         emoji: r.data['emoji'] as String? ?? '📄',
+        iconKey: (rawIconKey != null && rawIconKey.isNotEmpty)
+            ? rawIconKey
+            : null,
+        colorHex: (rawColorHex != null && rawColorHex.isNotEmpty)
+            ? rawColorHex
+            : null,
       );
     }
     return map;
@@ -102,7 +132,7 @@ class SubscriptionRepository {
     return rows.map((r) => r.data['subscription_id'] as int).toSet();
   }
 
-  /// Yeni abonelik ekler (opsiyonel hesap ve emoji ile)
+  /// Yeni abonelik ekler (opsiyonel hesap, emoji, ikon ve renk ile)
   Future<Subscription> addSubscription({
     required String name,
     required double amount,
@@ -111,10 +141,13 @@ class SubscriptionRepository {
     int? accountId,
     String? accountName,
     String? emoji,
+    String? iconKey,
+    String? colorHex,
   }) async {
     await _ensureTables();
     final cats = await db.select(db.categories).get();
-    final cat = cats.where((c) => c.name == categoryName).firstOrNull;
+    final cat = cats.where((c) => c.name == categoryName).firstOrNull ??
+        cats.where((c) => c.name == 'Fatura').firstOrNull;
     final categoryId = cat?.id ?? (cats.isNotEmpty ? cats.first.id : 1);
 
     final id = await db.into(db.subscriptions).insert(
@@ -129,12 +162,14 @@ class SubscriptionRepository {
 
     // Meta kaydet
     await db.customInsert(
-      'INSERT OR REPLACE INTO subscription_meta (subscription_id, account_id, account_name, emoji) VALUES (?, ?, ?, ?)',
+      'INSERT OR REPLACE INTO subscription_meta (subscription_id, account_id, account_name, emoji, icon_key, color_hex) VALUES (?, ?, ?, ?, ?, ?)',
       variables: [
         Variable.withInt(id),
         Variable.withInt(accountId ?? 0),
         Variable.withString(accountName ?? ''),
         Variable.withString(emoji ?? '📄'),
+        Variable.withString(iconKey ?? ''),
+        Variable.withString(colorHex ?? ''),
       ],
     );
 
@@ -153,10 +188,13 @@ class SubscriptionRepository {
     int? accountId,
     String? accountName,
     String? emoji,
+    String? iconKey,
+    String? colorHex,
   }) async {
     await _ensureTables();
     final cats = await db.select(db.categories).get();
-    final cat = cats.where((c) => c.name == categoryName).firstOrNull;
+    final cat = cats.where((c) => c.name == categoryName).firstOrNull ??
+        cats.where((c) => c.name == 'Fatura').firstOrNull;
     final categoryId = cat?.id ?? (cats.isNotEmpty ? cats.first.id : 1);
 
     await (db.update(db.subscriptions)..where((tbl) => tbl.id.equals(id)))
@@ -169,14 +207,20 @@ class SubscriptionRepository {
       ),
     );
 
-    if (accountId != null || accountName != null || emoji != null) {
+    if (accountId != null ||
+        accountName != null ||
+        emoji != null ||
+        iconKey != null ||
+        colorHex != null) {
       await db.customInsert(
-        'INSERT OR REPLACE INTO subscription_meta (subscription_id, account_id, account_name, emoji) VALUES (?, ?, ?, ?)',
+        'INSERT OR REPLACE INTO subscription_meta (subscription_id, account_id, account_name, emoji, icon_key, color_hex) VALUES (?, ?, ?, ?, ?, ?)',
         variables: [
           Variable.withInt(id),
           Variable.withInt(accountId ?? 0),
           Variable.withString(accountName ?? ''),
           Variable.withString(emoji ?? '📄'),
+          Variable.withString(iconKey ?? ''),
+          Variable.withString(colorHex ?? ''),
         ],
       );
     }

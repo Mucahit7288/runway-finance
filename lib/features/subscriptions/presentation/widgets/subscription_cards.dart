@@ -4,27 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
+import '../../../../core/utils/app_toast.dart';
 import '../../../../core/utils/calculation_utils.dart';
+import '../../../../core/widgets/leita_design_system.dart';
 import '../../../dashboard/providers/capital_provider.dart';
 import '../../../transactions/providers/account_provider.dart';
+import '../../data/subscription_brand_catalog.dart';
 import '../../providers/subscriptions_provider.dart';
-
-IconData _iconForSubscription(String name) {
-  final n = name.toLowerCase();
-  if (n.contains('netflix')) return Icons.movie_outlined;
-  if (n.contains('spotify')) return Icons.graphic_eq;
-  if (n.contains('youtube')) return Icons.play_circle_outline;
-  if (n.contains('icloud') || n.contains('cloud')) return Icons.cloud_outlined;
-  if (n.contains('spor') || n.contains('macfit') || n.contains('gym')) {
-    return Icons.fitness_center_outlined;
-  }
-  if (n.contains('kira') || n.contains('konut')) return Icons.home_outlined;
-  if (n.contains('telefon') || n.contains('internet')) return Icons.wifi_outlined;
-  if (n.contains('fatura') || n.contains('elektrik') || n.contains('su')) {
-    return Icons.bolt_outlined;
-  }
-  return Icons.subscriptions_outlined;
-}
 
 // ── Özet Kartı ────────────────────────────────────────────────────────────────
 
@@ -56,19 +42,7 @@ class SubscriptionSummaryCard extends StatelessWidget {
     final dividerColor =
         context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return LeitaHeroCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -496,6 +470,11 @@ class SubscriptionCard extends StatelessWidget {
     final days = item.daysUntilPayment;
     final isUpcoming = days <= 7 && !item.isPaidThisMonth;
     final isPaid = item.isPaidThisMonth;
+    final style = resolveSubscriptionStyle(
+      name: item.name,
+      iconKey: item.iconKey,
+      colorHex: item.colorHex,
+    );
     final defaultBorder =
         context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
     final iconBg = context.isDark
@@ -534,18 +513,24 @@ class SubscriptionCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // İkon
+              // Renkli Marka / Abonelik İkonu
               Container(
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: iconBg,
+                  color: style.color.withValues(
+                    alpha: context.isDark ? 0.20 : 0.12,
+                  ),
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: style.color.withValues(alpha: 0.25),
+                    width: 1,
+                  ),
                 ),
                 child: Icon(
-                  _iconForSubscription(item.name),
+                  style.icon,
                   size: 22,
-                  color: context.textPrimary,
+                  color: style.color,
                 ),
               ),
               const SizedBox(width: 12),
@@ -703,27 +688,14 @@ class _SubscriptionToggle extends ConsumerWidget {
         if (!context.mounted) return;
 
         if (!wasPaid && successOrPaid) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '${item.name} ödendi olarak işaretlendi ve bakiyeden düşüldü (${CalculationUtils.formatCurrency(item.amount)})',
-                style: TextStyle(
-                  color:
-                      context.isDark ? const Color(0xFF0E1117) : Colors.white,
-                ),
-              ),
-              duration: const Duration(seconds: 2),
-              backgroundColor: context.accentGreen,
-            ),
+          AppToast.showSuccess(
+            context,
+            '${item.name} ödendi olarak işaretlendi ve bakiyeden düşüldü (${CalculationUtils.formatCurrency(item.amount)})',
           );
         } else if (wasPaid) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                '${item.name} ödenmedi olarak işaretlendi ve bakiye iade edildi (${CalculationUtils.formatCurrency(item.amount)})',
-              ),
-              duration: const Duration(seconds: 2),
-            ),
+          AppToast.showInfo(
+            context,
+            '${item.name} ödenmedi olarak işaretlendi ve bakiye iade edildi (${CalculationUtils.formatCurrency(item.amount)})',
           );
         }
       },

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/providers/settings_provider.dart';
 import '../../../../core/theme/theme_colors.dart';
+import '../../../../core/utils/app_toast.dart';
 import '../../../../services/smart_notification_service.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../../dashboard/providers/capital_provider.dart';
@@ -42,11 +41,9 @@ class SettingsDialogs {
         currentCode: currentCode,
         onSelected: (code, sym) {
           onSelected(code, sym);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Para birimi $code ($sym) olarak ayarlandı.'),
-              backgroundColor: AppColors.secondary,
-            ),
+          AppToast.showSuccess(
+            context,
+            'Para birimi $code ($sym) olarak ayarlandı.',
           );
         },
       ),
@@ -69,11 +66,9 @@ class SettingsDialogs {
           ref
               .read(capitalProvider.notifier)
               .setSpendingLimits(daily: daily, monthly: monthly);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Harcama limitleri başarıyla güncellendi! ✓'),
-              backgroundColor: AppColors.secondary,
-            ),
+          AppToast.showSuccess(
+            context,
+            'Harcama limitleri başarıyla güncellendi!',
           );
         },
       ),
@@ -95,11 +90,9 @@ class SettingsDialogs {
         onSelected: (lang) {
           final code = lang == 'English' ? 'en' : 'tr';
           ref.read(settingsProvider.notifier).setLanguage(code);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Uygulama dili $lang olarak güncellendi.'),
-              backgroundColor: AppColors.secondary,
-            ),
+          AppToast.showSuccess(
+            context,
+            'Uygulama dili $lang olarak güncellendi.',
           );
         },
       ),
@@ -115,18 +108,6 @@ class SettingsDialogs {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => const SettingsThemeSheet(),
-    );
-  }
-
-  static void showBackupSheet(BuildContext context, CapitalState state) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: context.cardColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => SettingsBackupSheet(state: state),
     );
   }
 
@@ -211,11 +192,9 @@ class SettingsDialogs {
               if (ctx.mounted) {
                 Navigator.pop(ctx);
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Gemini API anahtarı güncellendi.'),
-                      backgroundColor: AppColors.secondary,
-                    ),
+                  AppToast.showSuccess(
+                    context,
+                    'Gemini API anahtarı güncellendi.',
                   );
                 }
               }
@@ -286,29 +265,7 @@ class SettingsDialogs {
       force: true,
     );
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Akıllı sistem bildirimi gönderildi!'),
-          backgroundColor: AppColors.secondary,
-        ),
-      );
+      AppToast.showSuccess(context, 'Akıllı sistem bildirimi gönderildi!');
     }
-  }
-
-  static void exportTransactionsCsv(BuildContext context, CapitalState state) {
-    final rows = <String>['Tarih,Kategori,Tutar,Not'];
-    for (final t in state.recentTransactions) {
-      final date =
-          '${t.date.day.toString().padLeft(2, '0')}.${t.date.month.toString().padLeft(2, '0')}.${t.date.year}';
-      final note = (t.note ?? '').replaceAll(',', ';');
-      rows.add('$date,${t.category},${t.amount.toStringAsFixed(2)},$note');
-    }
-    Clipboard.setData(ClipboardData(text: rows.join('\n')));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('CSV verisi panoya kopyalandı!'),
-        backgroundColor: AppColors.secondary,
-      ),
-    );
   }
 }

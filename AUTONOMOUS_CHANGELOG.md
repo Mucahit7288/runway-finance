@@ -116,6 +116,34 @@
   - **500 Olaylı Monkey Stres Testi:** Güncel `app-release.apk` (`113.45 MB`) üzerinde `PID=13921` hayatta kaldı, `logcat` hata/çökme **0**.
   - **Güncel APK Boyutları:** `app-release.apk`: **113.45 MB**, `app-arm64-v8a-release.apk`: **47.91 MB**, `app-armeabi-v7a-release.apk`: **42.06 MB**, `app-x86_64-release.apk`: **49.95 MB**.
 
+---
+
+## Faz 8 (v2.0 Kapsamlı Yenileme: Çoklu Hesap DB İzolasyonu, `AppToast`, Gerçekçi Ayarlar, Renkli Abonelikler & Modern 4x2 Widget)
+- **Dal:** `autonomous/v2.0-overhaul` -> `main`
+- **Üst Toast Sistemi & `OverlayEntry.remove` Çökme Çözümü (`app_toast.dart`, `account_detail_screen.dart`):**
+  - `AccountDetailScreen._showToast` içindeki `OverlayEntry.remove()` null-check çökmesi kalıcı olarak giderildi; tüm ekranlardaki alt SnackBar bildirimleri `TickerProviderStateMixin` tabanlı (`Timer` kullanmayan, `mounted` korumalı) üst `AppToast` (`showSuccess`, `showError`, `showWarning`, `showInfo`) ile değiştirildi.
+- **Google Oturum Düzeltmesi & Kullanıcı Başına SQLite/Tercih İzolasyonu (`auth_service.dart`, `auth_provider.dart`, `app_database.dart`, `database_provider.dart`):**
+  - Google Sign-In hata/iptal durumunda sahte `user.google@gmail.com` hesabına düşme hatası kaldırıldı (`GoogleSignInResult` / `GoogleAuthActionResult`).
+  - `UserProfile.storageScopeKey` (`u_<16-hex-sha256>`) eklendi; her kullanıcı için ayrı `leita_wallet_<scopeKey>.sqlite` veritabanı ve kapsamlı `SharedPreferences` anahtarları kullanılarak hesap değişiminde veri sızıntısı önlendi (`multi_account_isolation_test.dart`).
+- **Tasarım Sistemi, Profil Avatar Senkronizasyonu & Koyu Tema Düzeltmeleri (`leita_design_system.dart`, `app_profile_avatar_button.dart`, `quick_actions_row.dart`, `budget_health_card.dart`):**
+  - `LeitaPageAppBar`, `LeitaHeroCard` ve senkronize `AppProfileAvatarButton` tüm 5 ana sekmeye ve `AccountDetailScreen`'e uygulandı.
+  - Koyu temadaki beyaz kalan `"Para Ekle"` butonu `#059669` zümrüt yeşiline geçirildi.
+  - `BudgetHealthCard` ve `CapitalState.isOverBudgetToday` limit aşılmadığında veya sermaye `0` iken yanlışlıkla `"Limit Aşıldı"` göstermeyecek şekilde düzeltildi (`budget_health_card_test.dart`).
+- **Bildirim İkonu, Sesli Komut & Hesap Detayı Temizliği (`ic_stat_leita.xml`, `voice_expense_service.dart`, `account_detail_*.dart`):**
+  - Android bildirim küçük ikonu tek renk beyaz vektörel `@drawable/ic_stat_leita` + `#006D43` vurgu rengine geçirildi; `notifications_enabled` tercihi zamanlama dahil her noktada dikkate alınıyor.
+  - `VoiceExpenseService`: genişletilmiş Türkçe banka sözlüğü, `matchKnownAccount`, eklerle niyet ayrıştırma (mevcut hesaba ekleme/düşme vs `VoiceCommandMode.addAccount` ile sesli hesap ekleme) (`voice_expense_service_v2_test.dart`).
+  - `AccountDetailScreen`: sahte `ŞUBE`/`HESAP NO`/`Kartı Kilitle` alanları kaldırıldı; dinamik `IBAN NUMARASI` / `KART NUMARASI` etiketlemesi, gerçek bakiye güncelleme ve canlı aylık ekstre PDF dışa aktarımı bağlandı.
+- **Sahte Güvenlik/Yedek Temizliği, Gerçek Şifreli Yedek & Renkli Abonelikler (`settings_*.dart`, `profile_security_*.dart`, `encrypted_backup_service.dart`, `subscription_brand_catalog.dart`):**
+  - Sahte 2FA/cihaz oturumu/SMS anahtarları ve pano CSV yer tutucusu kaldırıldı; Bulut Senkronizasyonu için anlaşılır `'Bağlan'` akışı, Geliştirici araçları altında opsiyonel Gemini API anahtarı ve `Isolate.run` üzerinde çalışan PBKDF2/AES `.leitabackup` şifreli yedekleme sağlandı (`encrypted_backup_service_test.dart`: `11/11`).
+  - 18 marka ön ayarlı (`YouTube`, `Spotify`, `Claude`, `Vodafone` vb.) + özel ikon ve renk seçicili renkli abonelikler (`subscription_meta` tablosu `icon_key`/`color_hex` migrasyonu, `subscription_brand_catalog_test.dart`).
+- **Modernize Edilmiş Android 4x2 Ana Ekran Widget'ı (`leita_wallet_widget.xml`, `LeitaWalletWidgetProvider.kt`):**
+  - Material 3 / neobank düzeninde 4x2 widget ve hızlı işlem kısayolları eklendi.
+- **Doğrulama & Çıktılar:**
+  - `flutter analyze`: `No issues found!`, `flutter test`: **`216/216` geçti**.
+  - Emülatör (`emulator-5554`, `360x640 dp`): `app_test.dart` (`1/1`, 29s) + `deep_qa_click_all_test.dart` (`1/1`, 1m15s) + **500 olaylı `monkey` (0 FATAL/ANR)**.
+  - **APK Boyutları:** `app-release.apk` (`118.8 MB`), `app-arm64-v8a-release.apk` (`47.8 MB` / `50.17 MB`), `app-armeabi-v7a-release.apk` (`42.0 MB`), `app-x86_64-release.apk` (`49.9 MB`).
+
+
 
 
 

@@ -219,24 +219,22 @@ class MainActivity : FlutterFragmentActivity() {
                 PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
             )
 
-            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val notificationBuilder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 android.app.Notification.Builder(this, channelId)
-                    .setContentTitle(title)
-                    .setContentText(body)
-                    .setSmallIcon(android.R.drawable.ic_dialog_info)
-                    .setContentIntent(pendingIntent)
-                    .setAutoCancel(true)
-                    .build()
             } else {
                 @Suppress("DEPRECATION")
                 android.app.Notification.Builder(this)
-                    .setContentTitle(title)
-                    .setContentText(body)
-                    .setSmallIcon(android.R.drawable.ic_dialog_info)
-                    .setContentIntent(pendingIntent)
-                    .setAutoCancel(true)
-                    .build()
+            }.apply {
+                setContentTitle(title)
+                setContentText(body)
+                setSmallIcon(R.drawable.ic_stat_leita)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    setColor(0xFF006D43.toInt())
+                }
+                setContentIntent(pendingIntent)
+                setAutoCancel(true)
             }
+            val builder = notificationBuilder.build()
 
             notificationManager.notify((System.currentTimeMillis() % 10000).toInt(), builder)
         } catch (e: Exception) {

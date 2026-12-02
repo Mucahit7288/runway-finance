@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_colors.dart';
+import '../../../core/utils/app_toast.dart';
 import '../../../main.dart';
 import '../../../services/auth_service.dart';
 import '../providers/auth_provider.dart';
@@ -66,9 +66,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Fotoğraf seçilemedi: $e')),
-        );
+        AppToast.showError(context, 'Fotoğraf seçilemedi: $e');
       }
     }
   }
@@ -149,9 +147,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final pass = _passwordCtrl.text;
 
     if (email.isEmpty || pass.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lütfen e-posta ve şifrenizi girin.')),
-      );
+      AppToast.showWarning(context, 'Lütfen e-posta ve şifrenizi girin.');
       return;
     }
 
@@ -162,6 +158,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
 
     if (!mounted) return;
+    setState(() => _isLoading = false);
     HapticFeedback.mediumImpact();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
@@ -175,9 +172,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final pass = _passwordCtrl.text;
 
     if (name.isEmpty || email.isEmpty || pass.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Lütfen ad, e-posta ve şifre alanlarını doldurun.')),
+      AppToast.showWarning(
+        context,
+        'Lütfen ad, e-posta ve şifre alanlarını doldurun.',
       );
       return;
     }
@@ -191,12 +188,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
 
     if (!mounted) return;
+    setState(() => _isLoading = false);
     HapticFeedback.mediumImpact();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Hoş geldiniz, $name! Hesabınız oluşturuldu.'),
-        backgroundColor: AppColors.secondary,
-      ),
+    AppToast.showSuccess(
+      context,
+      'Hoş geldiniz, $name! Hesabınız oluşturuldu.',
     );
 
     Navigator.of(context).pushReplacement(
@@ -204,22 +200,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  // ── Google ile Giriş Yap Fallback ──────────────────────────
+  // ── Google ile Giriş Yap (Gerçek Google Sign-In) ───────────
   Future<void> _loginWithGoogle() async {
     setState(() => _isLoading = true);
     HapticFeedback.lightImpact();
-    await Future.delayed(const Duration(milliseconds: 600));
 
-    await ref.read(authProvider.notifier).loginWithGoogle();
+    final res = await ref.read(authProvider.notifier).loginWithGoogle();
 
     if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (res.cancelled) {
+      return;
+    }
+    if (!res.success) {
+      AppToast.showError(
+        context,
+        res.error ?? 'Google ile giriş başarısız oldu.',
+      );
+      return;
+    }
+
     HapticFeedback.mediumImpact();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Google ile giriş başarılı.'),
-        backgroundColor: AppColors.secondary,
-      ),
-    );
+    AppToast.showSuccess(context, 'Google ile giriş başarılı.');
 
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
@@ -236,11 +239,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           await FirebaseAuthService.instance.sendPasswordResetEmail(email);
         }
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Sıfırlama bağlantısı e-postanıza gönderildi.'),
-              backgroundColor: AppColors.secondary,
-            ),
+          AppToast.showSuccess(
+            context,
+            'Sıfırlama bağlantısı e-postanıza gönderildi.',
           );
         }
       },

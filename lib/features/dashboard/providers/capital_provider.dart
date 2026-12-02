@@ -7,6 +7,7 @@ import '../../../data/repositories/capital_repository.dart';
 import '../../../data/repositories/transaction_repository.dart';
 import '../../../services/cloud_sync_service.dart';
 import '../../../services/smart_notification_service.dart';
+import '../../auth/providers/auth_provider.dart';
 
 // ─────────────────────────────────────────────────────────
 //  MODELS
@@ -105,7 +106,7 @@ class CapitalState {
 
   double get safeDailyLimit => todaySafeLimit;
 
-  bool get isOverBudgetToday => todaySpent > todaySafeLimit;
+  bool get isOverBudgetToday => todaySafeLimit > 0 && todaySpent > todaySafeLimit;
 
   double get remainingToday => todaySafeLimit - todaySpent;
 
@@ -174,16 +175,25 @@ class CapitalState {
 class CapitalNotifier extends StateNotifier<CapitalState> {
   final CapitalRepository _capitalRepo;
   final TransactionRepository _txRepo;
+  final String scopeKey;
 
   static const _kDailyLimitKey = 'budget_daily_spending_limit';
   static const _kMonthlyLimitKey = 'budget_monthly_spending_limit';
   late final Future<void> _initialLoadFuture;
   Future<void> _mutationTail = Future.value();
 
-  CapitalNotifier(this._capitalRepo, this._txRepo)
-      : super(CapitalState.initial()) {
+  CapitalNotifier(
+    this._capitalRepo,
+    this._txRepo, {
+    this.scopeKey = '',
+  }) : super(CapitalState.initial()) {
     _initialLoadFuture = _loadFromDatabase();
   }
+
+  String get _dailyLimitPrefKey =>
+      UserProfile.scopedPrefKey(_kDailyLimitKey, scopeKey);
+  String get _monthlyLimitPrefKey =>
+      UserProfile.scopedPrefKey(_kMonthlyLimitKey, scopeKey);
 
   Future<T> _runSerialized<T>(Future<T> Function() action) {
     final next = _mutationTail.then((_) async {
@@ -201,8 +211,8 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
       final activeInflow = await _capitalRepo.getActiveCapital();
       final txList = await _txRepo.getAllTransactions();
       final prefs = await SharedPreferences.getInstance();
-      final dailyLimit = prefs.getDouble(_kDailyLimitKey) ?? 1000.0;
-      final monthlyLimit = prefs.getDouble(_kMonthlyLimitKey) ?? 25000.0;
+      final dailyLimit = prefs.getDouble(_dailyLimitPrefKey) ?? 1000.0;
+      final monthlyLimit = prefs.getDouble(_monthlyLimitPrefKey) ?? 25000.0;
 
       double totalSpent = 0;
       double todaySpent = 0;
@@ -268,8 +278,8 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
       if (!mounted) return;
       final newDaily = daily ?? state.dailySpendingLimit;
       final newMonthly = monthly ?? state.monthlySpendingLimit;
-      await prefs.setDouble(_kDailyLimitKey, newDaily);
-      await prefs.setDouble(_kMonthlyLimitKey, newMonthly);
+      await prefs.setDouble(_dailyLimitPrefKey, newDaily);
+      await prefs.setDouble(_monthlyLimitPrefKey, newMonthly);
       if (!mounted) return;
       state = state.copyWith(
         dailySpendingLimit: newDaily,
@@ -430,8 +440,10 @@ class CapitalNotifier extends StateNotifier<CapitalState> {
 final capitalProvider =
     StateNotifierProvider<CapitalNotifier, CapitalState>((ref) {
   final db = ref.watch(appDatabaseProvider);
+  final scopeKey = ref.watch(authProvider.select((u) => u.storageScopeKey));
   return CapitalNotifier(
     CapitalRepository(db),
     TransactionRepository(db),
+    scopeKey: scopeKey,
   );
 });

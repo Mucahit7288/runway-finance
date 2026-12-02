@@ -5,11 +5,15 @@ import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../core/constants/app_colors.dart';
 import '../core/theme/theme_colors.dart';
+import '../core/utils/app_toast.dart';
 import '../core/utils/calculation_utils.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/transactions/presentation/add_transaction_screen.dart';
 import '../features/transactions/providers/account_provider.dart';
 import '../services/voice_expense_service.dart';
+
+/// Sesli komut çalışma modu.
+enum VoiceCommandMode { general, addAccount }
 
 /// Sesli (veya yazılı) komutla gider, gelir ve hesap ekleme alt paneli.
 class VoiceCommandSheet extends ConsumerStatefulWidget {
@@ -17,12 +21,25 @@ class VoiceCommandSheet extends ConsumerStatefulWidget {
   /// ekranın yerine açılır; böylece üst üste iki form birikmez.
   final bool replaceCurrentRoute;
 
-  const VoiceCommandSheet({super.key, this.replaceCurrentRoute = false});
+  /// `addAccount` modunda sesli komut doğrudan hesap eklemeye odaklanır.
+  final VoiceCommandMode mode;
+
+  /// Verildiğinde `addAccount` modunda hesabı formu doldurup geri bildirmek için çağrılır.
+  final ValueChanged<ParsedVoiceCommand>? onAccountParsed;
+
+  const VoiceCommandSheet({
+    super.key,
+    this.replaceCurrentRoute = false,
+    this.mode = VoiceCommandMode.general,
+    this.onAccountParsed,
+  });
 
   static Future<void> show(
     BuildContext context,
     WidgetRef ref, {
     bool replaceCurrentRoute = false,
+    VoiceCommandMode mode = VoiceCommandMode.general,
+    ValueChanged<ParsedVoiceCommand>? onAccountParsed,
   }) {
     HapticFeedback.selectionClick();
     return showModalBottomSheet<void>(
@@ -32,8 +49,11 @@ class VoiceCommandSheet extends ConsumerStatefulWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) =>
-          VoiceCommandSheet(replaceCurrentRoute: replaceCurrentRoute),
+      builder: (_) => VoiceCommandSheet(
+        replaceCurrentRoute: replaceCurrentRoute,
+        mode: mode,
+        onAccountParsed: onAccountParsed,
+      ),
     );
   }
 
@@ -48,11 +68,32 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
   bool _listening = false;
   bool _busy = false;
   String? _status;
+  ParsedVoiceCommand? _livePreview;
 
   @override
   void initState() {
     super.initState();
     _initSpeech();
+    _controller.addListener(_updateLivePreview);
+  }
+
+  void _updateLivePreview() {
+    final text = _controller.text.trim();
+    if (text.isEmpty) {
+      if (_livePreview != null && mounted) {
+        setState(() => _livePreview = null);
+      }
+      return;
+    }
+    final accountNames = ref.read(accountsProvider).map((a) => a.name).toList();
+    final preview = VoiceExpenseService.instance.parseTranscriptLocally(
+      text,
+      knownAccountNames: accountNames,
+      forceAccountMode: widget.mode == VoiceCommandMode.addAccount,
+    );
+    if (mounted) {
+      setState(() => _livePreview = preview);
+    }
   }
 
   Future<void> _initSpeech() async {
@@ -130,8 +171,9 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
     final text = _controller.text.trim();
     if (text.isEmpty || _busy) return;
     final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.maybeOf(context);
     final apiKey = ref.read(authProvider).geminiApiKey;
+    final accounts = ref.read(accountsProvider);
+    final accountNames = accounts.map((a) => a.name).toList();
     final accountsNotifier = ref.read(accountsProvider.notifier);
 
     setState(() => _busy = true);
@@ -140,10 +182,18 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
     final cmd = await VoiceExpenseService.instance.parseTranscript(
       text,
       geminiApiKey: apiKey.isNotEmpty ? apiKey : null,
+      knownAccountNames: accountNames,
+      forceAccountMode: widget.mode == VoiceCommandMode.addAccount,
     );
     if (!mounted) return;
 
     if (cmd.intent == VoiceIntent.account) {
+      if (widget.onAccountParsed != null) {
+        navigator.pop();
+        widget.onAccountParsed!(cmd);
+        return;
+      }
+
       final name = cmd.bankOrAccountName ?? 'Yeni Hesap';
       final type = cmd.accountType ?? 'Banka Hesabı';
       final balance = cmd.amount ?? 0.0;
@@ -153,14 +203,11 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
           type: type,
           balance: balance,
         );
+        if (!mounted) return;
         navigator.pop();
-        messenger?.showSnackBar(
-          SnackBar(
-            content: Text(
-              '$name hesabı eklendi (${CalculationUtils.formatCurrency(balance)}).',
-            ),
-            backgroundColor: AppColors.secondary,
-          ),
+        AppToast.showSuccess(
+          context,
+          '$name hesabı eklendi (${CalculationUtils.formatCurrency(balance)}).',
         );
       } catch (_) {
         setState(() {
@@ -175,7 +222,7 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
       setState(() {
         _busy = false;
         _status =
-            'Tutar anlaşılamadı. Örn: "Akbank hesabımdan markete 350 TL harcadım".';
+            'Tutar anlaşılamadı. Örn: "Akbank hesabıma 500 TL yükle" veya "Kuveyt hesabımdan 250 TL harcadım".';
       });
       return;
     }
@@ -201,6 +248,7 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
 
   @override
   void dispose() {
+    _controller.removeListener(_updateLivePreview);
     _speech.cancel();
     _controller.dispose();
     super.dispose();
@@ -208,6 +256,12 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isAddAccount = widget.mode == VoiceCommandMode.addAccount;
+    final title = isAddAccount ? 'Sesle Hesap Ekle' : 'Sesli Komut';
+    final hintExamples = isAddAccount
+        ? 'Örn: "Kuveyt Türk banka hesabı ekle bakiye 12500" veya "Garanti kredi kartı bakiye 4000"'
+        : 'Örn: "Akbank hesabıma 500 TL yükle" veya "Kuveyt hesabımdan markete 350 TL azalt"';
+
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -233,7 +287,7 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Sesli Komut',
+                title,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -242,7 +296,7 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Örn: "Akbank hesabımdan markete 350 TL harcadım" veya "Ziraat hesabı ekle bakiye 15000"',
+                hintExamples,
                 style: TextStyle(
                   fontSize: 12,
                   color: context.textMuted,
@@ -297,6 +351,10 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
                   ),
                 ),
               ),
+              if (_livePreview != null) ...[
+                const SizedBox(height: 10),
+                _VoicePreviewCard(preview: _livePreview!),
+              ],
               if (_status != null) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -326,15 +384,96 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
                             color: context.primaryButtonFg,
                           ),
                         )
-                      : const Text(
-                          'Analiz Et & Uygula',
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                      : Text(
+                          isAddAccount ? 'Hesap Bilgilerini Aktar' : 'Analiz Et & Uygula',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _VoicePreviewCard extends StatelessWidget {
+  final ParsedVoiceCommand preview;
+
+  const _VoicePreviewCard({required this.preview});
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, color) = switch (preview.intent) {
+      VoiceIntent.income => ('Gelir / Yükleme', context.accentGreen),
+      VoiceIntent.expense => ('Gider / Azaltma', context.accentRed),
+      VoiceIntent.account => ('Yeni Hesap', context.accentPrimary),
+    };
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: context.surfaceLowColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ),
+          if (preview.bankOrAccountName != null)
+            Text(
+              preview.bankOrAccountName!,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: context.textPrimary,
+              ),
+            ),
+          if (preview.hasAmount)
+            Text(
+              CalculationUtils.formatCurrency(preview.amount!),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          if (preview.intent != VoiceIntent.account)
+            Text(
+              '• ${preview.category}',
+              style: TextStyle(
+                fontSize: 11,
+                color: context.textMuted,
+              ),
+            )
+          else if (preview.accountType != null)
+            Text(
+              '• ${preview.accountType}',
+              style: TextStyle(
+                fontSize: 11,
+                color: context.textMuted,
+              ),
+            ),
+        ],
       ),
     );
   }

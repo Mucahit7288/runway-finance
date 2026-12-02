@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_colors.dart';
+import '../../../core/utils/app_toast.dart';
+import '../../../core/widgets/leita_design_system.dart';
 import '../../../main.dart' show currentTabProvider, walletInitialSubTabProvider;
+import '../../../services/report_export_service.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/capital_provider.dart';
+import '../providers/account_provider.dart';
 import 'widgets/account_detail_sections.dart';
 import 'widgets/account_detail_sheets.dart';
 
@@ -13,6 +17,7 @@ import 'widgets/account_detail_sheets.dart';
 //  Hesap Veri Modeli
 // ═══════════════════════════════════════════════════════════
 class AccountInfo {
+  final int? accountId;
   final String bankName;
   final String accountType;
   final String iban;
@@ -24,11 +29,12 @@ class AccountInfo {
   final List<AccountTransaction> recentTransactions;
 
   const AccountInfo({
+    this.accountId,
     required this.bankName,
     required this.accountType,
     required this.iban,
-    required this.branch,
-    required this.accountNo,
+    this.branch = '',
+    this.accountNo = '',
     required this.balance,
     required this.icon,
     this.isActive = true,
@@ -74,8 +80,6 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
   final GlobalKey _adjustmentSectionKey = GlobalKey();
   String _selectedReason = 'Manuel Düzeltme';
   bool _autoLedger = true;
-  bool _isCardLocked = false;
-  OverlayEntry? _toastOverlay;
 
   @override
   void initState() {
@@ -91,7 +95,6 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
   void dispose() {
     _balanceController.dispose();
     _scrollController.dispose();
-    _toastOverlay?.remove();
     super.dispose();
   }
 
@@ -130,87 +133,37 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     }
   }
 
-  void _showToast(String msg) {
-    _toastOverlay?.remove();
-    _toastOverlay = OverlayEntry(
-      builder: (toastCtx) => Positioned(
-        top: 80,
-        left: 20,
-        right: 20,
-        child: SafeArea(
-          child: Center(
-            child: AnimatedOpacity(
-              opacity: 1.0,
-              duration: const Duration(milliseconds: 200),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: toastCtx.primaryButtonBg,
-                  borderRadius: BorderRadius.circular(99),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.18),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.check_circle,
-                      size: 18,
-                      color: toastCtx.isDark
-                          ? AppColors.secondary
-                          : AppColors.secondaryFixed,
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        msg,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: toastCtx.primaryButtonFg,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    Overlay.of(context).insert(_toastOverlay!);
-    Future.delayed(const Duration(milliseconds: 2400), () {
-      _toastOverlay?.remove();
-      _toastOverlay = null;
-    });
-  }
-
   void _copyIban() {
-    final plain = widget.account.iban.replaceAll(' ', '');
+    final trimmed = widget.account.iban.trim();
+    if (trimmed.isEmpty || trimmed == 'TR --') return;
+    final isIban = trimmed.toUpperCase().startsWith('TR');
+    final plain = trimmed.replaceAll(' ', '');
     Clipboard.setData(ClipboardData(text: plain));
-    _showToast('IBAN kopyalandı!');
+    AppToast.showInfo(
+      context,
+      isIban ? 'IBAN kopyalandı' : 'Kart bilgisi kopyalandı',
+    );
   }
 
-  void _saveChanges() {
+  Future<void> _saveChanges() async {
     HapticFeedback.mediumImpact();
     final newBal = _parsedBalance();
     setState(() => _currentBalance = newBal);
-    _showToast('Hesap bakiyesi başarıyla güncellendi');
-    Future.delayed(const Duration(milliseconds: 800), () {
-      if (mounted) Navigator.of(context).pop(newBal);
-    });
+    if (widget.account.accountId != null) {
+      await ref.read(accountsProvider.notifier).updateAccount(
+            id: widget.account.accountId!,
+            name: widget.account.bankName,
+            type: widget.account.accountType,
+            balance: newBal,
+            iban: (widget.account.iban == 'TR --' ||
+                    widget.account.iban.trim().isEmpty)
+                ? null
+                : widget.account.iban,
+          );
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop(newBal);
+    AppToast.showSuccess(context, 'Hesap bakiyesi güncellendi.');
   }
 
   void _archiveAccount() {
@@ -219,24 +172,81 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
       context,
       onConfirmArchive: () {
         Navigator.of(context).pop();
-        _showToast('Hesap arşivlendi.');
+        AppToast.showInfo(context, 'Hesap arşivlendi.');
       },
     );
   }
 
-  Future<void> _toggleCardLock() async {
-    HapticFeedback.lightImpact();
-    if (!_isCardLocked) {
-      final confirm = await AccountDetailSheets.showCardLockConfirmDialog(
-        context,
-      );
-      if (confirm == true && mounted) {
-        setState(() => _isCardLocked = true);
-        _showToast('Kartınız geçici olarak kilitlendi.');
+  Future<void> _exportStatementPdf(
+    List<AccountTransaction> transactions,
+  ) async {
+    try {
+      final capState = ref.read(capitalProvider);
+      final userName = ref.read(authProvider).name;
+      final bankKey = widget.account.bankName.toLowerCase();
+      final matchingEntries = capState.recentTransactions
+          .where((tx) => (tx.note ?? '').toLowerCase().contains(bankKey))
+          .toList();
+      final exportEntries = matchingEntries.isNotEmpty
+          ? matchingEntries
+          : transactions
+              .asMap()
+              .entries
+              .map(
+                (e) => TransactionEntry(
+                  id: 'acc_${e.key}',
+                  category: widget.account.bankName,
+                  amount: e.value.amount,
+                  date: DateTime.now(),
+                  note: e.value.merchant,
+                ),
+              )
+              .toList();
+
+      double incomeSum = 0;
+      double expenseSum = 0;
+      for (final tx in transactions) {
+        if (tx.isIncome) {
+          incomeSum += tx.amount;
+        } else {
+          expenseSum += tx.amount;
+        }
       }
-    } else {
-      setState(() => _isCardLocked = false);
-      _showToast('Kart kilidi başarıyla kaldırıldı.');
+
+      const months = [
+        'Ocak',
+        'Şubat',
+        'Mart',
+        'Nisan',
+        'Mayıs',
+        'Haziran',
+        'Temmuz',
+        'Ağustos',
+        'Eylül',
+        'Ekim',
+        'Kasım',
+        'Aralık',
+      ];
+      final now = DateTime.now();
+      final periodLabel = '${months[now.month - 1]} ${now.year}';
+
+      await ReportExportService.instance.exportAndSharePdf(
+        transactions: exportEntries,
+        totalAssets: _currentBalance,
+        monthlyIncome: incomeSum,
+        monthlyExpense: expenseSum,
+        dailyLimit: capState.dailySpendingLimit,
+        monthlyLimit: capState.monthlySpendingLimit,
+        periodLabel: periodLabel,
+        userName: userName,
+      );
+      if (mounted) {
+        AppToast.showSuccess(context, 'PDF özeti cihazınıza indirildi.');
+      }
+    } catch (e) {
+      if (mounted) {
+        AppToast.showError(context, 'PDF özeti oluşturulamadı: $e');
+      }
     }
   }
 
@@ -287,16 +297,14 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
               ),
               const SizedBox(height: 12),
               AccountDetailQuickActions(
-                isCardLocked: _isCardLocked,
                 onEqualizeBalance: _scrollToAdjustment,
                 onShowStatement: () => AccountDetailSheets.showStatementSheet(
                   context,
                   account: widget.account,
                   currentBalance: _currentBalance,
-                  onDownload: () =>
-                      _showToast('PDF özeti cihazınıza indirildi.'),
+                  transactions: transactions,
+                  onDownload: () => _exportStatementPdf(transactions),
                 ),
-                onToggleLock: _toggleCardLock,
               ),
               const SizedBox(height: 12),
               KeyedSubtree(
@@ -337,11 +345,8 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: context.cardColor.withValues(alpha: 0.88),
-      elevation: 0,
-      scrolledUnderElevation: 1,
-      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
+    return LeitaPageAppBar(
+      title: 'Hesap Detayı',
       leading: IconButton(
         icon: Icon(
           Icons.arrow_back,
@@ -350,37 +355,6 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
         ),
         onPressed: () => Navigator.of(context).pop(),
       ),
-      title: Text(
-        'Hesap Detay Ve Bakiye Düzenleme',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: context.textPrimary,
-        ),
-      ),
-      centerTitle: false,
-      titleSpacing: 0,
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 14),
-          child: Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: context.primaryButtonBg,
-            ),
-            child: Icon(
-              Icons.person,
-              size: 18,
-              color: context.primaryButtonFg,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

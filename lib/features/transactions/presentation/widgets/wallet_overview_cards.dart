@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
+import '../../../../core/widgets/leita_design_system.dart';
 import '../../../dashboard/providers/capital_provider.dart';
 import '../../../subscriptions/providers/subscriptions_provider.dart';
 import '../../providers/account_provider.dart';
@@ -84,29 +85,12 @@ class WalletNetWorthCard extends StatelessWidget {
         ? 'Toplam aktif varlıklar · Bekleyen: ${CalculationUtils.formatCurrency(totalDebt)}'
         : 'Toplam aktif varlıklar ve borç dengesi';
 
-    final borderColor =
-        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
     final badgeBg = context.isDark
         ? context.accentGreen.withValues(alpha: 0.18)
         : AppColors.secondaryFixed;
     final badgeFg = context.isDark ? context.accentGreen : AppColors.onSurface;
 
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: borderColor.withValues(alpha: 0.55),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return LeitaHeroCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

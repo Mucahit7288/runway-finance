@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../services/encrypted_backup_service.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/capital_provider.dart';
 
 /// Aylık kategori bütçesi kullanım seviyesi.
@@ -153,13 +154,16 @@ List<CategoryBudgetStatus> computeCategoryBudgetStatuses(
 /// Kategori bazlı aylık bütçe limitlerini `SharedPreferences` üzerinde yönetir.
 class CategoryBudgetNotifier extends StateNotifier<Map<String, double>> {
   static const String _prefKey = EncryptedBackupService.prefCategoryBudgets;
+  final String scopeKey;
 
   late final Future<void> _initialLoadFuture;
   Future<void> _mutationTail = Future<void>.value();
 
-  CategoryBudgetNotifier() : super(const {}) {
+  CategoryBudgetNotifier({this.scopeKey = ''}) : super(const {}) {
     _initialLoadFuture = _load();
   }
+
+  String get _scopedPrefKey => UserProfile.scopedPrefKey(_prefKey, scopeKey);
 
   Future<T> _runSerialized<T>(Future<T> Function() action) {
     final next = _mutationTail.then((_) async {
@@ -173,7 +177,7 @@ class CategoryBudgetNotifier extends StateNotifier<Map<String, double>> {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_prefKey);
+      final raw = prefs.getString(_scopedPrefKey);
       final parsed = _parseStoredMap(raw);
       if (!mounted) return;
       state = Map<String, double>.unmodifiable(parsed);
@@ -216,7 +220,7 @@ class CategoryBudgetNotifier extends StateNotifier<Map<String, double>> {
       next[trimmed] = limit;
 
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefKey, jsonEncode(next));
+      await prefs.setString(_scopedPrefKey, jsonEncode(next));
 
       if (!mounted) return;
       state = Map<String, double>.unmodifiable(next);
@@ -246,7 +250,7 @@ class CategoryBudgetNotifier extends StateNotifier<Map<String, double>> {
       if (!removed) return;
 
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefKey, jsonEncode(next));
+      await prefs.setString(_scopedPrefKey, jsonEncode(next));
 
       if (!mounted) return;
       state = Map<String, double>.unmodifiable(next);
@@ -255,9 +259,10 @@ class CategoryBudgetNotifier extends StateNotifier<Map<String, double>> {
 }
 
 final categoryBudgetsProvider =
-    StateNotifierProvider<CategoryBudgetNotifier, Map<String, double>>(
-  (ref) => CategoryBudgetNotifier(),
-);
+    StateNotifierProvider<CategoryBudgetNotifier, Map<String, double>>((ref) {
+  final scopeKey = ref.watch(authProvider.select((u) => u.storageScopeKey));
+  return CategoryBudgetNotifier(scopeKey: scopeKey);
+});
 
 final categoryBudgetStatusesProvider =
     Provider<List<CategoryBudgetStatus>>((ref) {

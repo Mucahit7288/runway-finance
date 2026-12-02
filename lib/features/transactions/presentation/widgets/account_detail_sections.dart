@@ -24,6 +24,14 @@ class AccountDetailHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final trimmedIdentifier = account.iban.trim();
+    final hasIdentifier =
+        trimmedIdentifier.isNotEmpty && trimmedIdentifier != 'TR --';
+    final isIban = trimmedIdentifier.toUpperCase().startsWith('TR');
+    final isFourDigits = RegExp(r'^\d{4}$').hasMatch(trimmedIdentifier);
+    final displayIdentifier =
+        (!isIban && isFourDigits) ? '•••• $trimmedIdentifier' : trimmedIdentifier;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -192,134 +200,68 @@ class AccountDetailHeroCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-
-          // IBAN & Meta
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: context.surfaceLowColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              children: [
-                // IBAN
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'IBAN NUMARASI',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                              color: context.textMuted,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            account.iban,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.5,
-                              color: context.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Material(
-                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(99),
-                      child: InkWell(
-                        onTap: onCopyIban,
-                        borderRadius: BorderRadius.circular(99),
-                        child: Container(
-                          width: 34,
-                          height: 34,
-                          alignment: Alignment.center,
-                          child: Icon(
-                            Icons.content_copy,
-                            size: 16,
+          if (hasIdentifier) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: context.surfaceLowColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isIban ? 'IBAN NUMARASI' : 'KART NUMARASI',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
                             color: context.textMuted,
                           ),
                         ),
+                        const SizedBox(height: 2),
+                        Text(
+                          displayIdentifier,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 0.5,
+                            color: context.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Material(
+                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(99),
+                    child: InkWell(
+                      onTap: onCopyIban,
+                      borderRadius: BorderRadius.circular(99),
+                      child: Container(
+                        width: 34,
+                        height: 34,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.content_copy,
+                          size: 16,
+                          color: context.textMuted,
+                        ),
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                // Şube & Hesap No
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ŞUBE',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                              color: context.textMuted,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            account.branch,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: context.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            'HESAP NO',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                              color: context.textMuted,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            account.accountNo,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: context.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -328,17 +270,13 @@ class AccountDetailHeroCard extends StatelessWidget {
 
 /// Hesap detay hızlı aksiyon satırı.
 class AccountDetailQuickActions extends StatelessWidget {
-  final bool isCardLocked;
   final VoidCallback onEqualizeBalance;
   final VoidCallback onShowStatement;
-  final VoidCallback onToggleLock;
 
   const AccountDetailQuickActions({
     super.key,
-    required this.isCardLocked,
     required this.onEqualizeBalance,
     required this.onShowStatement,
-    required this.onToggleLock,
   });
 
   @override
@@ -367,11 +305,6 @@ class AccountDetailQuickActions extends StatelessWidget {
         icon: Icons.receipt_long_outlined,
         label: 'Hesap Özeti',
         onTap: onShowStatement,
-      ),
-      _QuickAction(
-        icon: isCardLocked ? Icons.lock_open_outlined : Icons.lock_reset_outlined,
-        label: isCardLocked ? 'Kilidi Aç' : 'Kartı Kilitle',
-        onTap: onToggleLock,
       ),
     ];
 

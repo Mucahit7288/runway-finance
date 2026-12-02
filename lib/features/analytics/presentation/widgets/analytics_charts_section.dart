@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
+import '../../../../core/widgets/leita_design_system.dart';
 
 enum AnalyticsPeriod { month, quarter, year }
 
@@ -182,20 +183,7 @@ class SpendingHeroCard extends StatelessWidget {
     final diffText = CalculationUtils.formatCurrency(diff.abs());
     final sign = changePercent > 0 ? '+' : '';
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(12),
-        border: context.isDark ? Border.all(color: context.borderSubtle) : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return LeitaHeroCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -367,20 +355,7 @@ class CategoryBreakdownCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(12),
-        border: context.isDark ? Border.all(color: context.borderSubtle) : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return LeitaHeroCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -552,20 +527,7 @@ class MonthlyTrendCard extends StatelessWidget {
         : 'Son ${monthlyData.length} aylık harcama eğilimi: '
             '${monthlyData.map((p) => '${p.label} ${CalculationUtils.formatCurrency(p.amount)}').join(', ')}';
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(12),
-        border: context.isDark ? Border.all(color: context.borderSubtle) : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return LeitaHeroCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -807,20 +769,7 @@ class BurnRateCard extends StatelessWidget {
         : 0.0;
     final hasBalance = availableBalance > 0;
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(12),
-        border: context.isDark ? Border.all(color: context.borderSubtle) : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return LeitaHeroCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/theme_colors.dart';
-import '../../settings/presentation/profile_security_screen.dart';
+import '../../../core/widgets/leita_design_system.dart';
 import '../providers/subscriptions_provider.dart';
 import 'add_subscription_screen.dart';
 import 'widgets/subscription_cards.dart';
@@ -72,44 +72,7 @@ class SubscriptionsScreen extends ConsumerWidget {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: context.cardColor.withValues(alpha: 0.92),
-      elevation: 0,
-      scrolledUnderElevation: 1,
-      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
-      titleSpacing: 20,
-      title: Text(
-        'Abonelik',
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          color: context.textPrimary,
-        ),
-      ),
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: IconButton(
-            tooltip: 'Profil ve Güvenlik',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ProfileSecurityScreen()),
-              );
-            },
-            icon: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: context.primaryButtonBg,
-              ),
-              child: Icon(Icons.person, size: 18, color: context.primaryButtonFg),
-            ),
-          ),
-        ),
-      ],
-    );
+    return const LeitaPageAppBar(title: 'Abonelik');
   }
 
   void _showAddSheet(BuildContext context, {SubscriptionItem? itemToEdit}) {

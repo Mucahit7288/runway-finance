@@ -5,10 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_colors.dart';
+import '../../../core/utils/app_toast.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../../services/ai_vision_service.dart';
+import '../../../services/voice_expense_service.dart';
 import '../../../widgets/voice_command_sheet.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/capital_provider.dart';
@@ -101,14 +102,16 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         AccountItem? matched;
         if (widget.initialBankOrAccountName != null &&
             widget.initialBankOrAccountName!.isNotEmpty) {
-          final query = widget.initialBankOrAccountName!.toLowerCase();
-          matched = accounts.cast<AccountItem?>().firstWhere(
-                (a) =>
-                    a != null &&
-                    (a.name.toLowerCase().contains(query) ||
-                        query.contains(a.name.toLowerCase())),
-                orElse: () => null,
-              );
+          final matchedName = VoiceExpenseService.matchKnownAccount(
+            widget.initialBankOrAccountName!,
+            accounts.map((a) => a.name),
+          );
+          if (matchedName != null) {
+            matched = accounts.cast<AccountItem?>().firstWhere(
+                  (a) => a?.name == matchedName,
+                  orElse: () => null,
+                );
+          }
         }
         final target = matched ?? accounts.first;
         setState(() {
@@ -203,13 +206,16 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
       if (bank != null && bank.isNotEmpty) {
         final accounts = ref.read(accountsProvider);
-        final matched = accounts.cast<AccountItem?>().firstWhere(
-              (a) =>
-                  a != null &&
-                  (a.name.toLowerCase().contains(bank.toLowerCase()) ||
-                      bank.toLowerCase().contains(a.name.toLowerCase())),
-              orElse: () => null,
-            );
+        final matchedName = VoiceExpenseService.matchKnownAccount(
+          bank,
+          accounts.map((a) => a.name),
+        );
+        final matched = matchedName == null
+            ? null
+            : accounts.cast<AccountItem?>().firstWhere(
+                  (a) => a?.name == matchedName,
+                  orElse: () => null,
+                );
         if (matched != null) {
           _selectedAccount = AddTxAccountItem(
             id: matched.id.toString(),
@@ -223,26 +229,18 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     });
 
     if (amt <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            note != null && note.isNotEmpty
-                ? note
-                : 'Tutar otomatik okunamadı, lütfen tutarı manuel girin.',
-          ),
-          backgroundColor: AppColors.error,
-        ),
+      AppToast.showError(
+        context,
+        note != null && note.isNotEmpty
+            ? note
+            : 'Tutar otomatik okunamadı, lütfen tutarı manuel girin.',
       );
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Görselden okundu: ${title ?? 'Harcama'} - ${CalculationUtils.formatCurrency(amt)}',
-        ),
-        backgroundColor: AppColors.secondary,
-      ),
+    AppToast.showSuccess(
+      context,
+      'Görselden okundu: ${title ?? 'Harcama'} - ${CalculationUtils.formatCurrency(amt)}',
     );
   }
 
@@ -344,9 +342,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   Future<void> _save() async {
     if (_rawCents == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lütfen bir tutar girin.')),
-      );
+      AppToast.showWarning(context, 'Lütfen bir tutar girin.');
       return;
     }
 

@@ -6,29 +6,13 @@ import 'package:flutter/services.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
 
-/// Aktif cihaz oturumu modeli.
-class ActiveDevice {
-  final String name;
-  final String location;
-  final String statusText;
-  final bool isCurrentDevice;
-  final IconData icon;
-
-  const ActiveDevice({
-    required this.name,
-    required this.location,
-    required this.statusText,
-    required this.isCurrentDevice,
-    required this.icon,
-  });
-}
-
-/// Profil avatar ve kimlik doğrulama banner'ı.
+/// Profil avatar ve kimlik banner'ı.
 class ProfileIdentityBanner extends StatelessWidget {
   final String displayName;
   final String username;
   final bool hasImage;
   final String? imagePath;
+  final bool isFirebaseLinked;
   final VoidCallback onChangePhoto;
 
   const ProfileIdentityBanner({
@@ -37,6 +21,7 @@ class ProfileIdentityBanner extends StatelessWidget {
     required this.username,
     required this.hasImage,
     required this.imagePath,
+    this.isFirebaseLinked = false,
     required this.onChangePhoto,
   });
 
@@ -135,26 +120,34 @@ class ProfileIdentityBanner extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
-                color: context.isDark
-                    ? context.accentGreen.withValues(alpha: 0.16)
-                    : AppColors.secondaryContainer,
+                color: isFirebaseLinked
+                    ? (context.isDark
+                        ? context.accentGreen.withValues(alpha: 0.16)
+                        : AppColors.secondaryContainer)
+                    : context.surfaceMidColor,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.check_circle,
+                    isFirebaseLinked
+                        ? Icons.cloud_done_outlined
+                        : Icons.smartphone_outlined,
                     size: 12,
-                    color: context.accentGreen,
+                    color: isFirebaseLinked
+                        ? context.accentGreen
+                        : context.textMuted,
                   ),
                   const SizedBox(width: 3),
                   Text(
-                    'Doğrulandı',
+                    isFirebaseLinked ? 'Bulut Bağlı' : 'Yerel Hesap',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: context.accentGreen,
+                      color: isFirebaseLinked
+                          ? context.accentGreen
+                          : context.textMuted,
                     ),
                   ),
                 ],
@@ -164,7 +157,7 @@ class ProfileIdentityBanner extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          '@${username.isNotEmpty ? username : "kullanici"} • Aktif Üye',
+          '@${username.isNotEmpty ? username : "kullanici"} • ${isFirebaseLinked ? "Bulut Senkronize" : "Cihaz İçi Profil"}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -292,29 +285,23 @@ class _TabButton extends StatelessWidget {
 /// Kişisel bilgiler formu sekmesi.
 class ProfilePersonalInfoSection extends StatelessWidget {
   final TextEditingController nameController;
-  final TextEditingController usernameController;
   final TextEditingController bioController;
   final String email;
-  final String phoneNumber;
   final String selectedCurrency;
   final String currencySymbol;
   final VoidCallback onFieldChanged;
   final VoidCallback onEditEmail;
-  final VoidCallback onEditPhone;
   final VoidCallback onSelectCurrency;
 
   const ProfilePersonalInfoSection({
     super.key,
     required this.nameController,
-    required this.usernameController,
     required this.bioController,
     required this.email,
-    required this.phoneNumber,
     required this.selectedCurrency,
     required this.currencySymbol,
     required this.onFieldChanged,
     required this.onEditEmail,
-    required this.onEditPhone,
     required this.onSelectCurrency,
   });
 
@@ -349,42 +336,17 @@ class ProfilePersonalInfoSection extends StatelessWidget {
             decoration: _inputDecoration(context, Icons.badge_outlined),
           ),
           const SizedBox(height: 14),
-          const _FieldLabel('KULLANICI ADI'),
-          const SizedBox(height: 6),
-          TextField(
-            controller: usernameController,
-            onChanged: (_) => onFieldChanged(),
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: context.textPrimary,
-            ),
-            decoration:
-                _inputDecoration(context, Icons.alternate_email, iconSize: 18),
-          ),
-          const SizedBox(height: 14),
           const _FieldLabel('E-POSTA ADRESİ'),
           const SizedBox(height: 6),
           _ActionValueTile(
             icon: Icons.mail_outline,
             iconSize: 20,
-            value: email,
+            value: email.isNotEmpty ? email : 'Belirtilmedi',
             buttonLabel: 'Değiştir',
             onTap: onEditEmail,
           ),
           const SizedBox(height: 14),
-          const _FieldLabel('TELEFON NUMARASI'),
-          const SizedBox(height: 6),
-          _ActionValueTile(
-            icon: Icons.call_outlined,
-            iconSize: 19,
-            value: phoneNumber,
-            valueBold: true,
-            buttonLabel: 'Güncelle',
-            onTap: onEditPhone,
-          ),
-          const SizedBox(height: 14),
-          const _FieldLabel('BİYOGRAFİ / FİNANSAL NOT'),
+          const _FieldLabel('FİNANSAL NOT (OPSİYONEL)'),
           const SizedBox(height: 6),
           TextField(
             controller: bioController,
@@ -464,12 +426,11 @@ class ProfilePersonalInfoSection extends StatelessWidget {
     );
   }
 
-  InputDecoration _inputDecoration(BuildContext context, IconData icon,
-      {double iconSize = 20}) {
+  InputDecoration _inputDecoration(BuildContext context, IconData icon) {
     return InputDecoration(
       filled: true,
       fillColor: context.surfaceLowColor,
-      prefixIcon: Icon(icon, size: iconSize, color: context.textMuted),
+      prefixIcon: Icon(icon, size: 20, color: context.textMuted),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide.none,
@@ -501,7 +462,6 @@ class _ActionValueTile extends StatelessWidget {
   final IconData icon;
   final double iconSize;
   final String value;
-  final bool valueBold;
   final String buttonLabel;
   final VoidCallback onTap;
 
@@ -509,7 +469,6 @@ class _ActionValueTile extends StatelessWidget {
     required this.icon,
     required this.iconSize,
     required this.value,
-    this.valueBold = false,
     required this.buttonLabel,
     required this.onTap,
   });
@@ -533,7 +492,7 @@ class _ActionValueTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: valueBold ? FontWeight.w600 : FontWeight.w500,
+                fontWeight: FontWeight.w500,
                 color: context.textPrimary,
               ),
             ),
@@ -563,35 +522,63 @@ class _ActionValueTile extends StatelessWidget {
   }
 }
 
-/// Giriş & Güvenlik sekmesi.
+/// Giriş & Güvenlik sekmesi (yalnızca gerçek cihaz/bulut güvenlik ayarları).
 class ProfileSecuritySection extends StatelessWidget {
+  final bool hasPin;
   final bool biometricEnabled;
-  final bool twoFactorEnabled;
-  final bool loginAlertsEnabled;
-  final VoidCallback onChangePassword;
+  final bool isFirebaseLinked;
+  final String userEmail;
   final VoidCallback onChangePin;
   final ValueChanged<bool> onBiometricChanged;
-  final VoidCallback onTwoFactorTap;
-  final ValueChanged<bool> onLoginAlertsChanged;
+  final VoidCallback? onSendPasswordReset;
 
   const ProfileSecuritySection({
     super.key,
+    required this.hasPin,
     required this.biometricEnabled,
-    required this.twoFactorEnabled,
-    required this.loginAlertsEnabled,
-    required this.onChangePassword,
+    required this.isFirebaseLinked,
+    required this.userEmail,
     required this.onChangePin,
     required this.onBiometricChanged,
-    required this.onTwoFactorTap,
-    required this.onLoginAlertsChanged,
+    this.onSendPasswordReset,
   });
 
   @override
   Widget build(BuildContext context) {
+    final double score = (hasPin ? 0.40 : 0.0) +
+        (biometricEnabled ? 0.40 : 0.0) +
+        (isFirebaseLinked ? 0.20 : 0.0);
+    final int percent = (score * 100).round();
+
+    final String levelLabel;
+    final Color levelColor;
+    if (percent >= 80) {
+      levelLabel = 'Yüksek';
+      levelColor = context.accentGreen;
+    } else if (percent >= 40) {
+      levelLabel = 'Orta';
+      levelColor =
+          context.isDark ? AppColors.warning : AppColors.onWarningContainer;
+    } else {
+      levelLabel = 'Düşük';
+      levelColor = context.accentRed;
+    }
+
+    final activeProtections = <String>[
+      if (hasPin) '4 haneli PIN',
+      if (biometricEnabled) 'Biyometrik kilit',
+      if (isFirebaseLinked) 'Bulut hesabı',
+    ];
+    final summaryText = activeProtections.isEmpty
+        ? 'Ek güvenlik katmanı kapalı. PIN veya biyometrik kilit etkinleştirin.'
+        : 'Aktif: ${activeProtections.join(', ')}.';
+
+    final canResetPassword = isFirebaseLinked && userEmail.trim().isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Güvenlik Düzeyi Kartı
+        // Gerçek Hesaplanmış Güvenlik Düzeyi Kartı
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -615,15 +602,13 @@ class ProfileSecuritySection extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: context.isDark
-                          ? context.accentGreen.withValues(alpha: 0.16)
-                          : AppColors.secondaryContainer,
+                      color: levelColor.withValues(alpha: 0.14),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.security,
                       size: 18,
-                      color: context.accentGreen,
+                      color: levelColor,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -639,11 +624,11 @@ class ProfileSecuritySection extends StatelessWidget {
                           color: context.textPrimary,
                         ),
                         children: [
-                          const TextSpan(text: 'Hesap Güvenlik Seviyesi: '),
+                          const TextSpan(text: 'Güvenlik Düzeyi: '),
                           TextSpan(
-                            text: '%95 (Yüksek)',
+                            text: '%$percent ($levelLabel)',
                             style: TextStyle(
-                              color: context.accentGreen,
+                              color: levelColor,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -657,17 +642,15 @@ class ProfileSecuritySection extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
                 child: LinearProgressIndicator(
-                  value: 0.95,
+                  value: score.clamp(0.05, 1.0),
                   minHeight: 6,
                   backgroundColor: context.surfaceMidColor,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    context.accentGreen,
-                  ),
+                  valueColor: AlwaysStoppedAnimation<Color>(levelColor),
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                'Biyometrik kilit, 6 haneli PIN ve 2FA koruması etkin.',
+                summaryText,
                 style: TextStyle(
                   fontSize: 11,
                   color: context.textMuted,
@@ -678,7 +661,7 @@ class ProfileSecuritySection extends StatelessWidget {
         ),
         const SizedBox(height: 14),
 
-        // Giriş Seçenekleri & Parola Kartı
+        // Gerçek Güvenlik Seçenekleri Kartı
         Container(
           decoration: BoxDecoration(
             color: context.cardColor,
@@ -695,24 +678,13 @@ class ProfileSecuritySection extends StatelessWidget {
           child: Column(
             children: [
               _SecurityButtonRow(
-                icon: Icons.lock_outline,
-                title: 'Giriş Şifresi (Parola)',
-                subtitle: '••••••••••••',
-                letterSpacing: 1.5,
-                buttonLabel: 'Şifre Değiştir',
-                onTap: onChangePassword,
-              ),
-              Divider(
-                height: 1,
-                indent: 64,
-                color: context.borderSubtle,
-              ),
-              _SecurityButtonRow(
                 icon: Icons.pin,
-                title: '6 Haneli Uygulama PIN',
-                subtitle: '••••••',
-                letterSpacing: 2.0,
-                buttonLabel: 'PIN Değiştir',
+                title: hasPin ? 'PIN Kodu' : '4 Haneli PIN Belirle',
+                subtitle: hasPin
+                    ? '•••• (Tuzlanmış SHA-256 aktif)'
+                    : 'Ayarlanmadı — Uygulama kilidi için ekleyin',
+                letterSpacing: hasPin ? 1.2 : 0.0,
+                buttonLabel: hasPin ? 'PIN Değiştir' : 'PIN Belirle',
                 onTap: onChangePin,
               ),
               Divider(
@@ -722,120 +694,26 @@ class ProfileSecuritySection extends StatelessWidget {
               ),
               _SecuritySwitchRow(
                 icon: Icons.fingerprint,
-                title: 'Biyometrik Giriş (Face ID / Dokunmatik)',
-                subtitle: 'Uygulama açılışında biyometrik sor',
+                title: 'Biyometrik Giriş',
+                subtitle: 'Uygulama açılışında parmak izi veya yüz tanıma sor',
                 value: biometricEnabled,
                 onChanged: onBiometricChanged,
               ),
-              Divider(
-                height: 1,
-                indent: 64,
-                color: context.borderSubtle,
-              ),
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onTwoFactorTap,
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: context.surfaceLowColor,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            Icons.phonelink_lock,
-                            size: 20,
-                            color: context.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      'İki Adımlı Doğrulama (2FA)',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: context.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: twoFactorEnabled
-                                          ? (context.isDark
-                                              ? context.accentGreen
-                                                  .withValues(alpha: 0.16)
-                                              : AppColors.secondaryContainer)
-                                          : context.surfaceMidColor,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text(
-                                      twoFactorEnabled ? 'Aktif' : 'Pasif',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: twoFactorEnabled
-                                            ? context.accentGreen
-                                            : context.textMuted,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Google Authenticator ile güvenli giriş',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: context.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right,
-                          size: 20,
-                          color: context.textMuted,
-                        ),
-                      ],
-                    ),
-                  ),
+              if (canResetPassword) ...[
+                Divider(
+                  height: 1,
+                  indent: 64,
+                  color: context.borderSubtle,
                 ),
-              ),
-              Divider(
-                height: 1,
-                indent: 64,
-                color: context.borderSubtle,
-              ),
-              _SecuritySwitchRow(
-                icon: Icons.notifications_active_outlined,
-                title: 'Giriş Güvenlik Uyarıları',
-                subtitle:
-                    'Yeni cihazdan giriş olduğunda e-posta ve anlık bildirim gönder',
-                value: loginAlertsEnabled,
-                onChanged: onLoginAlertsChanged,
-              ),
+                _SecurityButtonRow(
+                  icon: Icons.lock_reset_outlined,
+                  title: 'Şifre Sıfırlama Bağlantısı Gönder',
+                  subtitle: userEmail,
+                  letterSpacing: 0.0,
+                  buttonLabel: 'Gönder',
+                  onTap: onSendPasswordReset ?? () {},
+                ),
+              ],
             ],
           ),
         ),
@@ -883,7 +761,7 @@ class _SecurityButtonRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13,
@@ -894,12 +772,12 @@ class _SecurityButtonRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     letterSpacing: letterSpacing,
                     fontSize: 11,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                     color: context.textMuted,
                   ),
                 ),
@@ -999,249 +877,6 @@ class _SecuritySwitchRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Aktif oturumlar ve cihazlar bölümü.
-class ProfileActiveSessionsSection extends StatelessWidget {
-  final List<ActiveDevice> devices;
-  final VoidCallback onSignOutAllOtherDevices;
-
-  const ProfileActiveSessionsSection({
-    super.key,
-    required this.devices,
-    required this.onSignOutAllOtherDevices,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.devices,
-                    size: 16,
-                    color: context.textMuted,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'AKTİF OTURUMLAR VE CİHAZLAR',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        color: context.textMuted,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '${devices.length} Cihaz',
-              style: TextStyle(
-                fontSize: 11,
-                color: context.textMuted,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: context.cardColor,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color:
-                    Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.02),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              ...devices.asMap().entries.map((entry) {
-                final i = entry.key;
-                final dev = entry.value;
-                final isLast = i == devices.length - 1;
-
-                return Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: context.surfaceLowColor,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              dev.icon,
-                              size: 20,
-                              color: context.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        dev.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: context.textPrimary,
-                                        ),
-                                      ),
-                                    ),
-                                    if (dev.isCurrentDevice) ...[
-                                      const SizedBox(width: 6),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 1,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: context.surfaceMidColor,
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        child: Text(
-                                          'Bu Cihaz',
-                                          style: TextStyle(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w600,
-                                            color: context.textPrimary,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        dev.location,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: context.textMuted,
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      ' • ',
-                                      style: TextStyle(
-                                        color: context.textMuted,
-                                      ),
-                                    ),
-                                    if (dev.isCurrentDevice) ...[
-                                      Container(
-                                        width: 6,
-                                        height: 6,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: context.accentGreen,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        dev.statusText,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: context.accentGreen,
-                                        ),
-                                      ),
-                                    ] else
-                                      Text(
-                                        dev.statusText,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: context.textMuted,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (!dev.isCurrentDevice)
-                            IconButton(
-                              icon: Icon(
-                                Icons.logout,
-                                size: 18,
-                                color: context.textMuted,
-                              ),
-                              onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      '${dev.name} oturumu kapatıldı.',
-                                    ),
-                                  ),
-                                );
-                              },
-                              tooltip: 'Oturumu Sonlandır',
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (!isLast)
-                      Divider(
-                        height: 1,
-                        indent: 64,
-                        color: context.borderSubtle,
-                      ),
-                  ],
-                );
-              }),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        Center(
-          child: TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: context.accentRed,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            ),
-            onPressed: onSignOutAllOtherDevices,
-            icon: const Icon(Icons.no_accounts, size: 16),
-            label: const Text(
-              'Tüm Diğer Oturumlardan Çıkış Yap',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

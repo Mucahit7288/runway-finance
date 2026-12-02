@@ -7,7 +7,9 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
+import '../../../../core/utils/app_toast.dart';
 import '../../../../services/ai_vision_service.dart';
+import '../../../../widgets/voice_command_sheet.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../providers/account_provider.dart';
 
@@ -79,11 +81,9 @@ class WalletAddAccountSheet extends ConsumerStatefulWidget {
             onPressed: () {
               Navigator.pop(ctx);
               ref.read(accountsProvider.notifier).deleteAccount(account.id);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('\'${account.name}\' hesabı silindi.'),
-                  duration: const Duration(seconds: 2),
-                ),
+              AppToast.showSuccess(
+                context,
+                '\'${account.name}\' hesabı silindi.',
               );
             },
             child: const Text('Sil'),
@@ -222,36 +222,54 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
       });
 
       if (parsedBalance <= 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result['note']?.toString().isNotEmpty == true
-                  ? result['note'].toString()
-                  : 'Bakiye otomatik okunamadı, lütfen bakiyeyi manuel girin.',
-            ),
-            backgroundColor: AppColors.error,
-          ),
+        AppToast.showWarning(
+          context,
+          result['note']?.toString().isNotEmpty == true
+              ? result['note'].toString()
+              : 'Bakiye otomatik okunamadı, lütfen bakiyeyi manuel girin.',
         );
         return;
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '✨ Hesap bilgileri ekran görüntüsünden aktarıldı!',
-            style: TextStyle(color: context.primaryButtonFg),
-          ),
-          backgroundColor: context.primaryButtonBg,
-        ),
+      AppToast.showSuccess(
+        context,
+        '✨ Hesap bilgileri ekran görüntüsünden aktarıldı!',
       );
     } catch (e) {
       if (mounted) {
         setState(() => _isAiScanning = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Görsel okunamadı: $e')),
-        );
+        AppToast.showError(context, 'Görsel okunamadı: $e');
       }
     }
+  }
+
+  void _fillWithVoice() {
+    VoiceCommandSheet.show(
+      context,
+      ref,
+      mode: VoiceCommandMode.addAccount,
+      onAccountParsed: (cmd) {
+        if (!mounted) return;
+        setState(() {
+          final name = cmd.bankOrAccountName?.trim();
+          if (name != null && name.isNotEmpty) {
+            _nameCtrl.text = name;
+          }
+          final parsedType = cmd.accountType;
+          if (parsedType != null && _accountTypes.contains(parsedType)) {
+            _selectedType = parsedType;
+          }
+          if (cmd.amount != null && cmd.amount! > 0) {
+            _balanceCtrl.text =
+                cmd.amount!.toStringAsFixed(2).replaceAll('.', ',');
+          }
+        });
+        AppToast.showInfo(
+          context,
+          'Sesli komuttan hesap bilgileri dolduruldu.',
+        );
+      },
+    );
   }
 
   Future<void> _submit() async {
@@ -260,12 +278,13 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
     final rawBalance =
         _balanceCtrl.text.replaceAll('.', '').replaceAll(',', '.');
     final balance = double.tryParse(rawBalance) ?? 0.0;
-    final iban = _ibanCtrl.text.trim().isEmpty ? null : _ibanCtrl.text.trim();
+    final iban =
+        (_selectedType == 'Nakit Cüzdan' || _ibanCtrl.text.trim().isEmpty)
+            ? null
+            : _ibanCtrl.text.trim();
 
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lütfen hesap adını girin.')),
-      );
+      AppToast.showWarning(context, 'Lütfen hesap adını girin.');
       return;
     }
 
@@ -279,19 +298,8 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
         iban: iban,
       );
       if (mounted) {
-        final snackFg =
-            context.isDark ? const Color(0xFF0E1117) : Colors.white;
-        final snackBg = context.accentGreen;
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '\'$name\' hesabı güncellendi.',
-              style: TextStyle(color: snackFg),
-            ),
-            backgroundColor: snackBg,
-          ),
-        );
+        AppToast.showSuccess(context, '\'$name\' hesabı güncellendi.');
       }
     } else {
       await notifier.addAccount(
@@ -301,19 +309,8 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
         iban: iban,
       );
       if (mounted) {
-        final snackFg =
-            context.isDark ? const Color(0xFF0E1117) : Colors.white;
-        final snackBg = context.accentGreen;
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '\'$name\' hesabı başarıyla eklendi!',
-              style: TextStyle(color: snackFg),
-            ),
-            backgroundColor: snackBg,
-          ),
-        );
+        AppToast.showSuccess(context, '\'$name\' hesabı başarıyla eklendi!');
       }
     }
   }
@@ -363,62 +360,103 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
             ),
             if (!isEdit) ...[
               const SizedBox(height: 12),
-              InkWell(
-                onTap: _isAiScanning ? null : _scanAccountWithAi,
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 12,
-                    horizontal: 16,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        context.accentPrimary.withValues(alpha: 0.08),
-                        context.isDark
-                            ? context.surfaceMidColor
-                            : AppColors.surfaceContainerHigh,
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: context.accentPrimary.withValues(alpha: 0.15),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (_isAiScanning)
-                        const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      else
-                        Icon(
-                          Icons.auto_awesome,
-                          size: 20,
-                          color: context.accentPrimary,
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: InkWell(
+                      onTap: _isAiScanning ? null : _scanAccountWithAi,
+                      borderRadius: BorderRadius.circular(24),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 11,
+                          horizontal: 12,
                         ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          _isAiScanning
-                              ? 'Görsel Analiz Ediliyor...'
-                              : '📸 Ekran Görüntüsü ile Otomatik Ekle (AI)',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: context.accentPrimary,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              context.accentPrimary.withValues(alpha: 0.08),
+                              context.isDark
+                                  ? context.surfaceMidColor
+                                  : AppColors.surfaceContainerHigh,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: context.accentPrimary.withValues(alpha: 0.18),
                           ),
                         ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (_isAiScanning) ...[
+                              const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                            Flexible(
+                              child: Text(
+                                _isAiScanning
+                                    ? 'Analiz Ediliyor...'
+                                    : '📸 Görselden Ekle (AI)',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.accentPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 2,
+                    child: InkWell(
+                      onTap: _isAiScanning ? null : _fillWithVoice,
+                      borderRadius: BorderRadius.circular(24),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 11,
+                          horizontal: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.accentGreen.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: context.accentGreen.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                '🎙️ Sesle Ekle',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.accentGreen,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
             const SizedBox(height: 16),
@@ -482,34 +520,43 @@ class _WalletAddAccountSheetState extends ConsumerState<WalletAddAccountSheet> {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _ibanCtrl,
-              style: TextStyle(color: context.textPrimary, fontSize: 14),
-              decoration: InputDecoration(
-                labelText: 'IBAN veya Kart Numarası (Opsiyonel)',
-                hintText: 'Örn: TR82 ... veya •••• 1234',
-                hintStyle: TextStyle(color: context.textMuted),
-                labelStyle: TextStyle(
-                  fontSize: 13,
-                  color: context.textMuted,
-                ),
-                filled: true,
-                fillColor: context.surfaceLowColor,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
+            if (_selectedType != 'Nakit Cüzdan') ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: _ibanCtrl,
+                keyboardType: _selectedType == 'Kredi Kartı'
+                    ? TextInputType.number
+                    : TextInputType.text,
+                style: TextStyle(color: context.textPrimary, fontSize: 14),
+                decoration: InputDecoration(
+                  labelText: _selectedType == 'Kredi Kartı'
+                      ? 'Kart Son 4 Hanesi (Opsiyonel)'
+                      : 'IBAN Numarası (Opsiyonel)',
+                  hintText: _selectedType == 'Kredi Kartı'
+                      ? 'Örn: 4821'
+                      : 'Örn: TR82 0001 ...',
+                  hintStyle: TextStyle(color: context.textMuted),
+                  labelStyle: TextStyle(
+                    fontSize: 13,
+                    color: context.textMuted,
+                  ),
+                  filled: true,
+                  fillColor: context.surfaceLowColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                 ),
               ),
-            ),
+            ],
             const SizedBox(height: 10),
             TextField(
               controller: _balanceCtrl,

@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/providers/database_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/providers/settings_provider.dart';
+import 'core/utils/app_toast.dart';
 import 'core/utils/crash_log_service.dart';
 import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/dashboard/presentation/widgets/ai_quick_entry_sheet.dart';
@@ -15,7 +17,6 @@ import 'features/transactions/providers/account_provider.dart';
 import 'features/analytics/presentation/analytics_screen.dart';
 import 'features/settings/presentation/settings_screen.dart';
 import 'features/subscriptions/presentation/subscriptions_screen.dart';
-import 'data/database/app_database.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/providers/security_lock_provider.dart';
 import 'features/auth/presentation/biometric_lock_screen.dart';
@@ -30,12 +31,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'services/cloud_sync_service.dart';
 
-/// Global veritabanı provider'ı
-final appDatabaseProvider = Provider<AppDatabase>((ref) {
-  final db = AppDatabase();
-  ref.onDispose(() => db.close());
-  return db;
-});
+export 'core/providers/database_provider.dart' show appDatabaseProvider;
 
 /// Global sekme geçiş provider'ı — herhangi bir ekrandan tab değişimi
 final currentTabProvider = StateProvider<int>((ref) => 2);
@@ -307,14 +303,11 @@ class _MainNavigationScreenState
     if (!queueState.isOnline) {
       await ref.read(offlineReceiptQueueProvider.notifier).enqueueFile(file);
       if (mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(
-            content: Text(
-              isPdf
-                  ? 'İnternet yok — PDF dekont "Bekleyen Fişler" kuyruğuna eklendi.'
-                  : 'İnternet yok — fiş görseli "Bekleyen Fişler" kuyruğuna eklendi.',
-            ),
-          ),
+        AppToast.showInfo(
+          context,
+          isPdf
+              ? 'İnternet yok — PDF dekont "Bekleyen Fişler" kuyruğuna eklendi.'
+              : 'İnternet yok — fiş görseli "Bekleyen Fişler" kuyruğuna eklendi.',
         );
       }
       return;
@@ -350,11 +343,7 @@ class _MainNavigationScreenState
 
     if (amount <= 0) {
       if (mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(
-            content: Text('$sourceLabel tutarı okunamadı: $note'),
-          ),
-        );
+        AppToast.showWarning(context, '$sourceLabel tutarı okunamadı: $note');
       }
       return;
     }

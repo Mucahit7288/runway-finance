@@ -25,7 +25,8 @@ class _FakeAuthNotifier extends StateNotifier<UserProfile>
   }) async {}
 
   @override
-  Future<void> loginWithGoogle() async {}
+  Future<GoogleAuthActionResult> loginWithGoogle() async =>
+      const GoogleAuthActionResult(success: false, cancelled: true);
 
   @override
   Future<void> logout() async {}
@@ -609,7 +610,7 @@ void main() {
       // Tap "Öde" on the first item (Netflix: 200 TL)
       await tester.ensureVisible(find.text('Öde').first);
       await tester.tap(find.text('Öde').first);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(accountsNotifier.state.first.balance, 4800.0);
       expect(capitalNotifier.state.totalSpentAllTime, 200.0);
@@ -617,6 +618,7 @@ void main() {
         find.text('Netflix ödendi olarak işaretlendi (200,00 ₺)'),
         findsOneWidget,
       );
+      await tester.pumpAndSettle();
       // Netflix is now paid, so Uzak Fatura slides into the 2-item preview
       expect(find.text('Uzak Fatura'), findsOneWidget);
     },

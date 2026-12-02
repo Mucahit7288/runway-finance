@@ -91,10 +91,16 @@ class _QuickActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = isPrimary ? context.primaryButtonBg : context.cardColor;
-    final fgColor = isPrimary ? context.primaryButtonFg : context.textPrimary;
+    final bgColor = isPrimary
+        ? (context.isDark ? const Color(0xFF059669) : context.primaryButtonBg)
+        : context.cardColor;
+    final fgColor = isPrimary
+        ? (context.isDark ? Colors.white : context.primaryButtonFg)
+        : context.textPrimary;
     final iconCircleBg = isPrimary
-        ? context.primaryButtonFg.withValues(alpha: 0.14)
+        ? (context.isDark
+            ? Colors.white.withValues(alpha: 0.16)
+            : context.primaryButtonFg.withValues(alpha: 0.14))
         : context.surfaceLowColor;
 
     return Semantics(

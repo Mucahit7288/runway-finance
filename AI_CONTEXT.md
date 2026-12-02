@@ -400,6 +400,20 @@ Gelir, gider ve bütçe hareketlerini tutar.
    - `integration_test/deep_qa_click_all_test.dart` (`1/1`, 74s) + `app_test.dart` (`1/1`, 31s) `360x640 dp` emülatörde geçti; canlı Açık+Koyu AFTER ekran görüntüleri ve 500 olaylı `monkey` (`PID=13921`, 0 çökme) doğrulandı.
    - `app-release.apk`: **`113.45 MB`**, Split-ABI **`app-arm64-v8a-release.apk`: `47.91 MB`**.
 
+---
+
+## 16. 🚀 v2.0 Kapsamlı Yenileme (`autonomous/v2.0-overhaul` -> `main`)
+
+1. **Çoklu Hesap Veri İzolasyonu & Gerçek Google Sign-In (`auth_service.dart`, `auth_provider.dart`, `app_database.dart`, `database_provider.dart`):**
+   - `GoogleSignInResult` / `GoogleAuthActionResult` ile hata/iptalde sahte `user.google@gmail.com` fallback'i tamamen kaldırıldı.
+   - `UserProfile.storageScopeKey` (`u_<16-hex-sha256>`) ve `leita_wallet_<scopeKey>.sqlite` ile her hesap izole SQLite + kapsamlı `SharedPreferences` kullanır (`multi_account_isolation_test.dart`).
+2. **Üst `AppToast`, Tema Düzeltmeleri & Bildirim İkonu (`app_toast.dart`, `leita_design_system.dart`, `ic_stat_leita.xml`):**
+   - `AccountDetailScreen._showToast` (`OverlayEntry.remove` çökmesi) kaldırıldı; tüm bildirimler `Ticker`-tabanlı üst `AppToast` bileşenine taşındı.
+   - `LeitaPageAppBar`, `LeitaHeroCard`, tüm sekmelerde senkronize `AppProfileAvatarButton`, Koyu Mod `"Para Ekle"` (`#059669`), `BudgetHealthCard` doğru limit kontrolü ve tek renk beyaz `@drawable/ic_stat_leita` bildirim ikonu uygulandı.
+3. **Sesli Komut, Hesap Detayı, Gerçek Ayarlar, Şifreli Yedek, Renkli Abonelikler & 4x2 Widget:**
+   - `VoiceExpenseService` Türkçe banka/ek ayrıştırması + `VoiceCommandMode.addAccount`; `AccountDetailScreen` sahte alan temizliği & gerçek ekstre PDF; `SettingsScreen` / `ProfileSecurityScreen` sahte toggle temizliği & `Isolate.run` `.leitabackup`; `SubscriptionBrandCatalog` (18 marka + özel ikon/renk + `subscription_meta` migrasyonu); modernize edilmiş 4x2 Android Ana Ekran Widget'ı.
+   - Doğrulama: `flutter analyze` `No issues found!`, **`216/216`** birim/widget testi, `emulator-5554` (`360x640 dp`) `app_test` + `deep_qa_click_all_test` + 500 olaylı `monkey` (0 FATAL/ANR), `app-release.apk` (`118.8 MB`), `app-arm64-v8a-release.apk` (`47.8 MB`).
+
 
 
 
