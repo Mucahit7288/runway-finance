@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../dashboard/providers/capital_provider.dart';
 
@@ -17,7 +18,7 @@ class TransactionDetailSheets {
     HapticFeedback.mediumImpact();
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -31,30 +32,32 @@ class TransactionDetailSheets {
               height: 4,
               margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
-                color: AppColors.outlineVariant,
+                color: sheetCtx.borderSubtle,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
             Container(
               width: 56,
               height: 56,
-              decoration: const BoxDecoration(
-                color: AppColors.errorContainer,
+              decoration: BoxDecoration(
+                color: sheetCtx.isDark
+                    ? sheetCtx.accentRed.withValues(alpha: 0.18)
+                    : AppColors.errorContainer,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.delete_outline,
                 size: 28,
-                color: AppColors.error,
+                color: sheetCtx.accentRed,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'İşlemi Sil',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: sheetCtx.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
@@ -62,9 +65,9 @@ class TransactionDetailSheets {
               '${CalculationUtils.formatCurrency(amount)} tutarındaki işlem '
               'kalıcı olarak silinecek. Bu işlem geri alınamaz.',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: AppColors.onSurfaceVariant,
+                color: sheetCtx.textMuted,
                 height: 1.5,
               ),
             ),
@@ -76,16 +79,16 @@ class TransactionDetailSheets {
                     onPressed: () => Navigator.of(sheetCtx).pop(),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: AppColors.outlineVariant),
+                      side: BorderSide(color: sheetCtx.borderSubtle),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Vazgeç',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.onSurface),
+                      style: TextStyle(color: sheetCtx.textPrimary),
                     ),
                   ),
                 ),
@@ -135,9 +138,9 @@ class TransactionDetailSheets {
       isScrollControlled: true,
       builder: (ctx) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: ctx.cardColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
           child: Column(
@@ -148,7 +151,7 @@ class TransactionDetailSheets {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                    color: ctx.borderSubtle.withValues(alpha: 0.6),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -162,17 +165,17 @@ class TransactionDetailSheets {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerLow,
+                            color: ctx.surfaceLowColor,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.receipt_long,
-                            color: AppColors.onSurface,
+                            color: ctx.textPrimary,
                             size: 20,
                           ),
                         ),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -184,7 +187,7 @@ class TransactionDetailSheets {
                                   fontFamily: 'Inter',
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.onSurface,
+                                  color: ctx.textPrimary,
                                 ),
                               ),
                               Text(
@@ -193,7 +196,7 @@ class TransactionDetailSheets {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: AppColors.secondary,
+                                  color: ctx.accentGreen,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -204,10 +207,10 @@ class TransactionDetailSheets {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close,
                       size: 20,
-                      color: AppColors.outline,
+                      color: ctx.textMuted,
                     ),
                     onPressed: () => Navigator.pop(ctx),
                   ),
@@ -217,10 +220,10 @@ class TransactionDetailSheets {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
+                  color: ctx.surfaceLowColor,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: AppColors.outlineVariant.withValues(alpha: 0.4),
+                    color: ctx.borderSubtle.withValues(alpha: 0.4),
                   ),
                 ),
                 child: Column(
@@ -234,11 +237,11 @@ class TransactionDetailSheets {
                     _ReceiptMetaRow(
                       label: 'Fiş Referansı',
                       value: refCode,
-                      valueStyle: const TextStyle(
+                      valueStyle: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.8,
-                        color: AppColors.onSurface,
+                        color: ctx.textPrimary,
                       ),
                     ),
                     const Divider(height: 18),
@@ -260,7 +263,7 @@ class TransactionDetailSheets {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'TOPLAM TUTAR',
                             maxLines: 1,
@@ -268,7 +271,7 @@ class TransactionDetailSheets {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.onSurface,
+                              color: ctx.textPrimary,
                             ),
                           ),
                         ),
@@ -278,10 +281,10 @@ class TransactionDetailSheets {
                             CalculationUtils.formatCurrency(tx.amount),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.onSurface,
+                              color: ctx.textPrimary,
                             ),
                           ),
                         ),
@@ -305,8 +308,8 @@ class TransactionDetailSheets {
                     overflow: TextOverflow.ellipsis,
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.onSurface,
-                    foregroundColor: Colors.white,
+                    backgroundColor: ctx.primaryButtonBg,
+                    foregroundColor: ctx.primaryButtonFg,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -336,9 +339,9 @@ class TransactionDetailSheets {
       builder: (ctx) {
         final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: ctx.cardColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: EdgeInsets.fromLTRB(20, 12, 20, 24 + bottomInset),
           child: Column(
@@ -350,7 +353,7 @@ class TransactionDetailSheets {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                    color: ctx.borderSubtle.withValues(alpha: 0.6),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -358,7 +361,7 @@ class TransactionDetailSheets {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'İşlem Notunu Düzenle',
                       maxLines: 1,
@@ -367,15 +370,15 @@ class TransactionDetailSheets {
                         fontFamily: 'Inter',
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.onSurface,
+                        color: ctx.textPrimary,
                       ),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close,
                       size: 20,
-                      color: AppColors.outline,
+                      color: ctx.textMuted,
                     ),
                     onPressed: () => Navigator.pop(ctx),
                   ),
@@ -386,19 +389,19 @@ class TransactionDetailSheets {
                 controller: ctrl,
                 autofocus: true,
                 maxLines: 3,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: AppColors.onSurface,
+                  color: ctx.textPrimary,
                 ),
                 decoration: InputDecoration(
                   hintText:
                       'Bu harcama ile ilgili bir not veya açıklama ekleyin...',
-                  hintStyle: const TextStyle(
+                  hintStyle: TextStyle(
                     fontSize: 13,
-                    color: AppColors.outline,
+                    color: ctx.textMuted,
                   ),
                   filled: true,
-                  fillColor: AppColors.surfaceContainerLow,
+                  fillColor: ctx.surfaceLowColor,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
@@ -415,8 +418,8 @@ class TransactionDetailSheets {
                     onSave(newNote);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.onSurface,
-                    foregroundColor: Colors.white,
+                    backgroundColor: ctx.primaryButtonBg,
+                    foregroundColor: ctx.primaryButtonFg,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -461,11 +464,12 @@ class TransactionDetailSheets {
       builder: (ctx) {
         final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
         return StatefulBuilder(
-          builder: (context, setSheetState) {
+          builder: (sheetCtx, setSheetState) {
             return Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              decoration: BoxDecoration(
+                color: sheetCtx.cardColor,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
               ),
               padding: EdgeInsets.fromLTRB(20, 12, 20, 24 + bottomInset),
               child: Column(
@@ -477,7 +481,7 @@ class TransactionDetailSheets {
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                        color: sheetCtx.borderSubtle.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -485,7 +489,7 @@ class TransactionDetailSheets {
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Etiket Ekle',
                           maxLines: 1,
@@ -494,26 +498,26 @@ class TransactionDetailSheets {
                             fontFamily: 'Inter',
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.onSurface,
+                            color: sheetCtx.textPrimary,
                           ),
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close,
                           size: 20,
-                          color: AppColors.outline,
+                          color: sheetCtx.textMuted,
                         ),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Önerilen Etiketler:',
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.onSurfaceVariant,
+                      color: sheetCtx.textMuted,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -525,22 +529,24 @@ class TransactionDetailSheets {
                       return ActionChip(
                         label: Text(tag),
                         avatar: isAdded
-                            ? const Icon(
+                            ? Icon(
                                 Icons.check,
                                 size: 14,
-                                color: AppColors.secondary,
+                                color: sheetCtx.accentGreen,
                               )
                             : null,
                         backgroundColor: isAdded
-                            ? AppColors.secondaryContainer
-                                .withValues(alpha: 0.5)
-                            : AppColors.surfaceContainerLow,
+                            ? (sheetCtx.isDark
+                                ? sheetCtx.accentGreen.withValues(alpha: 0.18)
+                                : AppColors.secondaryContainer
+                                    .withValues(alpha: 0.5))
+                            : sheetCtx.surfaceLowColor,
                         labelStyle: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: isAdded
-                              ? AppColors.secondary
-                              : AppColors.onSurface,
+                              ? sheetCtx.accentGreen
+                              : sheetCtx.textPrimary,
                         ),
                         onPressed: () {
                           HapticFeedback.selectionClick();
@@ -556,18 +562,18 @@ class TransactionDetailSheets {
                       Expanded(
                         child: TextField(
                           controller: ctrl,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
-                            color: AppColors.onSurface,
+                            color: sheetCtx.textPrimary,
                           ),
                           decoration: InputDecoration(
                             hintText: '#ÖzelEtiket',
-                            hintStyle: const TextStyle(
+                            hintStyle: TextStyle(
                               fontSize: 13,
-                              color: AppColors.outline,
+                              color: sheetCtx.textMuted,
                             ),
                             filled: true,
-                            fillColor: AppColors.surfaceContainerLow,
+                            fillColor: sheetCtx.surfaceLowColor,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 10,
@@ -589,8 +595,8 @@ class TransactionDetailSheets {
                           Navigator.pop(ctx);
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.onSurface,
-                          foregroundColor: Colors.white,
+                          backgroundColor: sheetCtx.primaryButtonBg,
+                          foregroundColor: sheetCtx.primaryButtonFg,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 12,
@@ -622,7 +628,7 @@ class TransactionDetailSheets {
   }) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -636,7 +642,7 @@ class TransactionDetailSheets {
               height: 4,
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: AppColors.outlineVariant,
+                color: sheetCtx.borderSubtle,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -664,12 +670,15 @@ class TransactionDetailSheets {
                 onShare();
               },
             ),
-            const Divider(color: AppColors.surfaceContainerHigh, height: 20),
+            Divider(
+              color: sheetCtx.borderSubtle.withValues(alpha: 0.5),
+              height: 20,
+            ),
             _MoreOption(
               icon: Icons.delete_outline,
               label: 'İşlemi Sil',
-              textColor: AppColors.error,
-              iconColor: AppColors.error,
+              textColor: sheetCtx.accentRed,
+              iconColor: sheetCtx.accentRed,
               onTap: () {
                 Navigator.pop(sheetCtx);
                 onDelete();
@@ -705,9 +714,9 @@ class _ReceiptMetaRow extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
         ),
@@ -722,7 +731,7 @@ class _ReceiptMetaRow extends StatelessWidget {
                 TextStyle(
                   fontSize: valueBold ? 13 : 12,
                   fontWeight: valueBold ? FontWeight.w700 : FontWeight.w400,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
           ),
         ),
@@ -734,15 +743,15 @@ class _ReceiptMetaRow extends StatelessWidget {
 class _MoreOption extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color textColor;
-  final Color iconColor;
+  final Color? textColor;
+  final Color? iconColor;
   final VoidCallback onTap;
 
   const _MoreOption({
     required this.icon,
     required this.label,
-    this.textColor = AppColors.onSurface,
-    this.iconColor = AppColors.onSurfaceVariant,
+    this.textColor,
+    this.iconColor,
     required this.onTap,
   });
 
@@ -757,7 +766,7 @@ class _MoreOption extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
           child: Row(
             children: [
-              Icon(icon, size: 22, color: iconColor),
+              Icon(icon, size: 22, color: iconColor ?? context.textMuted),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
@@ -767,7 +776,7 @@ class _MoreOption extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
-                    color: textColor,
+                    color: textColor ?? context.textPrimary,
                   ),
                 ),
               ),

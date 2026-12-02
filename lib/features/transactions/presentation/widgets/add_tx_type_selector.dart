@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import 'add_tx_models.dart';
 
 /// İşlem tipi seçici (Gider / Gelir / Transfer).
@@ -21,7 +21,7 @@ class AddTxTypeSelector extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: AppColors.surfaceContainer,
+          color: context.surfaceMidColor,
           borderRadius: BorderRadius.circular(50),
         ),
         child: Row(
@@ -90,7 +90,7 @@ class _TypePill extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.onSurface : Colors.transparent,
+          color: isSelected ? context.primaryButtonBg : Colors.transparent,
           borderRadius: BorderRadius.circular(50),
           boxShadow: isSelected
               ? [
@@ -108,7 +108,7 @@ class _TypePill extends StatelessWidget {
             Icon(
               icon,
               size: 14,
-              color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
+              color: isSelected ? context.primaryButtonFg : context.textMuted,
             ),
             const SizedBox(width: 5),
             Flexible(
@@ -120,7 +120,8 @@ class _TypePill extends StatelessWidget {
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.2,
-                  color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
+                  color:
+                      isSelected ? context.primaryButtonFg : context.textMuted,
                 ),
               ),
             ),

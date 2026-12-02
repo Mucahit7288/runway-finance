@@ -75,6 +75,26 @@
   - **500 Olaylı Monkey Stres Testi:** `app-release.apk` temiz kurulum sonrası 500 olay (`PID=10603`) hayatta kaldı, `logcat` hata/çökme **0**.
   - **Güncel APK Boyutları:** `app-release.apk`: **112.92 MB** (114.53 MB'tan düştü), `app-arm64-v8a-release.apk`: **47.72 MB** (49.46 MB'tan düştü), `app-armeabi-v7a-release.apk`: **41.90 MB**, `app-x86_64-release.apk`: **49.76 MB**.
 
+---
+
+## Faz 6 (v1.4 Evrim Sprinti): 23:00–04:00 Tutarlılık, %100 İkincil Ekran Koyu Modu, Kategori Bütçeleri & Toplu SMS/Ekstre İçe Aktarma
+- **Dal:** `autonomous/evolution-v1.4` -> `main`
+- **23:00–04:00 Gece Dürtüsel Harcama Birleştirmesi (`1946f92`):**
+  - `AppConstants.impulseStartHour = 23`, `impulseEndHour = 4`; `AppDateUtils.isImpulseHour` gece yarısı geçişini (`start > end` için `>= 23 || < 4`) doğru hesaplar hale getirildi; `WalletHistoryTab` doğrudan `AppDateUtils.isImpulseHour` kullanır.
+  - `test/core/date_utils_impulse_test.dart` (`2/2`) eklendi.
+- **Tüm İkincil Ekranlar, Modallar & Ortak Widget'larda %100 Koyu Mod (`53e8035`, `52` dosya):**
+  - İşlem ekleme/detay/hesap detayı (`14` dosya), Borçlar/Kredi detayı/Abonelik ekleme (`13` dosya), Giriş/Biyometrik kilit, Bildirim Merkezi/AI Hızlı Giriş, Profil & Güvenlik/2FA ve `lib/widgets/` ortak diyalog/export bileşenleri (`25` dosya) tamamen `AppThemeColors` (`context.*`) tokenlarına geçirildi.
+- **Kategori Bazlı Aylık Bütçeler & Aşım Uyarıları (`f0c1458`):**
+  - `lib/features/analytics/providers/category_budget_provider.dart` (`CategoryBudgetNotifier`, `categoryBudgetsProvider`, `categoryBudgetStatusesProvider`, `computeCategoryBudgetStatuses`): `SharedPreferences` + `EncryptedBackupService.prefCategoryBudgets` şifreli yedek (`replace`/`merge`) desteği; esnek kategori eşleştirme ve `%75` uyarı / `%100+` aşım seviyeleri.
+  - `lib/features/analytics/presentation/widgets/category_budgets_card.dart` & `AnalyticsScreen`: Analiz ekranında Açık/Koyu uyumlu `360x640` taşmasız ilerleme çubukları, boş durum CTA'sı ve dokunarak limit ekle/düzenle/kaldır alt penceresi (`category_budgets_test.dart`).
+- **Toplu Banka SMS / Ekstre İçe Aktarıcı (`f0c1458`):**
+  - `lib/services/bulk_sms_import_service.dart` & `lib/widgets/bulk_sms_import_sheet.dart`: Çoklu banka SMS'i ve Türkçe ekstre satırlarını (`DD.MM.YYYY +/-tutar`) tek seferde ayrıştırıp OTP/başlıkları eleyen, tekilleştiren, panodan yapıştırma + onay listesiyle toplu işleyen araç (`AiQuickEntrySheet` içine `"Toplu SMS / Ekstre Yapıştır"` olarak eklendi, `bulk_sms_import_service_test.dart`).
+- **Genişletilmiş Koyu Mod QA, Emülatör & Stres Testleri (`3db5dd1`):**
+  - `test/features/v1_4_dark_mode_and_features_test.dart` (`6/6` ikincil ekran `360x640` Koyu Mod): toplam **202/202** birim/widget testi geçti, `flutter analyze` `No issues found!`.
+  - `integration_test/app_test.dart`: `emulator-5554` (`360x640 dp`) üzerinde Açık + Koyu temalarda 5 sekme, `Analiz -> Kategori Bütçeleri` ve hem Koyu hem Açık modda `AddTransactionScreen` (`+100 ₺`) akışı sıfır istisna ile geçti (`29s`).
+  - **500 Olaylı Monkey Stres Testi:** Güncel `app-release.apk` (`113.49 MB`) üzerinde `PID=11327` hayatta kaldı, `logcat` hata/çökme **0**.
+  - **Güncel APK Boyutları:** `app-release.apk`: **113.49 MB**, `app-arm64-v8a-release.apk`: **47.91 MB**, `app-armeabi-v7a-release.apk`: **42.11 MB**, `app-x86_64-release.apk`: **49.95 MB**.
+
 
 
 

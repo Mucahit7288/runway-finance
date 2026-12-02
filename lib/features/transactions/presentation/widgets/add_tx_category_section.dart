@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import 'add_tx_models.dart';
 
 /// MRU sıralamalı yatay kategori seçici şeridi.
@@ -53,13 +54,13 @@ class _AddTxCategorySectionState extends State<AddTxCategorySection> {
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               'KATEGORİ',
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.8,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ),
             const SizedBox(width: 8),
@@ -74,24 +75,27 @@ class _AddTxCategorySectionState extends State<AddTxCategorySection> {
                         vertical: 1.5,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.secondaryContainer.withValues(alpha: 0.55),
+                        color: context.isDark
+                            ? context.accentGreen.withValues(alpha: 0.18)
+                            : AppColors.secondaryContainer
+                                .withValues(alpha: 0.55),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
                             Icons.auto_awesome,
                             size: 10,
-                            color: AppColors.secondary,
+                            color: context.accentGreen,
                           ),
-                          SizedBox(width: 3),
+                          const SizedBox(width: 3),
                           Text(
                             'Akıllı Seçim',
                             style: TextStyle(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.secondary,
+                              color: context.accentGreen,
                             ),
                           ),
                         ],
@@ -105,10 +109,10 @@ class _AddTxCategorySectionState extends State<AddTxCategorySection> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.end,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                       ),
                     ),
                   ),
@@ -167,14 +171,14 @@ class _CategoryPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.onSurface
+              ? context.primaryButtonBg
               : (isDiger
-                  ? AppColors.surfaceContainerHigh
-                  : AppColors.surfaceContainerLowest),
+                  ? Theme.of(context).colorScheme.surfaceContainerHigh
+                  : context.cardColor),
           borderRadius: BorderRadius.circular(10),
           border: isDiger && !isSelected
               ? Border.all(
-                  color: AppColors.outlineVariant.withValues(alpha: 0.8),
+                  color: context.borderSubtle.withValues(alpha: 0.8),
                   width: 1,
                 )
               : null,
@@ -193,8 +197,8 @@ class _CategoryPill extends StatelessWidget {
               isDiger ? Icons.add_circle_outline : category.icon,
               size: 15,
               color: isSelected
-                  ? Colors.white
-                  : (isDiger ? AppColors.secondary : AppColors.onSurfaceVariant),
+                  ? context.primaryButtonFg
+                  : (isDiger ? context.accentGreen : context.textMuted),
             ),
             const SizedBox(width: 6),
             ConstrainedBox(
@@ -205,7 +209,9 @@ class _CategoryPill extends StatelessWidget {
                   fontFamily: 'Inter',
                   fontSize: 12,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected ? Colors.white : AppColors.onSurface,
+                  color: isSelected
+                      ? context.primaryButtonFg
+                      : context.textPrimary,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -274,9 +280,9 @@ void showAddTxCategorySheet({
           final bottomInset = MediaQuery.of(sheetCtx).viewInsets.bottom;
 
           return Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            decoration: BoxDecoration(
+              color: sheetCtx.cardColor,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             ),
             padding: EdgeInsets.only(bottom: bottomInset),
             child: SingleChildScrollView(
@@ -290,7 +296,7 @@ void showAddTxCategorySheet({
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                        color: sheetCtx.borderSubtle.withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -306,44 +312,44 @@ void showAddTxCategorySheet({
                               'Yeni $typeName Kategorisi',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.onSurface,
+                                color: sheetCtx.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 2),
-                            const Text(
+                            Text(
                               'Kategori adını yazın ve bir simge seçin',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: AppColors.onSurfaceVariant,
+                                color: sheetCtx.textMuted,
                               ),
                             ),
                           ],
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close,
                           size: 20,
-                          color: AppColors.outline,
+                          color: sheetCtx.textMuted,
                         ),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'KATEGORİ ADI',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.6,
-                      color: AppColors.outline,
+                      color: sheetCtx.textMuted,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -351,23 +357,23 @@ void showAddTxCategorySheet({
                     controller: textCtrl,
                     autofocus: false,
                     textCapitalization: TextCapitalization.sentences,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.onSurface,
+                      color: sheetCtx.textPrimary,
                     ),
                     decoration: InputDecoration(
                       hintText: 'Örn: Kahve, Spor, Araç Bakımı, Netflix...',
-                      hintStyle: const TextStyle(
+                      hintStyle: TextStyle(
                         fontSize: 13,
-                        color: AppColors.outline,
+                        color: sheetCtx.textMuted,
                       ),
                       prefixIcon: Icon(
                         selectedIcon,
-                        color: AppColors.onSurface,
+                        color: sheetCtx.textPrimary,
                         size: 20,
                       ),
                       filled: true,
-                      fillColor: AppColors.surfaceContainerLow,
+                      fillColor: sheetCtx.surfaceLowColor,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 12,
@@ -380,13 +386,13 @@ void showAddTxCategorySheet({
                     onChanged: (_) => setSheetState(() {}),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'SİMGE SEÇİN',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.6,
-                      color: AppColors.outline,
+                      color: sheetCtx.textMuted,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -414,12 +420,12 @@ void showAddTxCategorySheet({
                             duration: const Duration(milliseconds: 150),
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? AppColors.onSurface
-                                  : AppColors.surfaceContainerLow,
+                                  ? sheetCtx.primaryButtonBg
+                                  : sheetCtx.surfaceLowColor,
                               borderRadius: BorderRadius.circular(10),
                               border: isSelected
                                   ? Border.all(
-                                      color: AppColors.onSurface,
+                                      color: sheetCtx.primaryButtonBg,
                                       width: 1.5,
                                     )
                                   : null,
@@ -428,8 +434,8 @@ void showAddTxCategorySheet({
                               ic,
                               size: 20,
                               color: isSelected
-                                  ? Colors.white
-                                  : AppColors.onSurfaceVariant,
+                                  ? sheetCtx.primaryButtonFg
+                                  : sheetCtx.textMuted,
                             ),
                           ),
                         );
@@ -441,8 +447,8 @@ void showAddTxCategorySheet({
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.onSurface,
-                        foregroundColor: Colors.white,
+                        backgroundColor: sheetCtx.primaryButtonBg,
+                        foregroundColor: sheetCtx.primaryButtonFg,
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -494,14 +500,14 @@ void showAddTxCategorySheet({
                           const AddTxCategory('Diğer', 'Diğer', Icons.more_horiz),
                         );
                       },
-                      child: const Text(
+                      child: Text(
                         'Veya "Diğer" kategorisi olarak kullan',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.onSurfaceVariant,
+                          color: sheetCtx.textMuted,
                         ),
                       ),
                     ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── PIN / E-Posta Geçiş Butonları ────────────────────────────────────────────
 
@@ -27,10 +27,10 @@ class LoginMethodChips extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             selected: usePin,
-            selectedColor: AppColors.onSurface,
-            backgroundColor: AppColors.surfaceContainerLow,
+            selectedColor: context.primaryButtonBg,
+            backgroundColor: context.surfaceLowColor,
             labelStyle: TextStyle(
-              color: usePin ? Colors.white : AppColors.onSurface,
+              color: usePin ? context.primaryButtonFg : context.textPrimary,
               fontWeight: FontWeight.w600,
               fontSize: 12,
             ),
@@ -48,10 +48,10 @@ class LoginMethodChips extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             selected: !usePin,
-            selectedColor: AppColors.onSurface,
-            backgroundColor: AppColors.surfaceContainerLow,
+            selectedColor: context.primaryButtonBg,
+            backgroundColor: context.surfaceLowColor,
             labelStyle: TextStyle(
-              color: !usePin ? Colors.white : AppColors.onSurface,
+              color: !usePin ? context.primaryButtonFg : context.textPrimary,
               fontWeight: FontWeight.w600,
               fontSize: 12,
             ),
@@ -96,11 +96,11 @@ class LoginEmailForm extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.02),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -109,25 +109,27 @@ class LoginEmailForm extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'E-POSTA ADRESİ',
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.6,
-              color: AppColors.outline,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 6),
           TextField(
             controller: emailCtrl,
             keyboardType: TextInputType.emailAddress,
-            style: const TextStyle(fontSize: 14, color: AppColors.onSurface),
+            style: TextStyle(fontSize: 14, color: context.textPrimary),
             decoration: InputDecoration(
               filled: true,
-              fillColor: AppColors.surfaceContainerLow,
-              prefixIcon: const Icon(Icons.mail_outline, size: 20),
+              fillColor: context.surfaceLowColor,
+              prefixIcon:
+                  Icon(Icons.mail_outline, size: 20, color: context.textMuted),
               hintText: 'ornek@eposta.com',
+              hintStyle: TextStyle(color: context.textMuted),
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               border: OutlineInputBorder(
@@ -138,32 +140,34 @@ class LoginEmailForm extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          const Text(
+          Text(
             'GİRİŞ ŞİFRESİ',
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.6,
-              color: AppColors.outline,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 6),
           TextField(
             controller: passwordCtrl,
             obscureText: obscurePassword,
-            style: const TextStyle(fontSize: 14, color: AppColors.onSurface),
+            style: TextStyle(fontSize: 14, color: context.textPrimary),
             decoration: InputDecoration(
               filled: true,
-              fillColor: AppColors.surfaceContainerLow,
-              prefixIcon: const Icon(Icons.lock_outline, size: 20),
+              fillColor: context.surfaceLowColor,
+              prefixIcon:
+                  Icon(Icons.lock_outline, size: 20, color: context.textMuted),
               hintText: '••••••••',
+              hintStyle: TextStyle(color: context.textMuted),
               suffixIcon: IconButton(
                 icon: Icon(
                   obscurePassword
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
                   size: 20,
-                  color: AppColors.outline,
+                  color: context.textMuted,
                 ),
                 onPressed: onToggleObscure,
               ),
@@ -189,21 +193,22 @@ class LoginEmailForm extends StatelessWidget {
                       height: 24,
                       child: Checkbox(
                         value: rememberMe,
-                        activeColor: AppColors.onSurface,
+                        activeColor: context.primaryButtonBg,
+                        checkColor: context.primaryButtonFg,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(4)),
                         onChanged: (v) => onRememberChanged(v ?? true),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Flexible(
+                    Flexible(
                       child: Text(
                         'Beni Hatırla',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                         ),
                       ),
                     ),
@@ -212,14 +217,14 @@ class LoginEmailForm extends StatelessWidget {
               ),
               TextButton(
                 onPressed: onForgotPassword,
-                child: const Text(
+                child: Text(
                   'Şifremi Unuttum',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.secondary,
+                    color: context.accentGreen,
                   ),
                 ),
               ),
@@ -232,8 +237,8 @@ class LoginEmailForm extends StatelessWidget {
             width: double.infinity,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.onSurface,
-                foregroundColor: Colors.white,
+                backgroundColor: context.primaryButtonBg,
+                foregroundColor: context.primaryButtonFg,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -242,12 +247,12 @@ class LoginEmailForm extends StatelessWidget {
               ),
               onPressed: isLoading ? null : onSubmit,
               child: isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: context.primaryButtonFg,
                       ),
                     )
                   : const Text(

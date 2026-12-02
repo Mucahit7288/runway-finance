@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../account_detail_screen.dart';
 import '../add_transaction_screen.dart';
@@ -26,7 +27,7 @@ class AccountDetailHeroCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -49,13 +50,13 @@ class AccountDetailHeroCard extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceContainer,
+                        color: context.surfaceMidColor,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         account.icon,
                         size: 22,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -67,19 +68,19 @@ class AccountDetailHeroCard extends StatelessWidget {
                             account.bankName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                           Text(
                             account.accountType,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.onSurfaceVariant,
+                              color: context.textMuted,
                             ),
                           ),
                         ],
@@ -95,7 +96,9 @@ class AccountDetailHeroCard extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.secondaryContainer.withValues(alpha: 0.3),
+                  color: context.isDark
+                      ? context.accentGreen.withValues(alpha: 0.16)
+                      : AppColors.secondaryContainer.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Row(
@@ -104,18 +107,18 @@ class AccountDetailHeroCard extends StatelessWidget {
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                       ),
                     ),
                     const SizedBox(width: 5),
-                    const Text(
+                    Text(
                       'Aktif Hesap',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                       ),
                     ),
                   ],
@@ -126,13 +129,13 @@ class AccountDetailHeroCard extends StatelessWidget {
           const SizedBox(height: 16),
 
           // Bakiye
-          const Text(
+          Text(
             'KULLANILABİLİR BAKİYE',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 4),
@@ -145,12 +148,12 @@ class AccountDetailHeroCard extends StatelessWidget {
                   CalculationUtils.formatCurrency(displayBalance),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 32,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.5,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -163,24 +166,24 @@ class AccountDetailHeroCard extends StatelessWidget {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
+                    color: context.surfaceLowColor,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.edit_outlined,
                         size: 15,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
-                      SizedBox(width: 5),
+                      const SizedBox(width: 5),
                       Text(
                         'Düzelt',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.onSurface,
+                          color: context.textPrimary,
                         ),
                       ),
                     ],
@@ -195,7 +198,7 @@ class AccountDetailHeroCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -207,13 +210,13 @@ class AccountDetailHeroCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'IBAN NUMARASI',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.5,
-                              color: AppColors.onSurfaceVariant,
+                              color: context.textMuted,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -221,12 +224,12 @@ class AccountDetailHeroCard extends StatelessWidget {
                             account.iban,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 15,
                               fontWeight: FontWeight.w500,
                               letterSpacing: 0.5,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                         ],
@@ -234,7 +237,7 @@ class AccountDetailHeroCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Material(
-                      color: AppColors.surfaceContainer,
+                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(99),
                       child: InkWell(
                         onTap: onCopyIban,
@@ -243,10 +246,10 @@ class AccountDetailHeroCard extends StatelessWidget {
                           width: 34,
                           height: 34,
                           alignment: Alignment.center,
-                          child: const Icon(
+                          child: Icon(
                             Icons.content_copy,
                             size: 16,
-                            color: AppColors.onSurfaceVariant,
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -261,13 +264,13 @@ class AccountDetailHeroCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'ŞUBE',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.5,
-                              color: AppColors.onSurfaceVariant,
+                              color: context.textMuted,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -275,9 +278,9 @@ class AccountDetailHeroCard extends StatelessWidget {
                             account.branch,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                         ],
@@ -288,13 +291,13 @@ class AccountDetailHeroCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          const Text(
+                          Text(
                             'HESAP NO',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.5,
-                              color: AppColors.onSurfaceVariant,
+                              color: context.textMuted,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -302,11 +305,11 @@ class AccountDetailHeroCard extends StatelessWidget {
                             account.accountNo,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                         ],
@@ -379,7 +382,7 @@ class AccountDetailQuickActions extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 3),
                 child: Material(
-                  color: AppColors.surfaceContainerLowest,
+                  color: context.cardColor,
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
                     onTap: () {
@@ -407,14 +410,14 @@ class AccountDetailQuickActions extends StatelessWidget {
                           Container(
                             width: 36,
                             height: 36,
-                            decoration: const BoxDecoration(
-                              color: AppColors.surfaceContainerLow,
+                            decoration: BoxDecoration(
+                              color: context.surfaceLowColor,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
                               a.icon,
                               size: 18,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 5),
@@ -423,10 +426,10 @@ class AccountDetailQuickActions extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                         ],
@@ -477,7 +480,7 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -491,7 +494,7 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Başlık
-          const Row(
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
@@ -505,58 +508,58 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
-                    SizedBox(height: 3),
+                    const SizedBox(height: 3),
                     Text(
                       'Gerçek banka ekstrenizle manuel uyumlayın.',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
                 ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Icon(
                 Icons.auto_fix_high_outlined,
                 size: 22,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ],
           ),
           const SizedBox(height: 16),
 
           // Yeni Bakiye Input
-          const Text(
+          Text(
             'YENİ HESAP BAKİYESİ',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.5,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 6),
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(12),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Row(
               children: [
-                const Text(
+                Text(
                   '₺',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -564,11 +567,11 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
                   child: TextField(
                     controller: balanceController,
                     keyboardType: TextInputType.number,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                     decoration: const InputDecoration(
                       border: InputBorder.none,
@@ -602,7 +605,7 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Fark Hesaplaması:',
                     maxLines: 1,
@@ -611,7 +614,7 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.3,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                 ),
@@ -630,10 +633,10 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: diff == 0
-                          ? AppColors.onSurfaceVariant
+                          ? context.textMuted
                           : diff > 0
-                              ? AppColors.secondary
-                              : AppColors.error,
+                              ? context.accentGreen
+                              : context.accentRed,
                     ),
                   ),
                 ),
@@ -643,13 +646,13 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
           const SizedBox(height: 14),
 
           // Düzeltme Sebebi
-          const Text(
+          Text(
             'DÜZELTME SEBEBİ',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.5,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 8),
@@ -675,9 +678,14 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? AppColors.surfaceContainer
-                        : AppColors.surfaceContainerLow,
+                        ? context.surfaceMidColor
+                        : context.surfaceLowColor,
                     borderRadius: BorderRadius.circular(10),
+                    border: isSelected && context.isDark
+                        ? Border.all(
+                            color: context.accentGreen.withValues(alpha: 0.6),
+                          )
+                        : null,
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -691,8 +699,8 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                             color: isSelected
-                                ? AppColors.onSurface
-                                : AppColors.onSurfaceVariant,
+                                ? context.textPrimary
+                                : context.textMuted,
                           ),
                         ),
                       ),
@@ -701,7 +709,7 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
                         Icons.check_circle,
                         size: 16,
                         color: isSelected
-                            ? AppColors.secondary
+                            ? context.accentGreen
                             : Colors.transparent,
                       ),
                     ],
@@ -721,7 +729,7 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
+                color: context.surfaceLowColor,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -733,21 +741,25 @@ class AccountDetailAdjustmentCard extends StatelessWidget {
                     height: 20,
                     decoration: BoxDecoration(
                       color: autoLedger
-                          ? AppColors.onSurface
-                          : AppColors.surfaceContainerHigh,
+                          ? context.primaryButtonBg
+                          : Theme.of(context).colorScheme.surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: autoLedger
-                        ? const Icon(Icons.check, size: 14, color: Colors.white)
+                        ? Icon(
+                            Icons.check,
+                            size: 14,
+                            color: context.primaryButtonFg,
+                          )
                         : null,
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Bu farkı Hesap Hareketleri geçmişine otomatik bakiye düzenleme kaydı olarak işle.',
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                         height: 1.45,
                       ),
                     ),
@@ -778,7 +790,7 @@ class AccountDetailTransactionsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -795,7 +807,7 @@ class AccountDetailTransactionsCard extends StatelessWidget {
               Expanded(
                 child: Row(
                   children: [
-                    const Flexible(
+                    Flexible(
                       child: Text(
                         'Hesap Hareketleri',
                         maxLines: 1,
@@ -803,7 +815,7 @@ class AccountDetailTransactionsCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.onSurface,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
@@ -814,15 +826,17 @@ class AccountDetailTransactionsCard extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerHigh,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         '${transactions.length} Kayıt',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                         ),
                       ),
                     ),
@@ -832,7 +846,7 @@ class AccountDetailTransactionsCard extends StatelessWidget {
               const SizedBox(width: 8),
               GestureDetector(
                 onTap: onSeeAll,
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
@@ -840,13 +854,13 @@ class AccountDetailTransactionsCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                     Icon(
                       Icons.arrow_forward,
                       size: 14,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ],
                 ),
@@ -855,21 +869,21 @@ class AccountDetailTransactionsCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           if (transactions.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
               child: Column(
                 children: [
                   Icon(
                     Icons.receipt_long_outlined,
                     size: 40,
-                    color: AppColors.outlineVariant,
+                    color: context.borderSubtle,
                   ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Text(
                     'Henüz hareket kaydı yok.',
                     style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                 ],
@@ -899,7 +913,7 @@ class AccountDetailBottomActions extends StatelessWidget {
     return Column(
       children: [
         Material(
-          color: AppColors.onSurface,
+          color: context.primaryButtonBg,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             onTap: onSave,
@@ -908,11 +922,11 @@ class AccountDetailBottomActions extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
               alignment: Alignment.center,
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.check, size: 20, color: Colors.white),
-                  SizedBox(width: 8),
+                  Icon(Icons.check, size: 20, color: context.primaryButtonFg),
+                  const SizedBox(width: 8),
                   Flexible(
                     child: Text(
                       'Değişiklikleri Kaydet',
@@ -921,7 +935,7 @@ class AccountDetailBottomActions extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: context.primaryButtonFg,
                       ),
                     ),
                   ),
@@ -933,7 +947,7 @@ class AccountDetailBottomActions extends StatelessWidget {
         const SizedBox(height: 10),
         TextButton.icon(
           style: TextButton.styleFrom(
-            foregroundColor: AppColors.error,
+            foregroundColor: context.accentRed,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           ),
           onPressed: onArchive,
@@ -959,7 +973,7 @@ class _StepperBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surfaceContainer,
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onTap,
@@ -968,7 +982,7 @@ class _StepperBtn extends StatelessWidget {
           width: 32,
           height: 32,
           alignment: Alignment.center,
-          child: Icon(icon, size: 18, color: AppColors.onSurface),
+          child: Icon(icon, size: 18, color: context.textPrimary),
         ),
       ),
     );
@@ -998,14 +1012,20 @@ class _TransactionRow extends StatelessWidget {
                   height: 42,
                   decoration: BoxDecoration(
                     color: tx.isIncome
-                        ? AppColors.secondaryContainer.withValues(alpha: 0.4)
-                        : AppColors.errorContainer.withValues(alpha: 0.4),
+                        ? (context.isDark
+                            ? context.accentGreen.withValues(alpha: 0.16)
+                            : AppColors.secondaryContainer
+                                .withValues(alpha: 0.4))
+                        : (context.isDark
+                            ? context.accentRed.withValues(alpha: 0.16)
+                            : AppColors.errorContainer.withValues(alpha: 0.4)),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     tx.icon,
                     size: 20,
-                    color: tx.isIncome ? AppColors.secondary : AppColors.error,
+                    color:
+                        tx.isIncome ? context.accentGreen : context.accentRed,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1017,19 +1037,19 @@ class _TransactionRow extends StatelessWidget {
                         tx.merchant,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.onSurface,
+                          color: context.textPrimary,
                         ),
                       ),
                       Text(
                         tx.subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                         ),
                       ),
                     ],
@@ -1041,20 +1061,26 @@ class _TransactionRow extends StatelessWidget {
                   children: [
                     Text(
                       '${tx.isIncome ? '+' : '-'}${CalculationUtils.formatCurrency(tx.amount)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: tx.isIncome ? AppColors.secondary : AppColors.error,
+                        color: tx.isIncome
+                            ? context.accentGreen
+                            : context.accentRed,
                       ),
                     ),
                     Text(
                       tx.paymentMethod,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
                         color: tx.isIncome
-                            ? AppColors.secondary
-                            : AppColors.onSurfaceVariant,
+                            ? context.accentGreen
+                            : context.textMuted,
                       ),
                     ),
                   ],

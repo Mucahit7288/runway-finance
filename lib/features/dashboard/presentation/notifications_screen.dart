@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import '../../debts/presentation/loan_detail_screen.dart';
 import 'widgets/notifications_cards.dart';
 import 'widgets/notifications_header_widgets.dart';
@@ -158,7 +159,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       appBar: _buildAppBar(context),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -238,16 +239,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return AppBar(
-      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.88),
+      backgroundColor: context.cardColor.withValues(alpha: 0.88),
       elevation: 0,
       scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, size: 24, color: AppColors.onSurface),
+        icon: Icon(Icons.arrow_back, size: 24, color: context.textPrimary),
         onPressed: () => Navigator.of(context).pop(),
         tooltip: 'Geri',
       ),
-      title: const Text(
+      title: Text(
         'Bildirim Merkezi Ve Bütçe Uyarıları',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -255,17 +256,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           fontFamily: 'Inter',
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       centerTitle: false,
       titleSpacing: 0,
       actions: [
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.more_vert,
             size: 22,
-            color: AppColors.onSurfaceVariant,
+            color: context.textMuted,
           ),
           onPressed: () => showNotificationsMoreMenu(
             context: context,
@@ -285,11 +286,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           child: Container(
             width: 32,
             height: 32,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.onSurface,
+              color: context.primaryButtonBg,
             ),
-            child: const Icon(Icons.person, size: 18, color: Colors.white),
+            child: Icon(Icons.person, size: 18, color: context.primaryButtonFg),
           ),
         ),
       ],

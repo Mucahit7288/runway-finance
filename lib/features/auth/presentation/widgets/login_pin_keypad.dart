@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── PIN Giriş Kartı ──────────────────────────────────────────────────────────
 
@@ -14,11 +14,11 @@ class LoginPinCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.02),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -26,7 +26,7 @@ class LoginPinCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Text(
+          Text(
             'Güvenlik PIN Kodunuzu Girin',
             textAlign: TextAlign.center,
             maxLines: 1,
@@ -34,7 +34,7 @@ class LoginPinCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: AppColors.onSurface,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 14),
@@ -51,12 +51,12 @@ class LoginPinCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: isFilled
-                      ? AppColors.onSurface
-                      : AppColors.surfaceContainerHigh,
+                      ? context.primaryButtonBg
+                      : context.surfaceMidColor,
                   border: Border.all(
                     color: isFilled
-                        ? AppColors.onSurface
-                        : AppColors.outlineVariant,
+                        ? context.primaryButtonBg
+                        : context.borderSubtle,
                     width: 1.5,
                   ),
                 ),
@@ -105,10 +105,10 @@ class LoginPinKeypad extends StatelessWidget {
                   return Flexible(
                     child: _KeypadButton(
                       onTap: onBiometricTap,
-                      child: const Icon(
+                      child: Icon(
                         Icons.fingerprint,
                         size: 26,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                       ),
                     ),
                   );
@@ -117,10 +117,10 @@ class LoginPinKeypad extends StatelessWidget {
                   return Flexible(
                     child: _KeypadButton(
                       onTap: onBackspace,
-                      child: const Icon(
+                      child: Icon(
                         Icons.backspace_outlined,
                         size: 20,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   );
@@ -130,11 +130,11 @@ class LoginPinKeypad extends StatelessWidget {
                     onTap: () => onKeyTap(key),
                     child: Text(
                       key,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 22,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                   ),
@@ -165,10 +165,11 @@ class _KeypadButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.surfaceContainerLowest,
+          color: context.cardColor,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
+              color:
+                  Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.03),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),

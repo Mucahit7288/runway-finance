@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../../services/ai_vision_service.dart';
 import '../../../widgets/voice_command_sheet.dart';
@@ -407,11 +408,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       lastDate: DateTime.now(),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: AppColors.onSurface,
-            onPrimary: Colors.white,
-            surface: AppColors.surfaceContainerLowest,
-          ),
+          colorScheme: Theme.of(ctx).colorScheme.copyWith(
+                primary: ctx.primaryButtonBg,
+                onPrimary: ctx.primaryButtonFg,
+                surface: ctx.cardColor,
+              ),
         ),
         child: child!,
       ),
@@ -422,7 +423,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       appBar: _buildAppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -506,32 +507,34 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: AppColors.surface.withValues(alpha: 0.92),
+      backgroundColor: context.bgColor.withValues(alpha: 0.92),
       elevation: 0,
       scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
       toolbarHeight: 46,
       leading: IconButton(
-        icon: const Icon(Icons.close, size: 22, color: AppColors.onSurface),
+        icon: Icon(Icons.close, size: 22, color: context.textPrimary),
         onPressed: () => Navigator.of(context).pop(),
         tooltip: 'Kapat',
       ),
-      title: const Text(
+      title: Text(
         'Yeni İşlem',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       centerTitle: true,
       actions: [
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.mic_none_outlined,
             size: 22,
-            color: AppColors.onSurface,
+            color: context.textPrimary,
           ),
           tooltip: 'Sesli komut',
           onPressed: () =>
@@ -550,11 +553,15 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             child: Container(
               width: 28,
               height: 28,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.onSurface,
+                color: context.primaryButtonBg,
               ),
-              child: const Icon(Icons.person, size: 16, color: Colors.white),
+              child: Icon(
+                Icons.person,
+                size: 16,
+                color: context.primaryButtonFg,
+              ),
             ),
           ),
         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import 'notifications_models.dart';
 
 // ── Üst Okunmamış Bar ─────────────────────────────────────────────────────────
@@ -33,9 +34,9 @@ class NotificationsTopBar extends StatelessWidget {
                 Container(
                   width: 8,
                   height: 8,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.secondary,
+                    color: context.accentGreen,
                   ),
                 ),
               const SizedBox(width: 8),
@@ -50,8 +51,8 @@ class NotificationsTopBar extends StatelessWidget {
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                     color: unreadCount > 0
-                        ? AppColors.onSurface
-                        : AppColors.onSurfaceVariant,
+                        ? context.textPrimary
+                        : context.textMuted,
                   ),
                 ),
               ),
@@ -66,18 +67,18 @@ class NotificationsTopBar extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainer,
+                color: context.surfaceMidColor,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.done_all,
                     size: 15,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
-                  SizedBox(width: 5),
+                  const SizedBox(width: 5),
                   Flexible(
                     child: Text(
                       'Tümünü Okundu Say',
@@ -87,7 +88,7 @@ class NotificationsTopBar extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.3,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ),
@@ -143,15 +144,15 @@ class _NotificationsPulsingDotState extends State<NotificationsPulsingDot>
         child: Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.error.withValues(alpha: 0.4),
+            color: context.accentRed.withValues(alpha: 0.4),
           ),
           child: Center(
             child: Container(
               width: 8,
               height: 8,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.error,
+                color: context.accentRed,
               ),
             ),
           ),
@@ -189,8 +190,8 @@ class NotificationsFilterPills extends StatelessWidget {
             label: 'Tümü',
             count: '$totalCount',
             isSelected: current == NotifFilter.all,
-            countBg: AppColors.surfaceContainerLowest.withValues(alpha: 0.25),
-            countColor: Colors.white,
+            countBg: context.surfaceMidColor,
+            countColor: context.textMuted,
             onTap: () => onChanged(NotifFilter.all),
           ),
           const SizedBox(width: 8),
@@ -198,8 +199,10 @@ class NotificationsFilterPills extends StatelessWidget {
             label: 'Kritik & Uyarılar',
             count: '$criticalCount',
             isSelected: current == NotifFilter.critical,
-            countBg: AppColors.errorContainer,
-            countColor: AppColors.error,
+            countBg: context.isDark
+                ? context.accentRed.withValues(alpha: 0.16)
+                : AppColors.errorContainer,
+            countColor: context.accentRed,
             onTap: () => onChanged(NotifFilter.critical),
           ),
           const SizedBox(width: 8),
@@ -207,8 +210,8 @@ class NotificationsFilterPills extends StatelessWidget {
             label: 'Hatırlatıcılar',
             count: '$reminderCount',
             isSelected: current == NotifFilter.reminder,
-            countBg: AppColors.surfaceContainerHighest,
-            countColor: AppColors.onSurfaceVariant,
+            countBg: context.surfaceMidColor,
+            countColor: context.textMuted,
             onTap: () => onChanged(NotifFilter.reminder),
           ),
         ],
@@ -242,9 +245,7 @@ class _FilterPill extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.onSurface
-              : AppColors.surfaceContainerLow,
+          color: isSelected ? context.primaryButtonBg : context.surfaceLowColor,
           borderRadius: BorderRadius.circular(20),
           boxShadow: isSelected
               ? [
@@ -267,7 +268,8 @@ class _FilterPill extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: isSelected ? Colors.white : AppColors.onSurface,
+                  color:
+                      isSelected ? context.primaryButtonFg : context.textPrimary,
                 ),
               ),
             ),
@@ -276,7 +278,7 @@ class _FilterPill extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? Colors.white.withValues(alpha: 0.2)
+                    ? context.primaryButtonFg.withValues(alpha: 0.2)
                     : countBg,
                 borderRadius: BorderRadius.circular(20),
               ),
@@ -287,7 +289,7 @@ class _FilterPill extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: isSelected ? Colors.white : countColor,
+                  color: isSelected ? context.primaryButtonFg : countColor,
                 ),
               ),
             ),
@@ -326,11 +328,11 @@ class NotificationsSectionHeader extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.7,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -338,9 +340,9 @@ class NotificationsSectionHeader extends StatelessWidget {
               Container(
                 width: 6,
                 height: 6,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.outlineVariant,
+                  color: context.borderSubtle,
                 ),
               ),
               const SizedBox(width: 8),
@@ -349,9 +351,9 @@ class NotificationsSectionHeader extends StatelessWidget {
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -363,17 +365,19 @@ class NotificationsSectionHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.errorContainer,
+              color: context.isDark
+                  ? context.accentRed.withValues(alpha: 0.16)
+                  : AppColors.errorContainer,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
               badge,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: AppColors.error,
+                color: context.accentRed,
               ),
             ),
           ),
@@ -393,7 +397,7 @@ class NotificationsPreferencesEntryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surfaceContainerLowest,
+      color: context.cardColor,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: () {
@@ -407,7 +411,8 @@ class NotificationsPreferencesEntryCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
+                color:
+                    Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.02),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -419,13 +424,13 @@ class NotificationsPreferencesEntryCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerHigh,
+                  color: context.surfaceMidColor,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.tune, size: 22, color: AppColors.onSurface),
+                child: Icon(Icons.tune, size: 22, color: context.textPrimary),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -436,7 +441,7 @@ class NotificationsPreferencesEntryCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                     Text(
@@ -445,17 +450,17 @@ class NotificationsPreferencesEntryCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(
+              Icon(
                 Icons.chevron_right,
                 size: 24,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ],
           ),

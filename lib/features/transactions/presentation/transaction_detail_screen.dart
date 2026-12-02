@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../dashboard/providers/capital_provider.dart';
 import '../../settings/presentation/profile_security_screen.dart';
@@ -61,20 +62,26 @@ class _TransactionDetailScreenState
     }
   }
 
-  Color _colorForCategory(String category) {
+  Color _colorForCategory(String category, BuildContext context) {
     switch (category.toLowerCase()) {
       case 'kahve':
-        return AppColors.secondary;
+        return context.accentGreen;
       case 'yemek':
-        return const Color(0xFFE65100);
+        return context.isDark
+            ? const Color(0xFFFFB74D)
+            : const Color(0xFFE65100);
       case 'ulaşım':
-        return const Color(0xFF1565C0);
+        return context.isDark
+            ? const Color(0xFF64B5F6)
+            : const Color(0xFF1565C0);
       case 'sağlık':
-        return const Color(0xFFC62828);
+        return context.isDark
+            ? const Color(0xFFE57373)
+            : const Color(0xFFC62828);
       case 'abonelik':
-        return AppColors.onSurface;
+        return context.textPrimary;
       default:
-        return AppColors.onSurfaceVariant;
+        return context.textMuted;
     }
   }
 
@@ -164,26 +171,27 @@ class _TransactionDetailScreenState
             .deleteTransaction(widget.transaction.id);
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Row(
               children: [
                 Icon(
                   Icons.check_circle_outline,
-                  color: Colors.white,
+                  color: context.primaryButtonFg,
                   size: 20,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'İşlem başarıyla silindi.',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: context.primaryButtonFg),
                   ),
                 ),
               ],
             ),
-            backgroundColor: AppColors.onSurface,
-            duration: Duration(seconds: 2),
+            backgroundColor: context.primaryButtonBg,
+            duration: const Duration(seconds: 2),
           ),
         );
       },
@@ -217,25 +225,28 @@ LeitaWallet • Akıllı Finansal Asistan''';
     Clipboard.setData(ClipboardData(text: receiptContent));
     HapticFeedback.mediumImpact();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Row(
           children: [
             Icon(
               Icons.check_circle_outline,
-              color: AppColors.secondary,
+              color: context.isDark
+                  ? AppColors.secondary
+                  : AppColors.secondaryFixed,
               size: 20,
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Makbuz panoya kopyalandı ve paylaşıma hazırlandı! (PDF oluşturuldu)',
+                style: TextStyle(color: context.primaryButtonFg),
               ),
             ),
           ],
         ),
-        backgroundColor: AppColors.onSurface,
+        backgroundColor: context.primaryButtonBg,
         behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 3),
+        duration: const Duration(seconds: 3),
       ),
     );
   }
@@ -292,21 +303,25 @@ LeitaWallet • Akıllı Finansal Asistan''';
               note: '${_currentNote ?? widget.transaction.category} (Kopya)',
             );
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('İşlem başarıyla çoğaltıldı ve listeye eklendi! ✓'),
-            backgroundColor: AppColors.onSurface,
-            duration: Duration(seconds: 2),
+          SnackBar(
+            content: Text(
+              'İşlem başarıyla çoğaltıldı ve listeye eklendi! ✓',
+              style: TextStyle(color: context.primaryButtonFg),
+            ),
+            backgroundColor: context.primaryButtonBg,
+            duration: const Duration(seconds: 2),
           ),
         );
       },
       onFlagSuspicious: () {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
               'İşlem şüpheli olarak işaretlendi ve güvenlik incelemesine alındı.',
+              style: TextStyle(color: context.primaryButtonFg),
             ),
-            backgroundColor: AppColors.onSurface,
-            duration: Duration(seconds: 3),
+            backgroundColor: context.primaryButtonBg,
+            duration: const Duration(seconds: 3),
           ),
         );
       },
@@ -319,11 +334,11 @@ LeitaWallet • Akıllı Finansal Asistan''';
   Widget build(BuildContext context) {
     final tx = widget.transaction;
     final refCode = _generateRef(tx.id);
-    final catColor = _colorForCategory(tx.category);
+    final catColor = _colorForCategory(tx.category, context);
     final fullDate = _formatFullDate(tx.date);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       appBar: _buildAppBar(context),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -395,20 +410,20 @@ LeitaWallet • Akıllı Finansal Asistan''';
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return AppBar(
-      backgroundColor: AppColors.surface.withValues(alpha: 0.9),
+      backgroundColor: context.bgColor.withValues(alpha: 0.9),
       elevation: 0,
       scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
       leading: IconButton(
-        icon: const Icon(
+        icon: Icon(
           Icons.arrow_back_ios_new,
           size: 20,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
         onPressed: () => Navigator.of(context).pop(),
         tooltip: 'Geri',
       ),
-      title: const Text(
+      title: Text(
         'İşlem Detayı',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -416,25 +431,25 @@ LeitaWallet • Akıllı Finansal Asistan''';
           fontFamily: 'Inter',
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       centerTitle: true,
       actions: [
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.share_outlined,
             size: 22,
-            color: AppColors.onSurface,
+            color: context.textPrimary,
           ),
           onPressed: _shareReceipt,
           tooltip: 'Paylaş',
         ),
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.more_vert,
             size: 22,
-            color: AppColors.onSurface,
+            color: context.textPrimary,
           ),
           onPressed: () => _showMore(context),
           tooltip: 'Diğer',
@@ -452,11 +467,15 @@ LeitaWallet • Akıllı Finansal Asistan''';
             child: Container(
               width: 32,
               height: 32,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.onSurface,
+                color: context.primaryButtonBg,
               ),
-              child: const Icon(Icons.person, size: 18, color: Colors.white),
+              child: Icon(
+                Icons.person,
+                size: 18,
+                color: context.primaryButtonFg,
+              ),
             ),
           ),
         ),

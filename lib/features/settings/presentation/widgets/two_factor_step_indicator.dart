@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── Adım Göstergesi ──────────────────────────────────────────────────────────
 
@@ -14,11 +15,11 @@ class TwoFactorStepIndicator extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -34,7 +35,7 @@ class TwoFactorStepIndicator extends StatelessWidget {
             top: 16,
             child: Container(
               height: 2,
-              color: AppColors.surfaceContainer,
+              color: context.surfaceMidColor,
               child: FractionallySizedBox(
                 alignment: Alignment.centerLeft,
                 widthFactor: currentStep == 1
@@ -42,7 +43,7 @@ class TwoFactorStepIndicator extends StatelessWidget {
                     : currentStep == 2
                         ? 0.5
                         : 1.0,
-                child: Container(color: AppColors.secondary),
+                child: Container(color: context.accentGreen),
               ),
             ),
           ),
@@ -96,14 +97,16 @@ class _StepDot extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: isDone
-                ? AppColors.secondaryContainer
+                ? (context.isDark
+                    ? context.accentGreen.withValues(alpha: 0.2)
+                    : AppColors.secondaryContainer)
                 : isCurrent
-                    ? AppColors.onSurface
-                    : AppColors.surfaceContainer,
+                    ? context.primaryButtonBg
+                    : context.surfaceMidColor,
             boxShadow: isCurrent
                 ? [
                     BoxShadow(
-                      color: AppColors.outlineVariant.withValues(alpha: 0.5),
+                      color: context.borderSubtle.withValues(alpha: 0.5),
                       blurRadius: 0,
                       spreadRadius: 4,
                     ),
@@ -112,15 +115,16 @@ class _StepDot extends StatelessWidget {
           ),
           alignment: Alignment.center,
           child: isDone
-              ? const Icon(Icons.check, size: 18, color: AppColors.secondary)
+              ? Icon(Icons.check, size: 18, color: context.accentGreen)
               : Text(
                   '$index',
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color:
-                        isCurrent ? Colors.white : AppColors.onSurfaceVariant,
+                    color: isCurrent
+                        ? context.primaryButtonFg
+                        : context.textMuted,
                   ),
                 ),
         ),
@@ -135,10 +139,10 @@ class _StepDot extends StatelessWidget {
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
             color: isDone
-                ? AppColors.secondary
+                ? context.accentGreen
                 : isCurrent
-                    ? AppColors.onSurface
-                    : AppColors.onSurfaceVariant,
+                    ? context.textPrimary
+                    : context.textMuted,
           ),
         ),
       ],

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../providers/account_provider.dart';
 import 'add_tx_models.dart';
@@ -44,7 +44,7 @@ class AddTxConfigCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -60,14 +60,14 @@ class AddTxConfigCard extends StatelessWidget {
             leading: Container(
               width: 28,
               height: 28,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.surfaceContainerHigh,
+                color: Theme.of(context).colorScheme.surfaceContainerHigh,
               ),
               child: Icon(
                 selectedAccount.icon,
                 size: 16,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             title: 'HESAP',
@@ -82,17 +82,17 @@ class AddTxConfigCard extends StatelessWidget {
                       selectedAccount.balance,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ),
                   const SizedBox(width: 2),
-                  const Icon(
+                  Icon(
                     Icons.expand_more,
                     size: 18,
-                    color: AppColors.outline,
+                    color: context.textMuted,
                   ),
                 ],
               ),
@@ -104,17 +104,17 @@ class AddTxConfigCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _ConfigRow(
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.calendar_today_outlined,
                     size: 16,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                   title: 'TARİH',
                   subtitle: _formatDate(date),
-                  trailing: const Icon(
+                  trailing: Icon(
                     Icons.edit_calendar_outlined,
                     size: 16,
-                    color: AppColors.outline,
+                    color: context.textMuted,
                   ),
                   onTap: onPickDate,
                 ),
@@ -122,7 +122,7 @@ class AddTxConfigCard extends StatelessWidget {
               Container(
                 width: 1,
                 height: 32,
-                color: AppColors.surfaceContainerLow,
+                color: context.surfaceLowColor,
               ),
               Expanded(
                 child: _ConfigRow(
@@ -130,18 +130,18 @@ class AddTxConfigCard extends StatelessWidget {
                     hasReceipt ? Icons.task_alt : Icons.receipt_outlined,
                     size: 16,
                     color: hasReceipt
-                        ? AppColors.secondary
-                        : AppColors.onSurfaceVariant,
+                        ? context.accentGreen
+                        : context.textMuted,
                   ),
                   title: 'FİŞ & BELGE',
                   subtitleWidget: Text(
                     hasReceipt
                         ? (receiptFileName ?? '1 Belge Eklendi')
                         : 'Fotoğraf Ekle',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.secondary,
+                      color: context.accentGreen,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -149,7 +149,7 @@ class AddTxConfigCard extends StatelessWidget {
                   trailing: Icon(
                     hasReceipt ? Icons.check_circle : Icons.add_a_photo_outlined,
                     size: 16,
-                    color: AppColors.secondary,
+                    color: context.accentGreen,
                   ),
                   onTap: onPickReceipt,
                 ),
@@ -159,28 +159,28 @@ class AddTxConfigCard extends StatelessWidget {
           const _RowDivider(),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.edit_note_outlined,
                 size: 18,
-                color: AppColors.outline,
+                color: context.textMuted,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: TextField(
                   controller: noteCtrl,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: 'Not veya market/marka (örn. Migros, Kahve)...',
                     hintStyle: TextStyle(
                       fontSize: 12,
-                      color: AppColors.outline,
+                      color: context.textMuted,
                     ),
                     border: InputBorder.none,
                     isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 4),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 4),
                   ),
                 ),
               ),
@@ -228,11 +228,11 @@ class _ConfigRow extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.5,
-                      color: AppColors.outline,
+                      color: context.textMuted,
                     ),
                   ),
                   if (subtitleWidget != null)
@@ -240,10 +240,10 @@ class _ConfigRow extends StatelessWidget {
                   else
                     Text(
                       subtitle ?? '',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -270,7 +270,7 @@ class _RowDivider extends StatelessWidget {
     return Container(
       height: 1,
       margin: const EdgeInsets.symmetric(vertical: 2),
-      color: AppColors.surfaceContainerLow,
+      color: context.surfaceLowColor,
     );
   }
 }
@@ -303,9 +303,9 @@ void showAddTxAccountPickerSheet({
     isScrollControlled: true,
     builder: (ctx) {
       return Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: BoxDecoration(
+          color: ctx.cardColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         child: SafeArea(
@@ -320,7 +320,7 @@ void showAddTxAccountPickerSheet({
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                      color: ctx.borderSubtle.withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -328,7 +328,7 @@ void showAddTxAccountPickerSheet({
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -340,27 +340,27 @@ void showAddTxAccountPickerSheet({
                               fontFamily: 'Inter',
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.onSurface,
+                              color: ctx.textPrimary,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             'İşlemin bakiyesinden düşüleceği hesabı belirleyin',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.onSurfaceVariant,
+                              color: ctx.textMuted,
                             ),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.close,
                         size: 20,
-                        color: AppColors.outline,
+                        color: ctx.textMuted,
                       ),
                       onPressed: () => Navigator.pop(ctx),
                     ),
@@ -373,26 +373,26 @@ void showAddTxAccountPickerSheet({
                     padding: const EdgeInsets.all(12),
                     margin: const EdgeInsets.only(bottom: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
+                      color: ctx.surfaceLowColor,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppColors.outlineVariant.withValues(alpha: 0.5),
+                        color: ctx.borderSubtle.withValues(alpha: 0.5),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(
                           Icons.info_outline,
                           size: 18,
-                          color: AppColors.onSurfaceVariant,
+                          color: ctx.textMuted,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Cüzdanınızda kayıtlı hesap bulunmuyor. Varsayılan nakit hesabı seçili.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.onSurfaceVariant,
+                              color: ctx.textMuted,
                             ),
                           ),
                         ),
@@ -418,14 +418,13 @@ void showAddTxAccountPickerSheet({
                         ),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.surfaceContainerLow
-                              : AppColors.surfaceContainerLowest,
+                              ? ctx.surfaceLowColor
+                              : ctx.cardColor,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isSelected
-                                ? AppColors.onSurface
-                                : AppColors.outlineVariant
-                                    .withValues(alpha: 0.5),
+                                ? ctx.textPrimary
+                                : ctx.borderSubtle.withValues(alpha: 0.5),
                             width: isSelected ? 1.5 : 1,
                           ),
                         ),
@@ -437,15 +436,17 @@ void showAddTxAccountPickerSheet({
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: isSelected
-                                    ? AppColors.onSurface
-                                    : AppColors.surfaceContainerHigh,
+                                    ? ctx.primaryButtonBg
+                                    : Theme.of(ctx)
+                                        .colorScheme
+                                        .surfaceContainerHigh,
                               ),
                               child: Icon(
                                 acc.icon,
                                 size: 18,
                                 color: isSelected
-                                    ? Colors.white
-                                    : AppColors.onSurface,
+                                    ? ctx.primaryButtonFg
+                                    : ctx.textPrimary,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -463,7 +464,7 @@ void showAddTxAccountPickerSheet({
                                       fontWeight: isSelected
                                           ? FontWeight.w700
                                           : FontWeight.w600,
-                                      color: AppColors.onSurface,
+                                      color: ctx.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -471,9 +472,9 @@ void showAddTxAccountPickerSheet({
                                     acc.shortName,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
-                                      color: AppColors.onSurfaceVariant,
+                                      color: ctx.textMuted,
                                     ),
                                   ),
                                 ],
@@ -487,20 +488,20 @@ void showAddTxAccountPickerSheet({
                                   acc.balance,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: 'Inter',
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.onSurface,
+                                    color: ctx.textPrimary,
                                   ),
                                 ),
                                 if (isSelected)
-                                  const Padding(
-                                    padding: EdgeInsets.only(top: 2),
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
                                     child: Icon(
                                       Icons.check_circle,
                                       size: 16,
-                                      color: AppColors.secondary,
+                                      color: ctx.accentGreen,
                                     ),
                                   ),
                               ],
@@ -533,8 +534,8 @@ void showAddTxAccountPickerSheet({
                       overflow: TextOverflow.ellipsis,
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.onSurface,
-                      side: const BorderSide(color: AppColors.outlineVariant),
+                      foregroundColor: ctx.textPrimary,
+                      side: BorderSide(color: ctx.borderSubtle),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),

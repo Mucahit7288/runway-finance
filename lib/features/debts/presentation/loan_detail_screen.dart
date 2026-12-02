@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import 'widgets/loan_detail_models.dart';
 import 'widgets/loan_detail_schedule_card.dart';
 import 'widgets/loan_detail_simulation_card.dart';
@@ -138,7 +138,7 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
     final installments = _filteredInstallments;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       appBar: _buildAppBar(context),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -206,16 +206,16 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return AppBar(
-      backgroundColor: AppColors.surface.withValues(alpha: 0.9),
+      backgroundColor: context.bgColor.withValues(alpha: 0.9),
       elevation: 0,
       scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, size: 24, color: AppColors.onSurface),
+        icon: Icon(Icons.arrow_back, size: 24, color: context.textPrimary),
         onPressed: () => Navigator.of(context).pop(),
         tooltip: 'Geri Dön',
       ),
-      title: const Text(
+      title: Text(
         'Kredi Taksit Detayı',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -223,16 +223,16 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
           fontFamily: 'Inter',
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       centerTitle: true,
       actions: [
         IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.download_outlined,
             size: 22,
-            color: AppColors.onSurfaceVariant,
+            color: context.textMuted,
           ),
           onPressed: () {},
           tooltip: 'Paylaş / İndir',
@@ -242,11 +242,11 @@ class _LoanDetailScreenState extends State<LoanDetailScreen> {
           child: Container(
             width: 32,
             height: 32,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.onSurface,
+              color: context.primaryButtonBg,
             ),
-            child: const Icon(Icons.person, size: 18, color: Colors.white),
+            child: Icon(Icons.person, size: 18, color: context.primaryButtonFg),
           ),
         ),
       ],

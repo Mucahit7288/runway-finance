@@ -12,6 +12,7 @@ import '../../settings/presentation/profile_security_screen.dart';
 import '../../transactions/presentation/add_transaction_screen.dart';
 import '../../transactions/providers/account_provider.dart';
 import 'widgets/analytics_charts_section.dart';
+import 'widgets/category_budgets_card.dart';
 import 'widgets/financial_intelligence_cards.dart';
 
 // ─────────────────────────────────────────────────────────
@@ -137,6 +138,8 @@ class AnalyticsScreen extends ConsumerWidget {
                   availableBalance: availableBalance,
                   isSafe: isSafe,
                 ),
+                const SizedBox(height: 16),
+                const CategoryBudgetsCard(),
               ] else ...[
                 // 2. Toplam Harcama Hero Kartı
                 SpendingHeroCard(
@@ -170,7 +173,11 @@ class AnalyticsScreen extends ConsumerWidget {
                 const FinancialIntelligenceSection(),
                 const SizedBox(height: 16),
 
-                // 7. Finansal İçgörüler
+                // 7. Kategori Bütçeleri
+                const CategoryBudgetsCard(),
+                const SizedBox(height: 16),
+
+                // 8. Finansal İçgörüler
                 AnalyticsInsightsSection(insights: insights),
               ],
             ],

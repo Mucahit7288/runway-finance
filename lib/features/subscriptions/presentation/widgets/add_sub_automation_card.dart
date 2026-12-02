@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── 4. Akıllı Takip & Bildirimler Kartı ──────────────────────────────────────
 
@@ -24,7 +24,7 @@ class AddSubAutomationCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -38,7 +38,7 @@ class AddSubAutomationCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Başlık
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
@@ -50,12 +50,12 @@ class AddSubAutomationCard extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.6,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
-              SizedBox(width: 8),
-              Icon(Icons.verified, size: 16, color: AppColors.secondary),
+              const SizedBox(width: 8),
+              Icon(Icons.verified, size: 16, color: context.accentGreen),
             ],
           ),
           const SizedBox(height: 14),
@@ -70,7 +70,7 @@ class AddSubAutomationCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
 
-          Container(height: 1, color: AppColors.surfaceContainer),
+          Container(height: 1, color: context.surfaceMidColor),
           const SizedBox(height: 4),
 
           // Otomatik gider toggle
@@ -87,25 +87,25 @@ class AddSubAutomationCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
                   Icons.lightbulb_outlined,
                   size: 18,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Abonelik yenilenme günü geldiğinde işlem otomatik kaydedilir ve aylık bütçe grafiğiniz güncellenir.',
                     style: TextStyle(
                       fontSize: 13,
                       height: 1.5,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                   ),
                 ),
@@ -143,10 +143,10 @@ class _ToggleRow extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, size: 18, color: AppColors.onSurface),
+            child: Icon(icon, size: 18, color: context.textPrimary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -157,19 +157,19 @@ class _ToggleRow extends StatelessWidget {
                   title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
                 Text(
                   subtitle,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ],
@@ -188,8 +188,10 @@ class _ToggleRow extends StatelessWidget {
               height: 24,
               decoration: BoxDecoration(
                 color: value
-                    ? AppColors.onSurface
-                    : AppColors.surfaceContainerHighest,
+                    ? context.primaryButtonBg
+                    : (context.isDark
+                        ? context.borderSubtle
+                        : Theme.of(context).colorScheme.surfaceContainerHighest),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: AnimatedAlign(
@@ -200,10 +202,10 @@ class _ToggleRow extends StatelessWidget {
                   margin: const EdgeInsets.all(2),
                   width: 20,
                   height: 20,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white,
-                    boxShadow: [
+                    color: value ? context.primaryButtonFg : Colors.white,
+                    boxShadow: const [
                       BoxShadow(
                         color: Colors.black26,
                         blurRadius: 4,

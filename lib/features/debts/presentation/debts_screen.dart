@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import '../providers/debts_provider.dart';
 import 'widgets/debt_cards.dart';
 
 export 'widgets/debt_cards.dart' show DebtFilter;
 
 // ═══════════════════════════════════════════════════════════
-//  BORÇ & ALACAK EKRANI — Light Theme
+//  BORÇ & ALACAK EKRANI
 // ═══════════════════════════════════════════════════════════
 class DebtsScreen extends ConsumerStatefulWidget {
   const DebtsScreen({super.key});
@@ -37,7 +37,7 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       appBar: _buildAppBar(context),
       body: SafeArea(
         child: state.isLoading
@@ -89,25 +89,25 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return AppBar(
-      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.9),
+      backgroundColor: context.cardColor.withValues(alpha: 0.9),
       elevation: 0,
       scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
       titleSpacing: 20,
-      title: const Text(
+      title: Text(
         'Borç & Alacak',
         style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 16),
           child: Material(
-            color: AppColors.onSurface,
+            color: context.primaryButtonBg,
             borderRadius: BorderRadius.circular(10),
             child: InkWell(
               onTap: () {
@@ -115,19 +115,22 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
                 _showAddDebtSheet(context);
               },
               borderRadius: BorderRadius.circular(10),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.add, size: 18, color: Colors.white),
-                    SizedBox(width: 5),
+                    Icon(Icons.add, size: 18, color: context.primaryButtonFg),
+                    const SizedBox(width: 5),
                     Text(
                       'Ekle',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: context.primaryButtonFg,
                       ),
                     ),
                   ],
@@ -144,7 +147,7 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

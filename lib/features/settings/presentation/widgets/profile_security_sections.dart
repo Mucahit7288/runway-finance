@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 /// Aktif cihaz oturumu modeli.
 class ActiveDevice {
@@ -52,7 +53,7 @@ class ProfileIdentityBanner extends StatelessWidget {
                 height: 88,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.surfaceContainerHigh,
+                  color: context.surfaceMidColor,
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.08),
@@ -75,10 +76,10 @@ class ProfileIdentityBanner extends StatelessWidget {
                           displayName.isNotEmpty
                               ? displayName.substring(0, 1).toUpperCase()
                               : 'U',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 36,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -93,7 +94,7 @@ class ProfileIdentityBanner extends StatelessWidget {
                     height: 30,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.onSurface,
+                      color: context.primaryButtonBg,
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.2),
@@ -102,10 +103,10 @@ class ProfileIdentityBanner extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.photo_camera,
                       size: 15,
-                      color: Colors.white,
+                      color: context.primaryButtonFg,
                     ),
                   ),
                 ),
@@ -122,11 +123,11 @@ class ProfileIdentityBanner extends StatelessWidget {
                 displayName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
             ),
@@ -134,24 +135,26 @@ class ProfileIdentityBanner extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
-                color: AppColors.secondaryContainer,
+                color: context.isDark
+                    ? context.accentGreen.withValues(alpha: 0.16)
+                    : AppColors.secondaryContainer,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.check_circle,
                     size: 12,
-                    color: AppColors.secondary,
+                    color: context.accentGreen,
                   ),
-                  SizedBox(width: 3),
+                  const SizedBox(width: 3),
                   Text(
                     'Doğrulandı',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.secondary,
+                      color: context.accentGreen,
                     ),
                   ),
                 ],
@@ -164,9 +167,9 @@ class ProfileIdentityBanner extends StatelessWidget {
           '@${username.isNotEmpty ? username : "kullanici"} • Aktif Üye',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
-            color: AppColors.onSurfaceVariant,
+            color: context.textMuted,
           ),
         ),
       ],
@@ -190,7 +193,7 @@ class ProfileSegmentedTabSelector extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
+        color: context.surfaceMidColor,
         borderRadius: BorderRadius.circular(50),
       ),
       child: Row(
@@ -245,9 +248,7 @@ class _TabButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.surfaceContainerLowest
-              : Colors.transparent,
+          color: isSelected ? context.cardColor : Colors.transparent,
           borderRadius: BorderRadius.circular(40),
           boxShadow: isSelected
               ? [
@@ -265,7 +266,7 @@ class _TabButton extends StatelessWidget {
             Icon(
               icon,
               size: 15,
-              color: isSelected ? AppColors.onSurface : AppColors.onSurfaceVariant,
+              color: isSelected ? context.textPrimary : context.textMuted,
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -277,9 +278,7 @@ class _TabButton extends StatelessWidget {
                   fontFamily: 'Inter',
                   fontSize: 12,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected
-                      ? AppColors.onSurface
-                      : AppColors.onSurfaceVariant,
+                  color: isSelected ? context.textPrimary : context.textMuted,
                 ),
               ),
             ),
@@ -324,11 +323,11 @@ class ProfilePersonalInfoSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.02),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -342,8 +341,12 @@ class ProfilePersonalInfoSection extends StatelessWidget {
           TextField(
             controller: nameController,
             onChanged: (_) => onFieldChanged(),
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-            decoration: _inputDecoration(Icons.badge_outlined),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: context.textPrimary,
+            ),
+            decoration: _inputDecoration(context, Icons.badge_outlined),
           ),
           const SizedBox(height: 14),
           const _FieldLabel('KULLANICI ADI'),
@@ -351,8 +354,13 @@ class ProfilePersonalInfoSection extends StatelessWidget {
           TextField(
             controller: usernameController,
             onChanged: (_) => onFieldChanged(),
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-            decoration: _inputDecoration(Icons.alternate_email, iconSize: 18),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: context.textPrimary,
+            ),
+            decoration:
+                _inputDecoration(context, Icons.alternate_email, iconSize: 18),
           ),
           const SizedBox(height: 14),
           const _FieldLabel('E-POSTA ADRESİ'),
@@ -381,12 +389,13 @@ class ProfilePersonalInfoSection extends StatelessWidget {
           TextField(
             controller: bioController,
             maxLines: 2,
-            style: const TextStyle(fontSize: 13),
+            style: TextStyle(fontSize: 13, color: context.textPrimary),
             decoration: InputDecoration(
               filled: true,
-              fillColor: AppColors.surfaceContainerLow,
+              fillColor: context.surfaceLowColor,
               hintText:
                   'Kendiniz veya finansal hedefleriniz hakkında kısa not...',
+              hintStyle: TextStyle(color: context.textMuted),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide.none,
@@ -398,7 +407,7 @@ class ProfilePersonalInfoSection extends StatelessWidget {
           const _FieldLabel('VARSAYILAN PARA BİRİMİ'),
           const SizedBox(height: 6),
           Material(
-            color: AppColors.surfaceContainerLow,
+            color: context.surfaceLowColor,
             borderRadius: BorderRadius.circular(10),
             child: InkWell(
               onTap: onSelectCurrency,
@@ -413,16 +422,17 @@ class ProfilePersonalInfoSection extends StatelessWidget {
                     Container(
                       width: 24,
                       height: 24,
-                      decoration: const BoxDecoration(
-                        color: AppColors.surfaceContainerHighest,
+                      decoration: BoxDecoration(
+                        color: context.surfaceMidColor,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
                       child: Text(
                         currencySymbol,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
@@ -432,17 +442,17 @@ class ProfilePersonalInfoSection extends StatelessWidget {
                         selectedCurrency,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.onSurface,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.expand_more,
                       size: 20,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ],
                 ),
@@ -454,11 +464,12 @@ class ProfilePersonalInfoSection extends StatelessWidget {
     );
   }
 
-  InputDecoration _inputDecoration(IconData icon, {double iconSize = 20}) {
+  InputDecoration _inputDecoration(BuildContext context, IconData icon,
+      {double iconSize = 20}) {
     return InputDecoration(
       filled: true,
-      fillColor: AppColors.surfaceContainerLow,
-      prefixIcon: Icon(icon, size: iconSize),
+      fillColor: context.surfaceLowColor,
+      prefixIcon: Icon(icon, size: iconSize, color: context.textMuted),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide.none,
@@ -476,11 +487,11 @@ class _FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 10,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.6,
-        color: AppColors.outline,
+        color: context.textMuted,
       ),
     );
   }
@@ -507,13 +518,13 @@ class _ActionValueTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: context.surfaceLowColor,
         borderRadius: BorderRadius.circular(10),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
         children: [
-          Icon(icon, size: iconSize, color: AppColors.onSurfaceVariant),
+          Icon(icon, size: iconSize, color: context.textMuted),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -523,7 +534,7 @@ class _ActionValueTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: valueBold ? FontWeight.w600 : FontWeight.w500,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -533,15 +544,15 @@ class _ActionValueTile extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerHighest,
+                color: context.surfaceMidColor,
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
                 buttonLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
             ),
@@ -584,11 +595,12 @@ class ProfileSecuritySection extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
+                color:
+                    Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.02),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -602,14 +614,16 @@ class ProfileSecuritySection extends StatelessWidget {
                   Container(
                     width: 34,
                     height: 34,
-                    decoration: const BoxDecoration(
-                      color: AppColors.secondaryContainer,
+                    decoration: BoxDecoration(
+                      color: context.isDark
+                          ? context.accentGreen.withValues(alpha: 0.16)
+                          : AppColors.secondaryContainer,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.security,
                       size: 18,
-                      color: AppColors.secondary,
+                      color: context.accentGreen,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -617,19 +631,19 @@ class ProfileSecuritySection extends StatelessWidget {
                     child: RichText(
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      text: const TextSpan(
+                      text: TextSpan(
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.onSurface,
+                          color: context.textPrimary,
                         ),
                         children: [
-                          TextSpan(text: 'Hesap Güvenlik Seviyesi: '),
+                          const TextSpan(text: 'Hesap Güvenlik Seviyesi: '),
                           TextSpan(
                             text: '%95 (Yüksek)',
                             style: TextStyle(
-                              color: AppColors.secondary,
+                              color: context.accentGreen,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -642,21 +656,21 @@ class ProfileSecuritySection extends StatelessWidget {
               const SizedBox(height: 10),
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
-                child: const LinearProgressIndicator(
+                child: LinearProgressIndicator(
                   value: 0.95,
                   minHeight: 6,
-                  backgroundColor: AppColors.surfaceContainerHigh,
+                  backgroundColor: context.surfaceMidColor,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    AppColors.secondary,
+                    context.accentGreen,
                   ),
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Biyometrik kilit, 6 haneli PIN ve 2FA koruması etkin.',
                 style: TextStyle(
                   fontSize: 11,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
             ],
@@ -667,11 +681,12 @@ class ProfileSecuritySection extends StatelessWidget {
         // Giriş Seçenekleri & Parola Kartı
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
+                color:
+                    Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.02),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -687,10 +702,10 @@ class ProfileSecuritySection extends StatelessWidget {
                 buttonLabel: 'Şifre Değiştir',
                 onTap: onChangePassword,
               ),
-              const Divider(
+              Divider(
                 height: 1,
                 indent: 64,
-                color: AppColors.surfaceContainer,
+                color: context.borderSubtle,
               ),
               _SecurityButtonRow(
                 icon: Icons.pin,
@@ -700,10 +715,10 @@ class ProfileSecuritySection extends StatelessWidget {
                 buttonLabel: 'PIN Değiştir',
                 onTap: onChangePin,
               ),
-              const Divider(
+              Divider(
                 height: 1,
                 indent: 64,
-                color: AppColors.surfaceContainer,
+                color: context.borderSubtle,
               ),
               _SecuritySwitchRow(
                 icon: Icons.fingerprint,
@@ -712,10 +727,10 @@ class ProfileSecuritySection extends StatelessWidget {
                 value: biometricEnabled,
                 onChanged: onBiometricChanged,
               ),
-              const Divider(
+              Divider(
                 height: 1,
                 indent: 64,
-                color: AppColors.surfaceContainer,
+                color: context.borderSubtle,
               ),
               Material(
                 color: Colors.transparent,
@@ -729,13 +744,13 @@ class ProfileSecuritySection extends StatelessWidget {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerLow,
+                            color: context.surfaceLowColor,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.phonelink_lock,
                             size: 20,
-                            color: AppColors.onSurface,
+                            color: context.textPrimary,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -745,7 +760,7 @@ class ProfileSecuritySection extends StatelessWidget {
                             children: [
                               Row(
                                 children: [
-                                  const Flexible(
+                                  Flexible(
                                     child: Text(
                                       'İki Adımlı Doğrulama (2FA)',
                                       maxLines: 1,
@@ -753,7 +768,7 @@ class ProfileSecuritySection extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.onSurface,
+                                        color: context.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -765,8 +780,11 @@ class ProfileSecuritySection extends StatelessWidget {
                                     ),
                                     decoration: BoxDecoration(
                                       color: twoFactorEnabled
-                                          ? AppColors.secondaryContainer
-                                          : AppColors.surfaceContainerHigh,
+                                          ? (context.isDark
+                                              ? context.accentGreen
+                                                  .withValues(alpha: 0.16)
+                                              : AppColors.secondaryContainer)
+                                          : context.surfaceMidColor,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Text(
@@ -775,40 +793,40 @@ class ProfileSecuritySection extends StatelessWidget {
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
                                         color: twoFactorEnabled
-                                            ? AppColors.secondary
-                                            : AppColors.onSurfaceVariant,
+                                            ? context.accentGreen
+                                            : context.textMuted,
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 2),
-                              const Text(
+                              Text(
                                 'Google Authenticator ile güvenli giriş',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: AppColors.onSurfaceVariant,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right,
                           size: 20,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                         ),
                       ],
                     ),
                   ),
                 ),
               ),
-              const Divider(
+              Divider(
                 height: 1,
                 indent: 64,
-                color: AppColors.surfaceContainer,
+                color: context.borderSubtle,
               ),
               _SecuritySwitchRow(
                 icon: Icons.notifications_active_outlined,
@@ -853,10 +871,10 @@ class _SecurityButtonRow extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 20, color: AppColors.onSurface),
+            child: Icon(icon, size: 20, color: context.textPrimary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -867,10 +885,10 @@ class _SecurityButtonRow extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -882,7 +900,7 @@ class _SecurityButtonRow extends StatelessWidget {
                     letterSpacing: letterSpacing,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ],
@@ -894,15 +912,15 @@ class _SecurityButtonRow extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerHigh,
+                color: context.surfaceMidColor,
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
                 buttonLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
             ),
@@ -938,10 +956,10 @@ class _SecuritySwitchRow extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 20, color: AppColors.onSurface),
+            child: Icon(icon, size: 20, color: context.textPrimary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -952,10 +970,10 @@ class _SecuritySwitchRow extends StatelessWidget {
                   title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -963,9 +981,9 @@ class _SecuritySwitchRow extends StatelessWidget {
                   subtitle,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ],
@@ -973,7 +991,7 @@ class _SecuritySwitchRow extends StatelessWidget {
           ),
           Switch(
             value: value,
-            activeTrackColor: AppColors.secondary,
+            activeTrackColor: context.accentGreen,
             onChanged: (v) {
               HapticFeedback.lightImpact();
               onChanged(v);
@@ -1004,15 +1022,15 @@ class ProfileActiveSessionsSection extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Expanded(
+            Expanded(
               child: Row(
                 children: [
                   Icon(
                     Icons.devices,
                     size: 16,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
-                  SizedBox(width: 6),
+                  const SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       'AKTİF OTURUMLAR VE CİHAZLAR',
@@ -1022,7 +1040,7 @@ class ProfileActiveSessionsSection extends StatelessWidget {
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.6,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ),
@@ -1032,9 +1050,9 @@ class ProfileActiveSessionsSection extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               '${devices.length} Cihaz',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ),
           ],
@@ -1042,11 +1060,12 @@ class ProfileActiveSessionsSection extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
+                color:
+                    Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.02),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -1069,13 +1088,13 @@ class ProfileActiveSessionsSection extends StatelessWidget {
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceContainerLow,
+                              color: context.surfaceLowColor,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(
                               dev.icon,
                               size: 20,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -1090,10 +1109,10 @@ class ProfileActiveSessionsSection extends StatelessWidget {
                                         dev.name,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.onSurface,
+                                          color: context.textPrimary,
                                         ),
                                       ),
                                     ),
@@ -1105,16 +1124,16 @@ class ProfileActiveSessionsSection extends StatelessWidget {
                                           vertical: 1,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppColors.surfaceContainerHighest,
+                                          color: context.surfaceMidColor,
                                           borderRadius:
                                               BorderRadius.circular(8),
                                         ),
-                                        child: const Text(
+                                        child: Text(
                                           'Bu Cihaz',
                                           style: TextStyle(
                                             fontSize: 9,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.onSurface,
+                                            color: context.textPrimary,
                                           ),
                                         ),
                                       ),
@@ -1129,42 +1148,42 @@ class ProfileActiveSessionsSection extends StatelessWidget {
                                         dev.location,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
-                                          color: AppColors.onSurfaceVariant,
+                                          color: context.textMuted,
                                         ),
                                       ),
                                     ),
-                                    const Text(
+                                    Text(
                                       ' • ',
                                       style: TextStyle(
-                                        color: AppColors.onSurfaceVariant,
+                                        color: context.textMuted,
                                       ),
                                     ),
                                     if (dev.isCurrentDevice) ...[
                                       Container(
                                         width: 6,
                                         height: 6,
-                                        decoration: const BoxDecoration(
+                                        decoration: BoxDecoration(
                                           shape: BoxShape.circle,
-                                          color: AppColors.secondary,
+                                          color: context.accentGreen,
                                         ),
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
                                         dev.statusText,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.secondary,
+                                          color: context.accentGreen,
                                         ),
                                       ),
                                     ] else
                                       Text(
                                         dev.statusText,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
-                                          color: AppColors.onSurfaceVariant,
+                                          color: context.textMuted,
                                         ),
                                       ),
                                   ],
@@ -1174,10 +1193,10 @@ class ProfileActiveSessionsSection extends StatelessWidget {
                           ),
                           if (!dev.isCurrentDevice)
                             IconButton(
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.logout,
                                 size: 18,
-                                color: AppColors.onSurfaceVariant,
+                                color: context.textMuted,
                               ),
                               onPressed: () {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -1194,10 +1213,10 @@ class ProfileActiveSessionsSection extends StatelessWidget {
                       ),
                     ),
                     if (!isLast)
-                      const Divider(
+                      Divider(
                         height: 1,
                         indent: 64,
-                        color: AppColors.surfaceContainer,
+                        color: context.borderSubtle,
                       ),
                   ],
                 );
@@ -1209,7 +1228,7 @@ class ProfileActiveSessionsSection extends StatelessWidget {
         Center(
           child: TextButton.icon(
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.error,
+              foregroundColor: context.accentRed,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             ),
             onPressed: onSignOutAllOtherDevices,
@@ -1243,7 +1262,7 @@ class ProfileBottomActions extends StatelessWidget {
     return Column(
       children: [
         Material(
-          color: AppColors.onSurface,
+          color: context.primaryButtonBg,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             onTap: onSave,
@@ -1252,11 +1271,12 @@ class ProfileBottomActions extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
               alignment: Alignment.center,
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.save_outlined, size: 18, color: Colors.white),
-                  SizedBox(width: 8),
+                  Icon(Icons.save_outlined,
+                      size: 18, color: context.primaryButtonFg),
+                  const SizedBox(width: 8),
                   Flexible(
                     child: Text(
                       'Değişiklikleri Kaydet',
@@ -1266,7 +1286,7 @@ class ProfileBottomActions extends StatelessWidget {
                         fontFamily: 'Inter',
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: context.primaryButtonFg,
                       ),
                     ),
                   ),
@@ -1278,7 +1298,7 @@ class ProfileBottomActions extends StatelessWidget {
         const SizedBox(height: 12),
         TextButton.icon(
           style: TextButton.styleFrom(
-            foregroundColor: AppColors.onSurfaceVariant,
+            foregroundColor: context.textMuted,
           ),
           onPressed: onLogout,
           icon: const Icon(Icons.logout, size: 16),

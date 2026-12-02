@@ -365,6 +365,23 @@ Gelir, gider ve bütçe hareketlerini tutar.
    - `integration_test/app_test.dart`: `emulator-5554` (`360x640 dp`) üzerinde Açık + Koyu temalarda 5 sekme + `Gider Ekle` (`+100 ₺`) akışı sıfır istisna ile geçti.
    - 500 olaylı `adb shell monkey` stres testi sıfır çökmeyle (`PID=10603`) tamamlandı; Split-ABI **`app-arm64-v8a-release.apk` (`47.72 MB`)**, `app-release.apk` (`112.92 MB`).
 
+---
+
+## 14. 🚀 v1.4 Evrim Sprinti (`autonomous/evolution-v1.4` -> `main`)
+
+1. **23:00–04:00 Gece Dürtüsel Harcama Tutarlılığı (`1946f92`):**
+   - `AppConstants.impulseStartHour = 23`, `impulseEndHour = 4`; `AppDateUtils.isImpulseHour` gece yarısı geçişini (`start > end` için `>= 23 || < 4`) destekler hale getirildi ve `WalletHistoryTab` doğrudan bu yardımcıyı kullanır (`date_utils_impulse_test.dart`).
+2. **Tüm İkincil Ekranlar & Ortak Widget'larda %100 Koyu Mod (`53e8035`):**
+   - İşlemler (ekleme/hesap/detay `14` dosya), Borç/Kredi/Abonelik ekleme (`13` dosya), Giriş/Biyometrik kilit, Bildirim Merkezi, Profil/2FA ve `lib/widgets/` ortak bileşenleri dahil toplam `52` dosya `AppThemeColors` tokenlarına geçirildi (`v1_4_dark_mode_and_features_test.dart`: `6/6` ekran `360x640` Koyu Mod geçti).
+3. **Kategori Bazlı Aylık Bütçeler (`f0c1458`):**
+   - `lib/features/analytics/providers/category_budget_provider.dart` (`categoryBudgetsProvider`, `categoryBudgetStatusesProvider`, `computeCategoryBudgetStatuses`), `lib/features/analytics/presentation/widgets/category_budgets_card.dart` ve `AnalyticsScreen` entegrasyonu; `%75` uyarı & `%100+` aşım rozetleri, `EncryptedBackupService.prefCategoryBudgets` şifreli yedek (`replace`/`merge`) kalıcılığı (`category_budgets_test.dart`).
+4. **Toplu Banka SMS / Ekstre İçe Aktarıcı (`f0c1458`):**
+   - `lib/services/bulk_sms_import_service.dart` (`parseBulkText`) ve `lib/widgets/bulk_sms_import_sheet.dart` (`AiQuickEntrySheet` içine `"Toplu SMS / Ekstre Yapıştır"` seçeneği): çoklu banka SMS'i + Türkçe ekstre satırlarını ayrıştırma, OTP/başlık filtreleme, tekilleştirme, panodan yapıştırma ve seçili işlemleri toplu kaydetme (`bulk_sms_import_service_test.dart`).
+5. **Final Doğrulama & APK Boyutları:**
+   - `flutter analyze`: `No issues found!`, `flutter test`: **`202/202` geçti**.
+   - `integration_test/app_test.dart` (`emulator-5554`, `360x640 dp`): Açık + Koyu 5 sekme, `Kategori Bütçeleri` ve her iki modda `AddTransactionScreen` geçti (`29s`).
+   - 500 olaylı `adb shell monkey` stres testi (`PID=11327`, 0 çökme); `app-release.apk`: **`113.49 MB`**, Split-ABI **`app-arm64-v8a-release.apk`: `47.91 MB`**.
+
 
 
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/app_colors.dart';
+import '../core/theme/theme_colors.dart';
 import '../core/utils/calculation_utils.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/dashboard/providers/capital_provider.dart';
@@ -62,13 +63,16 @@ class SmsExpensePromptDialog {
         final amountText = isPositiveFlow
             ? '+${CalculationUtils.formatCurrency(expense.amount)}'
             : CalculationUtils.formatCurrency(expense.amount);
-        final amountColor =
-            isPositiveFlow ? AppColors.secondary : AppColors.error;
 
         return StatefulBuilder(
           builder: (stfCtx, setSheetState) {
             return Consumer(
               builder: (consumerCtx, sheetRef, _) {
+                final textAccentColor =
+                    isRefund ? AppColors.info : consumerCtx.accentGreen;
+                final sheetAmountColor = isPositiveFlow
+                    ? consumerCtx.accentGreen
+                    : consumerCtx.accentRed;
                 return PopScope(
                   canPop: !isSubmitting,
                   child: GestureDetector(
@@ -76,10 +80,10 @@ class SmsExpensePromptDialog {
                     onVerticalDragUpdate: isSubmitting ? (_) {} : null,
                     child: Container(
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-                  decoration: const BoxDecoration(
-                    color: AppColors.surfaceContainerLowest,
+                  decoration: BoxDecoration(
+                    color: consumerCtx.cardColor,
                     borderRadius:
-                        BorderRadius.vertical(top: Radius.circular(24)),
+                        const BorderRadius.vertical(top: Radius.circular(24)),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -90,7 +94,7 @@ class SmsExpensePromptDialog {
                           width: 40,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: AppColors.outlineVariant,
+                            color: consumerCtx.borderSubtle,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -101,12 +105,12 @@ class SmsExpensePromptDialog {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: accentColor.withValues(alpha: 0.12),
+                              color: textAccentColor.withValues(alpha: 0.12),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
                               headerIcon,
-                              color: accentColor,
+                              color: textAccentColor,
                               size: 24,
                             ),
                           ),
@@ -122,10 +126,10 @@ class SmsExpensePromptDialog {
                                   children: [
                                     Text(
                                       headerTitle,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
-                                        color: AppColors.onSurface,
+                                        color: consumerCtx.textPrimary,
                                       ),
                                     ),
                                     if (kindBadge != null)
@@ -135,7 +139,7 @@ class SmsExpensePromptDialog {
                                           vertical: 2,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: accentColor
+                                          color: textAccentColor
                                               .withValues(alpha: 0.12),
                                           borderRadius:
                                               BorderRadius.circular(6),
@@ -145,7 +149,7 @@ class SmsExpensePromptDialog {
                                           style: TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w700,
-                                            color: accentColor,
+                                            color: textAccentColor,
                                           ),
                                         ),
                                       ),
@@ -156,17 +160,17 @@ class SmsExpensePromptDialog {
                                           vertical: 2,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppColors.primary
-                                              .withValues(alpha: 0.12),
+                                          color: consumerCtx.textPrimary
+                                              .withValues(alpha: 0.1),
                                           borderRadius:
                                               BorderRadius.circular(6),
                                         ),
-                                        child: const Text(
+                                        child: Text(
                                           'Simülasyon',
                                           style: TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w700,
-                                            color: AppColors.primary,
+                                            color: consumerCtx.textPrimary,
                                           ),
                                         ),
                                       ),
@@ -175,9 +179,9 @@ class SmsExpensePromptDialog {
                                 const SizedBox(height: 2),
                                 Text(
                                   headerSubtitle,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: AppColors.onSurfaceVariant,
+                                    color: consumerCtx.textMuted,
                                   ),
                                 ),
                               ],
@@ -194,14 +198,15 @@ class SmsExpensePromptDialog {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.08),
+                            color:
+                                consumerCtx.textPrimary.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text(
+                          child: Text(
                             'ℹ️ Bu SMS bugün daha önce işlenmiş görünüyor; dilerseniz yeniden kaydedebilirsiniz.',
                             style: TextStyle(
                               fontSize: 11,
-                              color: AppColors.primary,
+                              color: consumerCtx.textPrimary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -211,11 +216,11 @@ class SmsExpensePromptDialog {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceContainerLow,
+                          color: consumerCtx.surfaceLowColor,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: AppColors.outlineVariant
-                                .withValues(alpha: 0.3),
+                            color: consumerCtx.borderSubtle
+                                .withValues(alpha: 0.35),
                           ),
                         ),
                         child: Column(
@@ -226,9 +231,10 @@ class SmsExpensePromptDialog {
                                 Flexible(
                                   child: Text(
                                     expense.bankName,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w600,
                                       fontSize: 13,
+                                      color: consumerCtx.textPrimary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -268,15 +274,16 @@ class SmsExpensePromptDialog {
                                           vertical: 3,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppColors.surfaceContainerHigh,
+                                          color: consumerCtx.surfaceMidColor,
                                           borderRadius:
                                               BorderRadius.circular(8),
                                         ),
                                         child: Text(
                                           expense.category,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.bold,
+                                            color: consumerCtx.textPrimary,
                                           ),
                                         ),
                                       ),
@@ -292,9 +299,10 @@ class SmsExpensePromptDialog {
                                 Expanded(
                                   child: Text(
                                     expense.merchant,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
+                                      color: consumerCtx.textPrimary,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -306,7 +314,7 @@ class SmsExpensePromptDialog {
                                   style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
-                                    color: amountColor,
+                                    color: sheetAmountColor,
                                   ),
                                 ),
                               ],
@@ -314,10 +322,10 @@ class SmsExpensePromptDialog {
                             const SizedBox(height: 8),
                             Text(
                               '"${expense.rawText}"',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontStyle: FontStyle.italic,
-                                color: AppColors.onSurfaceVariant,
+                                color: consumerCtx.textMuted,
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -331,6 +339,9 @@ class SmsExpensePromptDialog {
                           Expanded(
                             child: OutlinedButton(
                               style: OutlinedButton.styleFrom(
+                                foregroundColor: consumerCtx.textPrimary,
+                                side: BorderSide(
+                                    color: consumerCtx.borderSubtle),
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 12),
                                 shape: RoundedRectangleBorder(
@@ -368,6 +379,9 @@ class SmsExpensePromptDialog {
                           Expanded(
                             child: OutlinedButton(
                               style: OutlinedButton.styleFrom(
+                                foregroundColor: consumerCtx.textPrimary,
+                                side: BorderSide(
+                                    color: consumerCtx.borderSubtle),
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 12),
                                 shape: RoundedRectangleBorder(
@@ -668,16 +682,20 @@ class _SmsSimulationDialogState extends ConsumerState<_SmsSimulationDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.sms_outlined, color: AppColors.primary),
-          SizedBox(width: 8),
+          Icon(Icons.sms_outlined, color: context.textPrimary),
+          const SizedBox(width: 8),
           Flexible(
             child: Text(
               'SMS Harcama Simülasyonu',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: context.textPrimary,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -688,18 +706,20 @@ class _SmsSimulationDialogState extends ConsumerState<_SmsSimulationDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Gerçek bir banka SMS metni yapıştırın veya örnek metni kullanarak algılama sistemini test edin:',
-            style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+            style: TextStyle(fontSize: 12, color: context.textMuted),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _textCtrl,
             maxLines: 3,
+            style: TextStyle(color: context.textPrimary),
             decoration: InputDecoration(
               filled: true,
-              fillColor: AppColors.surfaceContainerLow,
+              fillColor: context.surfaceLowColor,
               hintText: 'Banka SMS metnini buraya yapıştırın...',
+              hintStyle: TextStyle(color: context.textMuted),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -711,12 +731,12 @@ class _SmsSimulationDialogState extends ConsumerState<_SmsSimulationDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('İptal'),
+          child: Text('İptal', style: TextStyle(color: context.textMuted)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
+            backgroundColor: context.primaryButtonBg,
+            foregroundColor: context.primaryButtonFg,
           ),
           onPressed: () {
             final text = _textCtrl.text.trim();

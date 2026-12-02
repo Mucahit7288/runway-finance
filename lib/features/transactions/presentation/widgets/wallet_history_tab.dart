@@ -4,9 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
+import '../../../../core/utils/date_utils.dart';
 import '../../../dashboard/providers/capital_provider.dart';
 import '../transaction_detail_screen.dart';
 import 'wallet_manual_entry.dart';
@@ -43,9 +43,7 @@ bool _isIncomeTx(TransactionEntry tx) =>
     tx.category == 'Maaş' ||
     (tx.note?.toLowerCase().contains('gelir') ?? false);
 
-bool _isImpulseTx(TransactionEntry tx) =>
-    tx.date.hour >= AppConstants.impulseStartHour &&
-    tx.date.hour < AppConstants.impulseEndHour;
+bool _isImpulseTx(TransactionEntry tx) => AppDateUtils.isImpulseHour(tx.date);
 
 /// Cüzdan İşlem Geçmişi sekmesi — arama, çoklu filtreler ve kaydırarak silme.
 class WalletHistoryTab extends ConsumerStatefulWidget {

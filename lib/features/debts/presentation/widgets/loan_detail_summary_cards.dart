@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import 'loan_detail_models.dart';
 
 // ── 1. Hero Kart ──────────────────────────────────────────────────────────────
@@ -22,7 +23,7 @@ class LoanHeroCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -41,10 +42,10 @@ class LoanHeroCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainer,
+                  color: context.surfaceMidColor,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(loan.icon, size: 18, color: AppColors.secondary),
+                child: Icon(loan.icon, size: 18, color: context.accentGreen),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -55,21 +56,21 @@ class LoanHeroCard extends StatelessWidget {
                       loan.bankName.toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.8,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                     Text(
                       loan.loanType,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                   ],
@@ -84,10 +85,12 @@ class LoanHeroCard extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.secondaryContainer,
+                    color: context.isDark
+                        ? context.accentGreen.withValues(alpha: 0.16)
+                        : AppColors.secondaryContainer,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Aktif Kredi',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -95,7 +98,7 @@ class LoanHeroCard extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.3,
-                      color: AppColors.secondary,
+                      color: context.accentGreen,
                     ),
                   ),
                 ),
@@ -103,9 +106,9 @@ class LoanHeroCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Kalan Toplam Borç',
-            style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            style: TextStyle(fontSize: 13, color: context.textMuted),
           ),
           const SizedBox(height: 4),
           RichText(
@@ -114,20 +117,20 @@ class LoanHeroCard extends StatelessWidget {
                 TextSpan(
                   text: formatCurrency(loan.remainingAmount)
                       .replaceAll(',00', ''),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 32,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -1.0,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
-                const TextSpan(
+                TextSpan(
                   text: ',00',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w400,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ],
@@ -142,10 +145,10 @@ class LoanHeroCard extends StatelessWidget {
                   '%${(pct * 100).toStringAsFixed(0)} Tamamlandı',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.secondary,
+                    color: context.accentGreen,
                   ),
                 ),
               ),
@@ -156,9 +159,9 @@ class LoanHeroCard extends StatelessWidget {
                   'Kalan ${loan.remainingInstallments} / ${loan.totalInstallments} Ay',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -170,9 +173,10 @@ class LoanHeroCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: pct,
               minHeight: 8,
-              backgroundColor: AppColors.surfaceContainerHigh,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.secondary,
+              backgroundColor:
+                  Theme.of(context).colorScheme.surfaceContainerHigh,
+              valueColor: AlwaysStoppedAnimation<Color>(
+                context.accentGreen,
               ),
             ),
           ),
@@ -219,7 +223,7 @@ class LoanGridStat extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: context.surfaceLowColor,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -227,11 +231,11 @@ class LoanGridStat extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.4,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -239,10 +243,10 @@ class LoanGridStat extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.onSurface,
+              color: context.textPrimary,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -276,7 +280,7 @@ class LoanNextInstallmentCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -296,7 +300,7 @@ class LoanNextInstallmentCard extends StatelessWidget {
                 height: 10,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isUrgent ? AppColors.error : AppColors.secondary,
+                  color: isUrgent ? context.accentRed : context.accentGreen,
                 ),
               ),
               const SizedBox(width: 8),
@@ -305,10 +309,10 @@ class LoanNextInstallmentCard extends StatelessWidget {
                   'Sıradaki Taksit: ${loan.nextInstallmentNumber}. Taksit',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -322,8 +326,10 @@ class LoanNextInstallmentCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: isUrgent
-                        ? AppColors.errorContainer
-                        : AppColors.surfaceContainerHigh,
+                        ? (context.isDark
+                            ? context.accentRed.withValues(alpha: 0.16)
+                            : AppColors.errorContainer)
+                        : Theme.of(context).colorScheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -334,8 +340,8 @@ class LoanNextInstallmentCard extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: isUrgent
-                          ? AppColors.error
-                          : AppColors.onSurfaceVariant,
+                          ? context.accentRed
+                          : context.textMuted,
                     ),
                   ),
                 ),
@@ -356,20 +362,20 @@ class LoanNextInstallmentCard extends StatelessWidget {
                           TextSpan(
                             text: formatCurrency(loan.monthlyPayment)
                                 .replaceAll(',00', ''),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 30,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.8,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
-                          const TextSpan(
+                          TextSpan(
                             text: ',00',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w400,
-                              color: AppColors.onSurfaceVariant,
+                              color: context.textMuted,
                             ),
                           ),
                         ],
@@ -380,9 +386,9 @@ class LoanNextInstallmentCard extends StatelessWidget {
                       'Son Ödeme: ${formatDate(nextDate)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -392,7 +398,7 @@ class LoanNextInstallmentCard extends StatelessWidget {
               Flexible(
                 flex: 0,
                 child: Material(
-                  color: AppColors.onSurface,
+                  color: context.primaryButtonBg,
                   borderRadius: BorderRadius.circular(10),
                   child: InkWell(
                     onTap: () => HapticFeedback.lightImpact(),
@@ -402,14 +408,14 @@ class LoanNextInstallmentCard extends StatelessWidget {
                         horizontal: 18,
                         vertical: 12,
                       ),
-                      child: const Text(
+                      child: Text(
                         'Şimdi Öde',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: context.primaryButtonFg,
                         ),
                       ),
                     ),
@@ -422,19 +428,19 @@ class LoanNextInstallmentCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.check_circle, size: 20, color: AppColors.secondary),
-                SizedBox(width: 8),
+                Icon(Icons.check_circle, size: 20, color: context.accentGreen),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Vadesiz TL Hesabından otomatik olarak tahsil edilecektir.',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: AppColors.onSurface),
+                    style: TextStyle(fontSize: 13, color: context.textPrimary),
                   ),
                 ),
               ],

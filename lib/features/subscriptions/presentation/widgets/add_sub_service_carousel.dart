@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ═══════════════════════════════════════════════════════════
 //  Popüler Servis Modeli
@@ -114,7 +115,7 @@ class AddSubServiceCarousel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Başlık satırı
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
@@ -126,11 +127,11 @@ class AddSubServiceCarousel extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.6,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(
               'Tümünü Gör',
               maxLines: 1,
@@ -138,7 +139,7 @@ class AddSubServiceCarousel extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppColors.secondary,
+                color: context.accentGreen,
               ),
             ),
           ],
@@ -189,15 +190,19 @@ class _ServicePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveIconColor = isSelected
+        ? context.primaryButtonFg
+        : (service.iconColor == AppColors.onSurface
+            ? context.textPrimary
+            : service.iconColor);
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.onSurface
-              : AppColors.surfaceContainerLowest,
+          color: isSelected ? context.primaryButtonBg : context.cardColor,
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
@@ -216,14 +221,14 @@ class _ServicePill extends StatelessWidget {
               height: 28,
               decoration: BoxDecoration(
                 color: isSelected
-                    ? Colors.white.withValues(alpha: 0.15)
-                    : AppColors.surfaceContainerLow,
+                    ? context.primaryButtonFg.withValues(alpha: 0.15)
+                    : context.surfaceLowColor,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
                 service.icon,
                 size: 16,
-                color: isSelected ? Colors.white : service.iconColor,
+                color: effectiveIconColor,
               ),
             ),
             const SizedBox(width: 8),
@@ -239,7 +244,9 @@ class _ServicePill extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: isSelected ? Colors.white : AppColors.onSurface,
+                    color: isSelected
+                        ? context.primaryButtonFg
+                        : context.textPrimary,
                   ),
                 ),
                 Text(
@@ -249,8 +256,8 @@ class _ServicePill extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     color: isSelected
-                        ? Colors.white.withValues(alpha: 0.7)
-                        : AppColors.onSurfaceVariant,
+                        ? context.primaryButtonFg.withValues(alpha: 0.7)
+                        : context.textMuted,
                   ),
                 ),
               ],
@@ -276,8 +283,7 @@ class _CustomServicePill extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color:
-              isSelected ? AppColors.onSurface : AppColors.surfaceContainerLow,
+          color: isSelected ? context.primaryButtonBg : context.surfaceLowColor,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -286,7 +292,7 @@ class _CustomServicePill extends StatelessWidget {
             Icon(
               Icons.add_circle_outlined,
               size: 18,
-              color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
+              color: isSelected ? context.primaryButtonFg : context.textMuted,
             ),
             const SizedBox(width: 6),
             Text(
@@ -296,7 +302,8 @@ class _CustomServicePill extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: isSelected ? Colors.white : AppColors.onSurface,
+                color:
+                    isSelected ? context.primaryButtonFg : context.textPrimary,
               ),
             ),
           ],

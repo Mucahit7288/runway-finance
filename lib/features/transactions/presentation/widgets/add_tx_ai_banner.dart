@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 /// AI fiş/ekran görüntüsü okuma ve sesli komut hızlı erişim şeridi.
 class AddTxAiBanner extends StatelessWidget {
@@ -20,7 +21,9 @@ class AddTxAiBanner extends StatelessWidget {
       children: [
         Expanded(
           child: Material(
-            color: AppColors.secondaryContainer.withValues(alpha: 0.35),
+            color: context.isDark
+                ? context.accentGreen.withValues(alpha: 0.16)
+                : AppColors.secondaryContainer.withValues(alpha: 0.35),
             borderRadius: BorderRadius.circular(12),
             child: InkWell(
               onTap: onScanTap,
@@ -31,18 +34,18 @@ class AddTxAiBanner extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: AppColors.secondary.withValues(alpha: 0.3),
+                    color: context.accentGreen.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
                       Icons.auto_awesome,
                       size: 16,
-                      color: AppColors.secondary,
+                      color: context.accentGreen,
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Flexible(
                       child: Text(
                         'Ekran Görüntüsünden Gider Okut (AI)',
@@ -52,7 +55,7 @@ class AddTxAiBanner extends StatelessWidget {
                           fontFamily: 'Inter',
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.secondary,
+                          color: context.accentGreen,
                         ),
                       ),
                     ),
@@ -65,7 +68,7 @@ class AddTxAiBanner extends StatelessWidget {
         if (onVoiceTap != null) ...[
           const SizedBox(width: 8),
           Material(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(12),
             child: InkWell(
               onTap: () {
@@ -81,13 +84,13 @@ class AddTxAiBanner extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppColors.outlineVariant.withValues(alpha: 0.45),
+                      color: context.borderSubtle.withValues(alpha: 0.45),
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.mic_none_outlined,
                     size: 18,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
