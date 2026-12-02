@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
 import '../../../../services/ai_vision_service.dart';
+import '../../../../widgets/bulk_sms_import_sheet.dart';
 import '../../../../widgets/sms_expense_prompt_dialog.dart';
 import '../../../../widgets/voice_command_sheet.dart';
 import '../../../auth/providers/auth_provider.dart';
@@ -122,6 +123,18 @@ class AiQuickEntrySheet {
                   onTap: () {
                     Navigator.pop(sheetCtx);
                     SmsExpensePromptDialog.showSimulationDialog(context, ref);
+                  },
+                ),
+                Divider(height: 1, color: sheetCtx.borderSubtle),
+                _SheetOptionTile(
+                  icon: Icons.playlist_add_check_rounded,
+                  iconColor: sheetCtx.accentGreen,
+                  title: 'Toplu SMS / Ekstre Yapıştır',
+                  subtitle:
+                      'Birden fazla banka SMS veya ekstre satırını tek seferde içe aktar',
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    BulkSmsImportSheet.show(context);
                   },
                 ),
               ],

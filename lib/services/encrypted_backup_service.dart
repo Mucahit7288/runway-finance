@@ -126,6 +126,7 @@ class EncryptedBackupService {
   static const String prefDisabledSubReminders = 'sub_reminder_disabled_ids';
   static const String prefThemeMode = 'app_theme_mode';
   static const String prefLanguage = 'app_language';
+  static const String prefCategoryBudgets = 'leita_category_budgets_v1';
 
   static const List<String> _knownPayloadKeys = [
     'version',
@@ -1296,6 +1297,9 @@ class EncryptedBackupService {
     final lang = prefs.getString(prefLanguage);
     if (lang != null) out[prefLanguage] = lang;
 
+    final categoryBudgets = prefs.getString(prefCategoryBudgets);
+    if (categoryBudgets != null) out[prefCategoryBudgets] = categoryBudgets;
+
     return out;
   }
 
@@ -1331,6 +1335,7 @@ class EncryptedBackupService {
     await setDoublePref(prefMonthlyLimit);
     await setStringPref(prefThemeMode);
     await setStringPref(prefLanguage);
+    await setStringPref(prefCategoryBudgets);
 
     final rawDisabled = backupPrefs[prefDisabledSubReminders];
     if (rawDisabled is List) {
