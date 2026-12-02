@@ -4,8 +4,8 @@
 > **Çalışma Dizini:** `c:\Users\muham\OneDrive\Desktop\PROJELER\LeitaWalleT\LeitaWalletApp`  
 > **Git Remote / Branch:** `https://github.com/Mucahit7288/LeitaWalletApp` (`main`)  
 > **Başlangıç Referans Commit:** `e57b55d` (`fix(wallet): resolve 15px RenderFlex overflow in upcoming payments header row`)  
-> **Son Güncelleme (UTC):** `2026-12-02T09:28Z`  
-> **Genel Durum:** 🟢 v1.0 (0–6), v1.1 (1–5), v1.2, v1.3 Cila ve **v1.4 Evrim Sprinti (%100 Koyu Mod + Kategori Bütçeleri + Toplu SMS/Ekstre)** Tamamlandı & `main` Dalına Birleştirildi (`202/202` test, `analyze` 0, Emülatör `360x640` Açık+Koyu `integration_test` + 500 olaylı `monkey` 0 çökme, Split-ABI ARM64 APK `47.91 MB`)
+> **Son Güncelleme (UTC):** `2026-12-02T10:37Z`  
+> **Genel Durum:** 🟢 v1.0 (0–6), v1.1 (1–5), v1.2, v1.3, v1.4 ve **v1.5 Görsel Sadeleştirme, Sahte Veri Temizliği & Her Yere Tıkla QA Sprinti** Tamamlandı & `main` Dalına Birleştirildi (`205/205` test, `analyze` 0, Emülatör `360x640` `deep_qa_click_all` + `app_test` + 500 olaylı `monkey` 0 çökme, Split-ABI ARM64 APK `47.91 MB`)
 
 ---
 
@@ -72,6 +72,7 @@
 | v1.2 Faz 1–4 | `[x]` | ProGuard R8 + `CrashLogService`, `test/sms_parser_test.dart` (60), Share Sheet + offline kuyruk + ön işleme, `financial_intelligence_service.dart`, `FLAG_SECURE` + PBKDF2/AES `.leitabackup`, <750 satır modülerleştirme, `integration_test/app_test.dart`, Koyu Tema & `AUTONOMOUS_CHANGELOG.md` | `autonomous/nightly-v1.2 -> main` | Açılış çökmesi çözüldü (`PID` hayatta); `175/175` test + emülatör `360x640` integration_test + 400 olaylı `monkey` (0 çökme), `analyze` 0, **`app-arm64-v8a-release.apk` (`49.46 MB`)**. |
 | v1.3 Cila Sprinti | `[x]` | `lib/core/theme/theme_colors.dart`, `app_colors.dart` (`onWarningContainer`), kalan 5 büyük ekran modülerleştirildi (`<720` satır), 5 ana sekme + `AiAdvisorScreen` gerçek Koyu Mod + Top-10 A11y (`Semantics`/`tooltip`), ~1,85 MB kullanılmayan PNG temizliği, `v1_2_interactive_features_test.dart`, genişletilmiş `integration_test/app_test.dart` | `autonomous/polish-v1.3 -> main` | `flutter analyze` **0 sorun**, **`181/181`** test, emülatör `360x640` Açık+Koyu integration_test + **500 olaylı `monkey` (0 çökme)**, **`app-arm64-v8a-release.apk` (`47.72 MB`)**. |
 | v1.4 Evrim Sprinti | `[x]` | `AppConstants` + `AppDateUtils.isImpulseHour` (`23:00–04:00` wrap-around), `52` ikincil ekran/modal/ortak widget tam Koyu Mod, `category_budget_provider.dart` + `category_budgets_card.dart` (+ şifreli yedek), `bulk_sms_import_service.dart` + `bulk_sms_import_sheet.dart` (`AiQuickEntrySheet`), `date_utils_impulse_test.dart`, `category_budgets_test.dart`, `bulk_sms_import_service_test.dart`, `v1_4_dark_mode_and_features_test.dart`, genişletilmiş `integration_test/app_test.dart` | `autonomous/evolution-v1.4 -> main` | `flutter analyze` **0 sorun**, **`202/202`** test, emülatör `360x640` Açık+Koyu integration_test + **500 olaylı `monkey` (`PID=11327`, 0 çökme)**, **`app-arm64-v8a-release.apk` (`47.91 MB`)**. |
+| v1.5 Sadeleştirme & Derin QA | `[x]` | `dashboard_header.dart`, `add_transaction_screen.dart`, `add_subscription_screen.dart`, gerçek verili `notifications_screen.dart`, ortalanmış `SubscriptionEmptyState`, FAB gizleme + sadeleştirilmiş `WalletHistoryTab`, `BurnRateCard` `VERİ YOK`, `settings_screen.dart` 2FA SharedPreferences + katlanabilir Geliştirici Araçları, gerçek `Bu Cihaz (Android)` oturumu, `deep_qa_click_all_test.dart` | `autonomous/ux-simplify-v1.5 -> main` | `flutter analyze` **0 sorun**, **`205/205`** test, `360x640` `deep_qa_click_all` + `app_test` + **500 olaylı `monkey` (`PID=13921`, 0 çökme)**, canlı Açık+Koyu AFTER ekran görüntüsü doğrulandı, **`app-arm64-v8a-release.apk` (`47.91 MB`)**. |
 
 ---
 
@@ -79,12 +80,12 @@
 
 | Kontrol | Kapsam / Komut | Sonuç | Tarih (UTC) | Detay |
 |---|---|---|---|---|
-| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-12-02T09:28Z` | `No issues found!` |
-| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (202/202 geçti) | `2026-12-02T09:28Z` | Tüm v1.0–v1.4 testleri (202/202) geçti |
-| Emülatör Integration Testi | `flutter test integration_test/app_test.dart -d emulator-5554` (`360x640`) | ✅ Başarılı (1/1 geçti) | `2026-12-02T09:22Z` | Açık + Koyu 5 sekme, `Kategori Bütçeleri` ve her iki temada `Gider Ekle` (`+100 ₺`) geçti |
-| Emülatör Monkey Stres Testi | `adb shell monkey -p com.leita.leita_wallet ... -v 500` | ✅ Başarılı (0 çökme) | `2026-12-02T09:27Z` | 500 rastgele dokunma/kaydırma/navigasyon sonrası `PID=11327` hayatta, 0 exception |
-| Universal Release APK | `C:\src\flutter\bin\flutter.bat build apk --release` | ✅ Başarılı (`113.49 MB`) | `2026-12-02T09:26Z` | `build\app\outputs\flutter-apk\app-release.apk` |
-| Split-ABI Release APK | `C:\src\flutter\bin\flutter.bat build apk --release --split-per-abi` | ✅ Başarılı (`47.91 MB` ARM64) | `2026-12-02T09:26Z` | `app-arm64-v8a-release.apk` (`47.91 MB`), `app-armeabi-v7a-release.apk` (`42.11 MB`), `app-x86_64-release.apk` (`49.95 MB`) |
+| `flutter analyze` | `C:\src\flutter\bin\flutter.bat analyze` | ✅ Başarılı (0 sorun) | `2026-12-02T10:36Z` | `No issues found!` |
+| Birim & Widget Testleri | `C:\src\flutter\bin\flutter.bat test` | ✅ Başarılı (205/205 geçti) | `2026-12-02T10:36Z` | Tüm v1.0–v1.5 testleri (205/205) geçti |
+| Emülatör Derin Integration QA | `deep_qa_click_all_test.dart` & `app_test.dart` (`360x640`) | ✅ Başarılı (2/2 geçti) | `2026-12-02T10:27Z` | Tüm sekmeler, formlar, toplu SMS, kategori bütçeleri, Açık+Koyu modlar hatasız gezildi |
+| Emülatör Monkey Stres Testi | `adb shell monkey -p com.leita.leita_wallet ... -v 500` | ✅ Başarılı (0 çökme) | `2026-12-02T10:32Z` | 500 olay sonrası `PID=13921` hayatta, 0 exception |
+| Universal Release APK | `C:\src\flutter\bin\flutter.bat build apk --release` | ✅ Başarılı (`113.45 MB`) | `2026-12-02T10:30Z` | `build\app\outputs\flutter-apk\app-release.apk` |
+| Split-ABI Release APK | `C:\src\flutter\bin\flutter.bat build apk --release --split-per-abi` | ✅ Başarılı (`47.91 MB` ARM64) | `2026-12-02T10:31Z` | `app-arm64-v8a-release.apk` (`47.91 MB`), `app-armeabi-v7a-release.apk` (`42.06 MB`), `app-x86_64-release.apk` (`49.95 MB`) |
 
 ---
 
@@ -92,7 +93,7 @@
 
 > **Token tükenmesi veya oturum kesintisi durumunda yeni oturumun sıfır kayıpla devam etmesi için:**
 
-- **v1.0 (0–6), v1.1 (1–5), v1.2, v1.3 CİLA VE v1.4 EVRİM SPRİNTİ EKSİKSİZ TAMAMLANDI:**
+- **v1.0 (0–6), v1.1 (1–5), v1.2, v1.3, v1.4 VE v1.5 SADELEŞTİRME SPRİNTİ EKSİKSİZ TAMAMLANDI:**
   - Telefon kurulumu için hazır Split-ABI ARM64 APK: `build\app\outputs\flutter-apk\app-arm64-v8a-release.apk` (`47.91 MB`).
   - Firebase Firestore güvenlik kuralları: `firestore.rules` (not: makinede `firebase` CLI kurulu olmadığı için `firebase deploy --only firestore:rules` komutu Firebase projesinde ayrıca çalıştırılmalıdır).
 - **TÜM AŞAMALAR TAMAMLANDI (0–6):**

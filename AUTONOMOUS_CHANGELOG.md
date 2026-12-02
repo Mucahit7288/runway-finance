@@ -95,6 +95,27 @@
   - **500 Olaylı Monkey Stres Testi:** Güncel `app-release.apk` (`113.49 MB`) üzerinde `PID=11327` hayatta kaldı, `logcat` hata/çökme **0**.
   - **Güncel APK Boyutları:** `app-release.apk`: **113.49 MB**, `app-arm64-v8a-release.apk`: **47.91 MB**, `app-armeabi-v7a-release.apk`: **42.11 MB**, `app-x86_64-release.apk`: **49.95 MB**.
 
+---
+
+## Faz 7 (v1.5 Görsel Sadeleştirme, Gerçek Veri Temizliği & Her Yere Tıkla Derin QA Sprinti)
+- **Dal:** `autonomous/ux-simplify-v1.5` -> `main`
+- **Görsel Sadeleştirme & Yerleşim Düzeltmeleri (`eb3ff5e`, `7a58341`):**
+  - **Dashboard Üst Başlık (`dashboard_header.dart`):** Mükerrer Cüzdan kısayol ikonu kaldırılarak selamlama ve `"Finansal durumunuz kontrol altında."` alt başlığına +48px nefes alanı sağlandı.
+  - **Cüzdan & Borçlar (`transactions_screen.dart`, `wallet_accounts_section.dart`):** FAB artık yalnızca `İşlem Geçmişi` sekmesinde gösteriliyor; `Genel Bakış` sekmesinde alttaki `"Borçlar ve Taksitler -> Yönet"` butonunu kapatma hatası giderildi. Boş hesap durumunda mükerrer `+ Hesap Ekle` butonu gizlendi.
+  - **Cüzdan Geçmişi Filtreleri (`wallet_history_tab.dart`):** 4 satırlık filtre yığını progressive disclosure ile sadeleştirildi (Arama + kategori filtre toggle ikonu `Icons.tune_rounded`, Segment bar, ve çift `'Tümü'` hapı olmadan açılır/kapanır `500₺+ | 2.000₺+ | Dürtüsel` vektörel ay ikonlu çip şeridi).
+  - **Abonelikler (`subscriptions_screen.dart`, `subscription_cards.dart`, `add_subscription_screen.dart`):** `SubscriptionEmptyState` yatayda ortalandı, boş durumda çift koyu ekleme butonu kaldırıldı (`+ İlk Aboneliğini Ekle` tek bırakıldı), tam ekran modal AppBar'ındaki gereksiz profil ikonu temizlendi.
+  - **Yeni İşlem (`add_transaction_screen.dart`):** AppBar'daki mükerrer mikrofon ve gereksiz profil ikonu kaldırıldı.
+  - **Analiz (`analytics_charts_section.dart`, `category_budgets_card.dart`):** Bakiye `0` iken yanıltıcı parlak yeşil `'GÜVENLİ'` etiketi yerine nötr `'VERİ YOK'` rozeti; boş kategori bütçelerinde header'daki mükerrer `'+ Limit Ekle'` kaldırıldı.
+- **Sahte Demo Verilerinin Tam Temizliği (`eb3ff5e`, `7a58341`):**
+  - **Bildirim Merkezi (`notifications_screen.dart`, `notifications_cards.dart`):** Sahte `"Garanti BBVA 33. taksit ₺18.240,00"`, `"Spotify ₺89,99"` ve sabit `3500/3740` verileri tamamen kaldırıldı; ekran `capitalProvider`, `subscriptionsProvider`, `categoryBudgetStatusesProvider` ve `financialIntelligenceProvider` ile gerçek bildirim üreten `ConsumerStatefulWidget` haline getirildi ve `360dp` başlık/buton etiketleri kısaltıldı (`'Bildirimler'`, `'Harcamalar'`).
+  - **Ayarlar & Profil Güvenliği (`settings_screen.dart`, `two_factor_setup_screen.dart`, `profile_security_screen.dart`):** AppBar'daki mükerrer profil ikonu kaldırıldı; 2FA durumu `SharedPreferences` (`security_two_factor_enabled`) üzerinden gerçekçi okunur (`Kapalı — Kurulum için dokunun`); geliştirici test araçları varsayılan kapalı `'Geliştirici & Tanılama Araçları'` kartına alındı; sahte `'iPhone 15 Pro'` / `'MacBook Pro 16"'` cihazları gerçekçi tek `'Bu Cihaz (Android)'` oturumuyla değiştirildi.
+- **Her Yere Tıkla Derin QA & Canlı Görsel İnceleme:**
+  - `flutter analyze` → `No issues found!`, `flutter test` → **`205/205` geçti**.
+  - [deep_qa_click_all_test.dart](file:///c:/Users/muham/OneDrive/Desktop/PROJELER/LeitaWalleT/LeitaWalletApp/integration_test/deep_qa_click_all_test.dart) (`1/1`, 74s) + `app_test.dart` (`1/1`, 31s) `emulator-5554` üzerinde `360x640 dp` çözünürlükte tüm sekmeleri, modalları, toplu SMS içe aktarıcıyı, kategori bütçelerini, engelsiz `Yönet -> Borçlar` akışını ve Açık/Koyu geçişlerini hatasız geçti.
+  - Gerçek `app-release.apk` üzerinden Açık + Koyu Mod **"SONRA (AFTER)"** ekran görüntüleri incelenerek tüm görsel sadeleştirmeler doğrulandı.
+  - **500 Olaylı Monkey Stres Testi:** Güncel `app-release.apk` (`113.45 MB`) üzerinde `PID=13921` hayatta kaldı, `logcat` hata/çökme **0**.
+  - **Güncel APK Boyutları:** `app-release.apk`: **113.45 MB**, `app-arm64-v8a-release.apk`: **47.91 MB**, `app-armeabi-v7a-release.apk`: **42.06 MB**, `app-x86_64-release.apk`: **49.95 MB**.
+
 
 
 
