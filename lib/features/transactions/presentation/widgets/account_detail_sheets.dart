@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../account_detail_screen.dart';
 
@@ -14,7 +15,7 @@ class AccountDetailSheets {
   }) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -28,40 +29,42 @@ class AccountDetailSheets {
               height: 4,
               margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
-                color: AppColors.outlineVariant,
+                color: sheetCtx.borderSubtle,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
             Container(
               width: 56,
               height: 56,
-              decoration: const BoxDecoration(
-                color: AppColors.errorContainer,
+              decoration: BoxDecoration(
+                color: sheetCtx.isDark
+                    ? sheetCtx.accentRed.withValues(alpha: 0.18)
+                    : AppColors.errorContainer,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.archive_outlined,
                 size: 28,
-                color: AppColors.error,
+                color: sheetCtx.accentRed,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Hesabı Arşivle veya Pasife Al',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: sheetCtx.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Bu hesap gösterim dışına alınacak ancak geçmiş hareketleri silinmeyecektir. Dilediğinizde tekrar aktif edebilirsiniz.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.onSurfaceVariant,
+                color: sheetCtx.textMuted,
                 height: 1.5,
               ),
             ),
@@ -73,16 +76,16 @@ class AccountDetailSheets {
                     onPressed: () => Navigator.pop(sheetCtx),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: AppColors.outlineVariant),
+                      side: BorderSide(color: sheetCtx.borderSubtle),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Vazgeç',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.onSurface),
+                      style: TextStyle(color: sheetCtx.textPrimary),
                     ),
                   ),
                 ),
@@ -126,7 +129,7 @@ class AccountDetailSheets {
   }) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -141,7 +144,7 @@ class AccountDetailSheets {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
+                  color: sheetCtx.borderSubtle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -154,14 +157,14 @@ class AccountDetailSheets {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Aylık Hesap Özeti',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.onSurface,
+                          color: sheetCtx.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -169,9 +172,9 @@ class AccountDetailSheets {
                         '${account.bankName} - ${account.accountType}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.onSurfaceVariant,
+                          color: sheetCtx.textMuted,
                         ),
                       ),
                     ],
@@ -184,15 +187,15 @@ class AccountDetailSheets {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
+                    color: sheetCtx.surfaceLowColor,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Nisan 2026',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
+                      color: sheetCtx.textPrimary,
                     ),
                   ),
                 ),
@@ -202,27 +205,33 @@ class AccountDetailSheets {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
+                color: sheetCtx.surfaceLowColor,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Column(
                 children: [
-                  const _SummaryRow(
+                  _SummaryRow(
                     label: 'Toplam Gelir Akışı',
                     value: '+₺65.000,00',
-                    color: AppColors.secondary,
+                    color: sheetCtx.accentGreen,
                   ),
-                  const Divider(height: 20, color: AppColors.surfaceContainer),
-                  const _SummaryRow(
+                  Divider(
+                    height: 20,
+                    color: sheetCtx.borderSubtle.withValues(alpha: 0.5),
+                  ),
+                  _SummaryRow(
                     label: 'Toplam Harcama & Çıkış',
                     value: '-₺1.025,50',
-                    color: AppColors.error,
+                    color: sheetCtx.accentRed,
                   ),
-                  const Divider(height: 20, color: AppColors.surfaceContainer),
+                  Divider(
+                    height: 20,
+                    color: sheetCtx.borderSubtle.withValues(alpha: 0.5),
+                  ),
                   _SummaryRow(
                     label: 'Dönem Sonu Bakiye',
                     value: CalculationUtils.formatCurrency(currentBalance),
-                    color: AppColors.onSurface,
+                    color: sheetCtx.textPrimary,
                     isBold: true,
                   ),
                 ],
@@ -232,7 +241,7 @@ class AccountDetailSheets {
             SizedBox(
               width: double.infinity,
               child: Material(
-                color: AppColors.onSurface,
+                color: sheetCtx.primaryButtonBg,
                 borderRadius: BorderRadius.circular(14),
                 child: InkWell(
                   onTap: () {
@@ -240,13 +249,20 @@ class AccountDetailSheets {
                     onDownload();
                   },
                   borderRadius: BorderRadius.circular(14),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 16,
+                      horizontal: 12,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.download, size: 20, color: Colors.white),
-                        SizedBox(width: 8),
+                        Icon(
+                          Icons.download,
+                          size: 20,
+                          color: sheetCtx.primaryButtonFg,
+                        ),
+                        const SizedBox(width: 8),
                         Flexible(
                           child: Text(
                             'PDF Ekstreyi İndir / Paylaş',
@@ -255,7 +271,7 @@ class AccountDetailSheets {
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: sheetCtx.primaryButtonFg,
                             ),
                           ),
                         ),
@@ -275,31 +291,38 @@ class AccountDetailSheets {
     return showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
+        backgroundColor: dialogCtx.cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
+        title: Text(
           'Kartı / Hesabı Kilitle',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 17,
+            color: dialogCtx.textPrimary,
+          ),
         ),
-        content: const Text(
+        content: Text(
           'Hesabınızı geçici olarak kilitlemek istediğinize emin misiniz? Otomatik ödemeler ve kart işlemleri durdurulacaktır.',
           style: TextStyle(
             fontSize: 14,
-            color: AppColors.onSurfaceVariant,
+            color: dialogCtx.textMuted,
             height: 1.4,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, false),
-            child: const Text(
+            child: Text(
               'Vazgeç',
-              style: TextStyle(color: AppColors.onSurface),
+              style: TextStyle(color: dialogCtx.textPrimary),
             ),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogCtx, true),
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Kilitle'),
           ),
         ],
@@ -333,7 +356,7 @@ class _SummaryRow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
               fontWeight: isBold ? FontWeight.w600 : FontWeight.w400,
             ),
           ),

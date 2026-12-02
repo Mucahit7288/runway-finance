@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import 'loan_detail_models.dart';
 
 // ── 4. Ödeme Takvimi Kartı ────────────────────────────────────────────────────
@@ -29,7 +30,7 @@ class LoanPaymentScheduleCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -44,7 +45,7 @@ class LoanPaymentScheduleCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Ödeme Takvimi',
                   maxLines: 1,
@@ -52,7 +53,7 @@ class LoanPaymentScheduleCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -63,11 +64,11 @@ class LoanPaymentScheduleCard extends StatelessWidget {
                   '${loan.totalInstallments} Taksit',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.4,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -77,7 +78,7 @@ class LoanPaymentScheduleCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -133,9 +134,9 @@ class LoanPaymentScheduleCard extends StatelessWidget {
                   '${installments.length - 8} taksit daha göster',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.secondary,
+                    color: context.accentGreen,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -170,9 +171,7 @@ class LoanFilterTab extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.surfaceContainerLowest
-              : Colors.transparent,
+          color: isSelected ? context.cardColor : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           boxShadow: isSelected
               ? [
@@ -192,9 +191,7 @@ class LoanFilterTab extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-              color: isSelected
-                  ? AppColors.onSurface
-                  : AppColors.onSurfaceVariant,
+              color: isSelected ? context.textPrimary : context.textMuted,
             ),
           ),
         ),
@@ -221,7 +218,7 @@ class LoanNextInstallmentTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: context.surfaceLowColor,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -231,17 +228,17 @@ class LoanNextInstallmentTile extends StatelessWidget {
               Container(
                 width: 28,
                 height: 28,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.onSurface,
+                  color: context.primaryButtonBg,
                 ),
                 child: Center(
                   child: Text(
                     '${t.number}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: context.primaryButtonFg,
                     ),
                   ),
                 ),
@@ -252,10 +249,10 @@ class LoanNextInstallmentTile extends StatelessWidget {
                   formatDate(t.date),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -268,17 +265,19 @@ class LoanNextInstallmentTile extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.errorContainer,
+                    color: context.isDark
+                        ? context.accentRed.withValues(alpha: 0.16)
+                        : AppColors.errorContainer,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Sıradaki',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.error,
+                      color: context.accentRed,
                     ),
                   ),
                 ),
@@ -294,15 +293,15 @@ class LoanNextInstallmentTile extends StatelessWidget {
                   formatCurrency(t.total),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              const Flexible(
+              Flexible(
                 flex: 0,
                 child: Text(
                   'Otomatik Tahsilat',
@@ -310,7 +309,7 @@ class LoanNextInstallmentTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -325,11 +324,11 @@ class LoanNextInstallmentTile extends StatelessWidget {
                   'Anapara: ${formatCurrency(t.principal)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.2,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -340,11 +339,11 @@ class LoanNextInstallmentTile extends StatelessWidget {
                   'Faiz + KKDF: ${formatCurrency(t.interest)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.2,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -374,9 +373,13 @@ class LoanPaidInstallmentTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.surfaceContainerHigh),
+        border: Border.all(
+          color: context.isDark
+              ? context.borderSubtle
+              : Theme.of(context).colorScheme.surfaceContainerHigh,
+        ),
       ),
       child: Column(
         children: [
@@ -385,17 +388,17 @@ class LoanPaidInstallmentTile extends StatelessWidget {
               Container(
                 width: 26,
                 height: 26,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.surfaceContainer,
+                  color: context.surfaceMidColor,
                 ),
                 child: Center(
                   child: Text(
                     '${t.number}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                 ),
@@ -406,15 +409,15 @@ class LoanPaidInstallmentTile extends StatelessWidget {
                   formatDate(t.date),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               if (t.paid)
-                const Flexible(
+                Flexible(
                   flex: 0,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -422,9 +425,9 @@ class LoanPaidInstallmentTile extends StatelessWidget {
                       Icon(
                         Icons.check_circle,
                         size: 14,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                       ),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                       Text(
                         'Ödendi',
                         maxLines: 1,
@@ -432,14 +435,14 @@ class LoanPaidInstallmentTile extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.secondary,
+                          color: context.accentGreen,
                         ),
                       ),
                     ],
                   ),
                 )
               else
-                const Flexible(
+                Flexible(
                   flex: 0,
                   child: Text(
                     'Bekliyor',
@@ -448,7 +451,7 @@ class LoanPaidInstallmentTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                 ),
@@ -463,10 +466,10 @@ class LoanPaidInstallmentTile extends StatelessWidget {
                   formatCurrency(t.total),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -481,18 +484,18 @@ class LoanPaidInstallmentTile extends StatelessWidget {
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     onPressed: () {},
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.receipt_long,
                       size: 14,
-                      color: AppColors.secondary,
+                      color: context.accentGreen,
                     ),
-                    label: const Text(
+                    label: Text(
                       'Makbuz',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                       ),
                     ),
                   ),
@@ -508,9 +511,9 @@ class LoanPaidInstallmentTile extends StatelessWidget {
                   'Anapara: ${formatCurrency(t.principal)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -521,9 +524,9 @@ class LoanPaidInstallmentTile extends StatelessWidget {
                   'Faiz: ${formatCurrency(t.interest)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -545,7 +548,7 @@ class LoanBottomActions extends StatelessWidget {
     return Column(
       children: [
         Material(
-          color: AppColors.onSurface,
+          color: context.primaryButtonBg,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             onTap: () => HapticFeedback.mediumImpact(),
@@ -553,11 +556,15 @@ class LoanBottomActions extends StatelessWidget {
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.payments_outlined, size: 20, color: Colors.white),
-                  SizedBox(width: 8),
+                  Icon(
+                    Icons.payments_outlined,
+                    size: 20,
+                    color: context.primaryButtonFg,
+                  ),
+                  const SizedBox(width: 8),
                   Flexible(
                     child: Text(
                       'Ara Ödeme Yap',
@@ -566,7 +573,7 @@ class LoanBottomActions extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: context.primaryButtonFg,
                       ),
                     ),
                   ),
@@ -577,7 +584,7 @@ class LoanBottomActions extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Material(
-          color: AppColors.surfaceContainerLow,
+          color: context.surfaceLowColor,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             onTap: () {},
@@ -585,15 +592,15 @@ class LoanBottomActions extends StatelessWidget {
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-              child: const Row(
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
                     Icons.description_outlined,
                     size: 20,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Flexible(
                     child: Text(
                       'Ödeme Planını PDF İndir',
@@ -602,7 +609,7 @@ class LoanBottomActions extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                   ),

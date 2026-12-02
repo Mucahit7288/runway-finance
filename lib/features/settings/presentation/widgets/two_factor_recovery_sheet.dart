@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── Yedek Kurtarma Kodları Bottom Sheet ──────────────────────────────────────
 
@@ -12,11 +12,11 @@ void showTwoFactorRecoveryCodesSheet({
 }) {
   showModalBottomSheet(
     context: context,
-    backgroundColor: AppColors.surfaceContainerLowest,
+    backgroundColor: context.cardColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (_) => Padding(
+    builder: (sheetCtx) => Padding(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -27,7 +27,7 @@ void showTwoFactorRecoveryCodesSheet({
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.outlineVariant,
+                color: sheetCtx.borderSubtle,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -36,7 +36,7 @@ void showTwoFactorRecoveryCodesSheet({
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Yedek Kurtarma Kodları',
                   maxLines: 1,
@@ -44,7 +44,7 @@ void showTwoFactorRecoveryCodesSheet({
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: sheetCtx.textPrimary,
                   ),
                 ),
               ),
@@ -59,21 +59,20 @@ void showTwoFactorRecoveryCodesSheet({
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
+                    color: sheetCtx.surfaceLowColor,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.copy,
-                          size: 14, color: AppColors.onSurfaceVariant),
-                      SizedBox(width: 5),
+                      Icon(Icons.copy, size: 14, color: sheetCtx.textMuted),
+                      const SizedBox(width: 5),
                       Text(
                         'Kopyala',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.onSurfaceVariant,
+                          color: sheetCtx.textMuted,
                         ),
                       ),
                     ],
@@ -83,11 +82,11 @@ void showTwoFactorRecoveryCodesSheet({
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Bu kodlar Authenticator uygulamanıza erişemediğinizde hesabınıza girmenizi sağlar. Güvenli bir yere saklayın.',
             style: TextStyle(
               fontSize: 13,
-              color: AppColors.onSurfaceVariant,
+              color: sheetCtx.textMuted,
               height: 1.4,
             ),
           ),
@@ -105,19 +104,19 @@ void showTwoFactorRecoveryCodesSheet({
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
+                      color: sheetCtx.surfaceLowColor,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       code,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'monospace',
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.0,
-                        color: AppColors.onSurface,
+                        color: sheetCtx.textPrimary,
                       ),
                     ),
                   ),

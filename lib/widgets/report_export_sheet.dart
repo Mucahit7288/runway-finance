@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/app_colors.dart';
+import '../core/theme/theme_colors.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/dashboard/providers/capital_provider.dart';
 import '../features/transactions/providers/account_provider.dart';
@@ -19,7 +20,7 @@ class ReportExportSheet extends ConsumerStatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -139,26 +140,26 @@ class _ReportExportSheetState extends ConsumerState<ReportExportSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
+                  color: context.borderSubtle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Finansal Rapor Dışa Aktar',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               'Seçili dönemde $count işlem bulundu. WhatsApp, E-posta veya Drive ile paylaşabilirsiniz.',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ),
             const SizedBox(height: 14),
@@ -174,11 +175,14 @@ class _ReportExportSheetState extends ConsumerState<ReportExportSheet> {
                 return ChoiceChip(
                   label: Text(label),
                   selected: selected,
-                  selectedColor: AppColors.onSurface,
+                  selectedColor: context.primaryButtonBg,
+                  backgroundColor: context.surfaceLowColor,
                   labelStyle: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: selected ? Colors.white : AppColors.onSurface,
+                    color: selected
+                        ? context.primaryButtonFg
+                        : context.textPrimary,
                   ),
                   onSelected: _busy
                       ? null
@@ -195,23 +199,23 @@ class _ReportExportSheetState extends ConsumerState<ReportExportSheet> {
             else ...[
               _ExportTile(
                 icon: Icons.picture_as_pdf_outlined,
-                color: AppColors.error,
+                color: context.accentRed,
                 title: 'PDF Finansal Özet Raporu',
                 subtitle: 'A4 formatında kategori dağılımı ve işlem tablosu',
                 onTap: () => _runExport('pdf'),
               ),
-              const Divider(height: 1, color: AppColors.surfaceVariant),
+              Divider(height: 1, color: context.borderSubtle),
               _ExportTile(
                 icon: Icons.table_chart_outlined,
-                color: AppColors.secondary,
+                color: context.accentGreen,
                 title: 'Excel Çalışma Kitabı (.xlsx)',
                 subtitle: 'Özet ve İşlemler sekmeleriyle muhasebe tablosu',
                 onTap: () => _runExport('xlsx'),
               ),
-              const Divider(height: 1, color: AppColors.surfaceVariant),
+              Divider(height: 1, color: context.borderSubtle),
               _ExportTile(
                 icon: Icons.description_outlined,
-                color: AppColors.primary,
+                color: context.textPrimary,
                 title: 'CSV İşlem Dökümü (.csv)',
                 subtitle: 'Türkçe karakter uyumlu (UTF-8 BOM) ham tablo',
                 onTap: () => _runExport('csv'),
@@ -252,7 +256,7 @@ class _ExportTile extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
+                color: context.surfaceLowColor,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: color, size: 22),
@@ -266,10 +270,10 @@ class _ExportTile extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -277,19 +281,19 @@ class _ExportTile extends StatelessWidget {
                     subtitle,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(
+            Icon(
               Icons.ios_share_outlined,
               size: 18,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ],
         ),

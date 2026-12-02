@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../core/constants/app_colors.dart';
+import '../core/theme/theme_colors.dart';
 
 /// Uygulama genelinde kullanılan ortak widget'lar
 
@@ -21,10 +21,10 @@ class GlassCard extends StatelessWidget {
     return Container(
       padding: padding ?? const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.cardDark.withValues(alpha: 0.7),
+        color: context.cardColor.withValues(alpha: context.isDark ? 0.8 : 0.9),
         borderRadius: BorderRadius.circular(borderRadius ?? 16),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.1),
+          color: context.borderSubtle.withValues(alpha: 0.6),
         ),
       ),
       child: child,
@@ -48,7 +48,7 @@ class AnimatedCurrencyText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sign = showSign ? (amount >= 0 ? '+' : '') : '';
-    final color = amount >= 0 ? AppColors.income : AppColors.expense;
+    final color = amount >= 0 ? context.accentGreen : context.accentRed;
 
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: amount),

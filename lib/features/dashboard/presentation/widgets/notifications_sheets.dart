@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── Bütçeyi Güncelle Dialogu ──────────────────────────────────────────────────
 
@@ -13,33 +13,34 @@ Future<void> showNotificationsUpdateBudgetDialog({
   return showDialog(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: dialogContext.cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text(
+      title: Text(
         'Yemek & Sosyal Bütçesi',
         style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w700,
-          color: AppColors.onSurface,
+          color: dialogContext.textPrimary,
         ),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Aylık harcama tavanını güncelleyerek bütçe aşım alarmını yeniden yapılandırın.',
-            style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            style: TextStyle(fontSize: 13, color: dialogContext.textMuted),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: ctrl,
             keyboardType: TextInputType.number,
             autofocus: true,
+            style: TextStyle(color: dialogContext.textPrimary),
             decoration: InputDecoration(
               prefixText: '₺ ',
               filled: true,
-              fillColor: AppColors.surfaceContainerLow,
+              fillColor: dialogContext.surfaceLowColor,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -51,15 +52,15 @@ Future<void> showNotificationsUpdateBudgetDialog({
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: const Text(
+          child: Text(
             'Vazgeç',
-            style: TextStyle(color: AppColors.onSurfaceVariant),
+            style: TextStyle(color: dialogContext.textMuted),
           ),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.onSurface,
-            foregroundColor: Colors.white,
+            backgroundColor: dialogContext.primaryButtonBg,
+            foregroundColor: dialogContext.primaryButtonFg,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
             ),
@@ -90,11 +91,11 @@ Future<void> showNotificationsUpdateBudgetDialog({
 Future<void> showNotificationsInspectExpensesSheet(BuildContext context) {
   return showModalBottomSheet(
     context: context,
-    backgroundColor: AppColors.surfaceContainerLowest,
+    backgroundColor: context.cardColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (_) => Padding(
+    builder: (sheetCtx) => Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -104,11 +105,11 @@ Future<void> showNotificationsInspectExpensesSheet(BuildContext context) {
             height: 4,
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: AppColors.outlineVariant,
+              color: sheetCtx.borderSubtle,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
@@ -119,11 +120,11 @@ Future<void> showNotificationsInspectExpensesSheet(BuildContext context) {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: sheetCtx.textPrimary,
                   ),
                 ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Flexible(
                 flex: 0,
                 child: Text(
@@ -133,7 +134,7 @@ Future<void> showNotificationsInspectExpensesSheet(BuildContext context) {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.error,
+                    color: sheetCtx.accentRed,
                   ),
                 ),
               ),
@@ -171,7 +172,7 @@ Future<void> showNotificationsPreferencesSheet(BuildContext context) {
 
   return showModalBottomSheet(
     context: context,
-    backgroundColor: AppColors.surfaceContainerLowest,
+    backgroundColor: context.cardColor,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -189,65 +190,81 @@ Future<void> showNotificationsPreferencesSheet(BuildContext context) {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
+                  color: ctx.borderSubtle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-            const Text(
+            Text(
               'Bildirim Tercihleri & Eşikler',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: ctx.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Hangi durumlarda anlık push uyarısı ve sesli bildirim almak istediğinizi belirleyin.',
-              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+              style: TextStyle(fontSize: 13, color: ctx.textMuted),
             ),
             const SizedBox(height: 16),
             SwitchListTile(
               value: p1,
               contentPadding: EdgeInsets.zero,
-              activeTrackColor: AppColors.secondary,
-              title: const Text('Bütçe Aşım Alarmları (%80 & %100)'),
-              subtitle: const Text(
+              activeTrackColor: ctx.accentGreen,
+              title: Text(
+                'Bütçe Aşım Alarmları (%80 & %100)',
+                style: TextStyle(color: ctx.textPrimary),
+              ),
+              subtitle: Text(
                 'Kategori harcama tavanına yaklaşıldığında uyar',
+                style: TextStyle(color: ctx.textMuted),
               ),
               onChanged: (v) => setSheetState(() => p1 = v),
             ),
-            const Divider(),
+            Divider(color: ctx.borderSubtle),
             SwitchListTile(
               value: p2,
               contentPadding: EdgeInsets.zero,
-              activeTrackColor: AppColors.secondary,
-              title: const Text('Kredi ve Fatura Hatırlatıcıları'),
-              subtitle: const Text(
+              activeTrackColor: ctx.accentGreen,
+              title: Text(
+                'Kredi ve Fatura Hatırlatıcıları',
+                style: TextStyle(color: ctx.textPrimary),
+              ),
+              subtitle: Text(
                 'Son ödeme gününden 3 gün ve 1 gün önce bildir',
+                style: TextStyle(color: ctx.textMuted),
               ),
               onChanged: (v) => setSheetState(() => p2 = v),
             ),
-            const Divider(),
+            Divider(color: ctx.borderSubtle),
             SwitchListTile(
               value: p3,
               contentPadding: EdgeInsets.zero,
-              activeTrackColor: AppColors.secondary,
-              title: const Text('Haftalık Tasarruf Özeti'),
-              subtitle: const Text(
+              activeTrackColor: ctx.accentGreen,
+              title: Text(
+                'Haftalık Tasarruf Özeti',
+                style: TextStyle(color: ctx.textPrimary),
+              ),
+              subtitle: Text(
                 'Her Pazartesi sabahı analiz raporu gönder',
+                style: TextStyle(color: ctx.textMuted),
               ),
               onChanged: (v) => setSheetState(() => p3 = v),
             ),
-            const Divider(),
+            Divider(color: ctx.borderSubtle),
             SwitchListTile(
               value: p4,
               contentPadding: EdgeInsets.zero,
-              activeTrackColor: AppColors.secondary,
-              title: const Text('Gece Sessiz Modu (00:00 - 08:00)'),
-              subtitle: const Text(
+              activeTrackColor: ctx.accentGreen,
+              title: Text(
+                'Gece Sessiz Modu (00:00 - 08:00)',
+                style: TextStyle(color: ctx.textPrimary),
+              ),
+              subtitle: Text(
                 'Acil durumlar dışında bildirimleri sessize al',
+                style: TextStyle(color: ctx.textMuted),
               ),
               onChanged: (v) => setSheetState(() => p4 = v),
             ),
@@ -256,8 +273,8 @@ Future<void> showNotificationsPreferencesSheet(BuildContext context) {
               width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.onSurface,
-                  foregroundColor: Colors.white,
+                  backgroundColor: ctx.primaryButtonBg,
+                  foregroundColor: ctx.primaryButtonFg,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -294,7 +311,7 @@ Future<void> showNotificationsMoreMenu({
 }) {
   return showModalBottomSheet(
     context: context,
-    backgroundColor: AppColors.surfaceContainerLowest,
+    backgroundColor: context.cardColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -308,7 +325,7 @@ Future<void> showNotificationsMoreMenu({
             height: 4,
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
-              color: AppColors.outlineVariant,
+              color: sheetContext.borderSubtle,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -367,17 +384,17 @@ class NotificationsMoreMenuRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
           child: Row(
             children: [
-              Icon(icon, size: 22, color: AppColors.onSurfaceVariant),
+              Icon(icon, size: 22, color: context.textMuted),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
@@ -416,17 +433,18 @@ class NotificationsExpensePreviewRow extends StatelessWidget {
                   merchant,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
+                    color: context.textPrimary,
                   ),
                 ),
                 Text(
                   date,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.onSurfaceVariant,
+                  style: TextStyle(
+                    color: context.textMuted,
                     fontSize: 12,
                   ),
                 ),
@@ -440,7 +458,11 @@ class NotificationsExpensePreviewRow extends StatelessWidget {
               amount,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                color: context.textPrimary,
+              ),
             ),
           ),
         ],

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import '../providers/subscriptions_provider.dart';
 import '../../transactions/providers/account_provider.dart';
 import 'widgets/add_sub_account_sheet.dart';
@@ -157,11 +157,11 @@ class _AddSubscriptionScreenState
       lastDate: DateTime.now().add(const Duration(days: 365)),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: AppColors.onSurface,
-            onPrimary: Colors.white,
-            surface: AppColors.surfaceContainerLowest,
-          ),
+          colorScheme: Theme.of(ctx).colorScheme.copyWith(
+                primary: ctx.primaryButtonBg,
+                onPrimary: ctx.primaryButtonFg,
+                surface: ctx.cardColor,
+              ),
         ),
         child: child!,
       ),
@@ -270,7 +270,7 @@ class _AddSubscriptionScreenState
     }
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       appBar: _buildAppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -333,14 +333,14 @@ class _AddSubscriptionScreenState
               const SizedBox(height: 12),
 
               // 6. Alt not
-              const Center(
+              Center(
                 child: Text(
                   'Abonelik istediğiniz an dondurulabilir veya iptal edilebilir.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11,
                     letterSpacing: 0.3,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -353,12 +353,12 @@ class _AddSubscriptionScreenState
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: AppColors.surface.withValues(alpha: 0.90),
+      backgroundColor: context.bgColor.withValues(alpha: 0.90),
       elevation: 0,
       scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
       leading: IconButton(
-        icon: const Icon(Icons.close, size: 24, color: AppColors.onSurface),
+        icon: Icon(Icons.close, size: 24, color: context.textPrimary),
         onPressed: () => Navigator.of(context).pop(),
         tooltip: 'Kapat',
       ),
@@ -366,11 +366,11 @@ class _AddSubscriptionScreenState
         widget.itemToEdit != null ? 'Aboneliği Düzenle' : 'Yeni Abonelik',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       centerTitle: true,
@@ -380,11 +380,11 @@ class _AddSubscriptionScreenState
           child: Container(
             width: 32,
             height: 32,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.onSurface,
+              color: context.primaryButtonBg,
             ),
-            child: const Icon(Icons.person, size: 18, color: Colors.white),
+            child: Icon(Icons.person, size: 18, color: context.primaryButtonFg),
           ),
         ),
       ],

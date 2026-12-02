@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── 2. Tutar Hero Kartı ───────────────────────────────────────────────────────
 
@@ -21,7 +22,7 @@ class AddSubAmountCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -37,7 +38,7 @@ class AddSubAmountCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'ABONELİK TUTARI',
                   maxLines: 1,
@@ -46,7 +47,7 @@ class AddSubAmountCard extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.6,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -55,7 +56,7 @@ class AddSubAmountCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
+                  color: context.surfaceLowColor,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
@@ -64,20 +65,20 @@ class AddSubAmountCard extends StatelessWidget {
                     Container(
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.secondary,
+                        color: context.accentGreen,
                       ),
                     ),
                     const SizedBox(width: 5),
-                    const Text(
+                    Text(
                       '₺ TRY',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                   ],
@@ -93,13 +94,13 @@ class AddSubAmountCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              const Text(
+              Text(
                 '₺',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 32,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(width: 4),
@@ -111,20 +112,20 @@ class AddSubAmountCard extends StatelessWidget {
                     textAlign: TextAlign.center,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 38,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -1.0,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       border: InputBorder.none,
                       hintText: '0,00',
                       hintStyle: TextStyle(
                         fontSize: 38,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.outlineVariant,
+                        color: context.borderSubtle,
                       ),
                       isDense: true,
                       contentPadding: EdgeInsets.zero,
@@ -140,7 +141,7 @@ class AddSubAmountCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -191,7 +192,7 @@ class _CyclePill extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.onSurface : Colors.transparent,
+          color: isSelected ? context.primaryButtonBg : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           boxShadow: isSelected
               ? [
@@ -214,7 +215,8 @@ class _CyclePill extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
+                  color:
+                      isSelected ? context.primaryButtonFg : context.textMuted,
                 ),
               ),
             ),
@@ -225,17 +227,21 @@ class _CyclePill extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: AppColors.secondaryContainer,
+                    color: context.isDark && !isSelected
+                        ? context.accentGreen.withValues(alpha: 0.16)
+                        : AppColors.secondaryContainer,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     badge!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.secondary,
+                      color: context.isDark && !isSelected
+                          ? context.accentGreen
+                          : AppColors.secondary,
                     ),
                   ),
                 ),

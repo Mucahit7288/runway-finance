@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../providers/debts_provider.dart';
 
@@ -28,7 +29,7 @@ class DebtSummarySection extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -44,7 +45,7 @@ class DebtSummarySection extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'NET DENGE',
                       maxLines: 1,
@@ -53,7 +54,7 @@ class DebtSummarySection extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.6,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ),
@@ -65,8 +66,16 @@ class DebtSummarySection extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: isPositive
-                          ? AppColors.secondaryContainer.withValues(alpha: 0.35)
-                          : AppColors.errorContainer.withValues(alpha: 0.4),
+                          ? (context.isDark
+                              ? context.accentGreen.withValues(alpha: 0.16)
+                              : AppColors.secondaryContainer.withValues(
+                                  alpha: 0.35,
+                                ))
+                          : (context.isDark
+                              ? context.accentRed.withValues(alpha: 0.16)
+                              : AppColors.errorContainer.withValues(
+                                  alpha: 0.4,
+                                )),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -77,8 +86,8 @@ class DebtSummarySection extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: isPositive
-                            ? AppColors.secondary
-                            : AppColors.error,
+                            ? context.accentGreen
+                            : context.accentRed,
                       ),
                     ),
                   ),
@@ -94,15 +103,15 @@ class DebtSummarySection extends StatelessWidget {
                   fontSize: 32,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.5,
-                  color: isPositive ? AppColors.secondary : AppColors.error,
+                  color: isPositive ? context.accentGreen : context.accentRed,
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Alacaklar eksi Borçlar',
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
             ],
@@ -118,8 +127,10 @@ class DebtSummarySection extends StatelessWidget {
                 label: 'Alacaklar',
                 amount: state.totalReceivable,
                 icon: Icons.arrow_downward_outlined,
-                color: AppColors.secondary,
-                bgColor: AppColors.secondaryContainer.withValues(alpha: 0.25),
+                color: context.accentGreen,
+                bgColor: context.isDark
+                    ? context.accentGreen.withValues(alpha: 0.16)
+                    : AppColors.secondaryContainer.withValues(alpha: 0.25),
               ),
             ),
             const SizedBox(width: 10),
@@ -128,8 +139,10 @@ class DebtSummarySection extends StatelessWidget {
                 label: 'Borçlar',
                 amount: state.totalPayable,
                 icon: Icons.arrow_upward_outlined,
-                color: AppColors.error,
-                bgColor: AppColors.errorContainer.withValues(alpha: 0.35),
+                color: context.accentRed,
+                bgColor: context.isDark
+                    ? context.accentRed.withValues(alpha: 0.16)
+                    : AppColors.errorContainer.withValues(alpha: 0.35),
               ),
             ),
           ],
@@ -159,7 +172,7 @@ class _MiniSummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
@@ -186,10 +199,10 @@ class _MiniSummaryCard extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
                 Text(
@@ -234,7 +247,7 @@ class DebtFilterBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: context.surfaceLowColor,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -247,7 +260,7 @@ class DebtFilterBar extends StatelessWidget {
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
-                  color: isActive ? AppColors.onSurface : Colors.transparent,
+                  color: isActive ? context.primaryButtonBg : Colors.transparent,
                   borderRadius: BorderRadius.circular(9),
                 ),
                 alignment: Alignment.center,
@@ -258,7 +271,9 @@ class DebtFilterBar extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: isActive ? Colors.white : AppColors.onSurfaceVariant,
+                    color: isActive
+                        ? context.primaryButtonFg
+                        : context.textMuted,
                   ),
                 ),
               ),
@@ -300,15 +315,19 @@ class DebtCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDebt = item.isDebt;
-    final color = isDebt ? AppColors.error : AppColors.secondary;
+    final color = isDebt ? context.accentRed : context.accentGreen;
     final bgColor = isDebt
-        ? AppColors.errorContainer.withValues(alpha: 0.4)
-        : AppColors.secondaryContainer.withValues(alpha: 0.3);
+        ? (context.isDark
+            ? context.accentRed.withValues(alpha: 0.16)
+            : AppColors.errorContainer.withValues(alpha: 0.4))
+        : (context.isDark
+            ? context.accentGreen.withValues(alpha: 0.16)
+            : AppColors.secondaryContainer.withValues(alpha: 0.3));
     final days = item.daysUntilDue;
     final isUrgent = !item.isSettled && days != null && days <= 7;
 
     return Material(
-      color: AppColors.surfaceContainerLowest,
+      color: context.cardColor,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: () => _showDetailSheet(context),
@@ -365,8 +384,8 @@ class DebtCard extends StatelessWidget {
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                               color: item.isSettled
-                                  ? AppColors.onSurfaceVariant
-                                  : AppColors.onSurface,
+                                  ? context.textMuted
+                                  : context.textPrimary,
                               decoration: item.isSettled
                                   ? TextDecoration.lineThrough
                                   : null,
@@ -381,9 +400,9 @@ class DebtCard extends StatelessWidget {
                         item.note!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                         ),
                       ),
                     if (_dueDateText.isNotEmpty)
@@ -391,9 +410,11 @@ class DebtCard extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(
                           'Vade: $_dueDateText',
-                          style: const TextStyle(
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.onSurfaceVariant,
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -407,10 +428,14 @@ class DebtCard extends StatelessWidget {
                               Flexible(
                                 child: _Chip(
                                   label: 'Kapatıldı',
-                                  color: AppColors.secondary,
-                                  bg: AppColors.secondaryContainer.withValues(
-                                    alpha: 0.3,
-                                  ),
+                                  color: context.accentGreen,
+                                  bg: context.isDark
+                                      ? context.accentGreen.withValues(
+                                          alpha: 0.16,
+                                        )
+                                      : AppColors.secondaryContainer.withValues(
+                                          alpha: 0.3,
+                                        ),
                                 ),
                               ),
                             if (isUrgent)
@@ -418,8 +443,12 @@ class DebtCard extends StatelessWidget {
                                 child: _Chip(
                                   label:
                                       days == 0 ? 'Bugün!' : '$days gün kaldı',
-                                  color: AppColors.warning,
-                                  bg: AppColors.warning.withValues(alpha: 0.12),
+                                  color: context.isDark
+                                      ? AppColors.warning
+                                      : AppColors.onWarningContainer,
+                                  bg: AppColors.warning.withValues(
+                                    alpha: context.isDark ? 0.18 : 0.14,
+                                  ),
                                 ),
                               ),
                           ],
@@ -441,7 +470,7 @@ class DebtCard extends StatelessWidget {
                       fontFamily: 'Inter',
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: item.isSettled ? AppColors.onSurfaceVariant : color,
+                      color: item.isSettled ? context.textMuted : color,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -473,9 +502,18 @@ class DebtCard extends StatelessWidget {
   }
 
   void _showDetailSheet(BuildContext context) {
+    final accent = item.isDebt ? context.accentRed : context.accentGreen;
+    final avatarBg = item.isDebt
+        ? (context.isDark
+            ? context.accentRed.withValues(alpha: 0.16)
+            : AppColors.errorContainer.withValues(alpha: 0.4))
+        : (context.isDark
+            ? context.accentGreen.withValues(alpha: 0.16)
+            : AppColors.secondaryContainer.withValues(alpha: 0.3));
+
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -489,7 +527,7 @@ class DebtCard extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
+                  color: context.borderSubtle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -500,9 +538,7 @@ class DebtCard extends StatelessWidget {
               height: 56,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: item.isDebt
-                    ? AppColors.errorContainer.withValues(alpha: 0.4)
-                    : AppColors.secondaryContainer.withValues(alpha: 0.3),
+                color: avatarBg,
               ),
               alignment: Alignment.center,
               child: Text(
@@ -511,17 +547,17 @@ class DebtCard extends StatelessWidget {
                   fontFamily: 'Inter',
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: item.isDebt ? AppColors.error : AppColors.secondary,
+                  color: accent,
                 ),
               ),
             ),
             const SizedBox(height: 12),
             Text(
               item.personName,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
@@ -533,7 +569,7 @@ class DebtCard extends StatelessWidget {
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.5,
-                color: item.isDebt ? AppColors.error : AppColors.secondary,
+                color: accent,
               ),
             ),
             const SizedBox(height: 16),
@@ -564,10 +600,11 @@ class DebtCard extends StatelessWidget {
                 },
                 style: FilledButton.styleFrom(
                   backgroundColor: item.isSettled
-                      ? AppColors.surfaceContainer
-                      : AppColors.onSurface,
-                  foregroundColor:
-                      item.isSettled ? AppColors.onSurface : Colors.white,
+                      ? context.surfaceMidColor
+                      : context.primaryButtonBg,
+                  foregroundColor: item.isSettled
+                      ? context.textPrimary
+                      : context.primaryButtonFg,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -594,7 +631,7 @@ class DebtCard extends StatelessWidget {
   void _showActionsSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -608,7 +645,7 @@ class DebtCard extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
+                  color: context.borderSubtle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -616,10 +653,10 @@ class DebtCard extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               item.personName,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 16),
@@ -628,7 +665,7 @@ class DebtCard extends StatelessWidget {
               label: item.isSettled
                   ? 'Yeniden Aç'
                   : (item.isDebt ? 'Ödendi Olarak İşaretle' : 'Tahsil Edildi'),
-              color: AppColors.secondary,
+              color: context.accentGreen,
               onTap: () {
                 Navigator.pop(context);
                 onToggle();
@@ -637,7 +674,7 @@ class DebtCard extends StatelessWidget {
             _ActionTile(
               icon: Icons.delete_outline,
               label: 'Kaydı Sil',
-              color: AppColors.error,
+              color: context.accentRed,
               onTap: () {
                 Navigator.pop(context);
                 onDelete();
@@ -698,18 +735,18 @@ class _DetailRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: context.surfaceLowColor,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppColors.onSurfaceVariant),
+          Icon(icon, size: 18, color: context.textMuted),
           const SizedBox(width: 10),
           Text(
             '$label: ',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
           Expanded(
@@ -717,10 +754,10 @@ class _DetailRow extends StatelessWidget {
               value,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -798,31 +835,31 @@ class DebtEmptyState extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: AppColors.surfaceContainerLow,
+                color: context.surfaceLowColor,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.handshake_outlined,
                 size: 36,
-                color: AppColors.outlineVariant,
+                color: context.borderSubtle,
               ),
             ),
             const SizedBox(height: 14),
             Text(
               'Henüz $label yok',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Sağ üstteki + Ekle butonuyla\nyeni bir kayıt oluşturabilirsiniz.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
                 height: 1.5,
               ),
             ),
@@ -876,18 +913,18 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.outlineVariant,
+                color: context.borderSubtle,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Yeni Kayıt',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: context.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -896,7 +933,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -905,14 +942,14 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
                   label: 'Alacak',
                   icon: Icons.arrow_downward,
                   isActive: !_isDebt,
-                  color: AppColors.secondary,
+                  color: context.accentGreen,
                   onTap: () => setState(() => _isDebt = false),
                 ),
                 _TypeBtn(
                   label: 'Borç',
                   icon: Icons.arrow_upward,
                   isActive: _isDebt,
-                  color: AppColors.error,
+                  color: context.accentRed,
                   onTap: () => setState(() => _isDebt = true),
                 ),
               ],
@@ -941,7 +978,7 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
 
           // Vade tarihi
           Material(
-            color: AppColors.surfaceContainerLow,
+            color: context.surfaceLowColor,
             borderRadius: BorderRadius.circular(12),
             child: InkWell(
               onTap: () async {
@@ -961,10 +998,10 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.calendar_today_outlined,
                       size: 20,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -977,8 +1014,8 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
                         style: TextStyle(
                           fontSize: 14,
                           color: _dueDate == null
-                              ? AppColors.onSurfaceVariant
-                              : AppColors.onSurface,
+                              ? context.textMuted
+                              : context.textPrimary,
                         ),
                       ),
                     ),
@@ -1002,20 +1039,20 @@ class _AddDebtSheetState extends State<AddDebtSheet> {
           SizedBox(
             width: double.infinity,
             child: Material(
-              color: AppColors.onSurface,
+              color: context.primaryButtonBg,
               borderRadius: BorderRadius.circular(14),
               child: InkWell(
                 onTap: _save,
                 borderRadius: BorderRadius.circular(14),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Center(
                     child: Text(
                       'Kaydet',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: context.primaryButtonFg,
                       ),
                     ),
                   ),
@@ -1077,7 +1114,7 @@ class _TypeBtn extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isActive ? AppColors.onSurface : Colors.transparent,
+            color: isActive ? context.primaryButtonBg : Colors.transparent,
             borderRadius: BorderRadius.circular(9),
           ),
           child: Row(
@@ -1086,7 +1123,7 @@ class _TypeBtn extends StatelessWidget {
               Icon(
                 icon,
                 size: 16,
-                color: isActive ? Colors.white : AppColors.onSurfaceVariant,
+                color: isActive ? context.primaryButtonFg : context.textMuted,
               ),
               const SizedBox(width: 6),
               Flexible(
@@ -1097,7 +1134,9 @@ class _TypeBtn extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: isActive ? Colors.white : AppColors.onSurfaceVariant,
+                    color: isActive
+                        ? context.primaryButtonFg
+                        : context.textMuted,
                   ),
                 ),
               ),
@@ -1128,27 +1167,27 @@ class _SheetField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: context.surfaceLowColor,
         borderRadius: BorderRadius.circular(12),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: AppColors.onSurfaceVariant),
+          Icon(icon, size: 20, color: context.textMuted),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
               controller: controller,
               keyboardType: keyboardType,
-              style: const TextStyle(fontSize: 14, color: AppColors.onSurface),
+              style: TextStyle(fontSize: 14, color: context.textPrimary),
               decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: hint,
-                hintStyle: const TextStyle(color: AppColors.outlineVariant),
+                hintStyle: TextStyle(color: context.borderSubtle),
                 labelText: label,
-                labelStyle: const TextStyle(
+                labelStyle: TextStyle(
                   fontSize: 12,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
             ),

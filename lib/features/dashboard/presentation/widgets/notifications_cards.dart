@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import 'notifications_models.dart';
 
 // ── 1. Kritik Bütçe Aşımı Kartı ──────────────────────────────────────────────
@@ -32,11 +33,11 @@ class NotificationsCriticalCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.04),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -49,7 +50,7 @@ class NotificationsCriticalCard extends StatelessWidget {
           children: [
             Container(
               width: 5,
-              color: isOver ? AppColors.error : AppColors.secondary,
+              color: isOver ? context.accentRed : context.accentGreen,
             ),
             Expanded(
               child: Padding(
@@ -64,10 +65,16 @@ class NotificationsCriticalCard extends StatelessWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: (isOver
-                                    ? AppColors.errorContainer
-                                    : AppColors.secondaryContainer)
-                                .withValues(alpha: 0.6),
+                            color: isOver
+                                ? (context.isDark
+                                    ? context.accentRed.withValues(alpha: 0.16)
+                                    : AppColors.errorContainer
+                                        .withValues(alpha: 0.6))
+                                : (context.isDark
+                                    ? context.accentGreen
+                                        .withValues(alpha: 0.16)
+                                    : AppColors.secondaryContainer
+                                        .withValues(alpha: 0.6)),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
@@ -75,8 +82,9 @@ class NotificationsCriticalCard extends StatelessWidget {
                                 ? Icons.warning_amber_rounded
                                 : Icons.check_circle,
                             size: 22,
-                            color:
-                                isOver ? AppColors.error : AppColors.secondary,
+                            color: isOver
+                                ? context.accentRed
+                                : context.accentGreen,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -91,10 +99,10 @@ class NotificationsCriticalCard extends StatelessWidget {
                                       item.title,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.onSurface,
+                                        color: context.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -103,9 +111,9 @@ class NotificationsCriticalCard extends StatelessWidget {
                                     Container(
                                       width: 8,
                                       height: 8,
-                                      decoration: const BoxDecoration(
+                                      decoration: BoxDecoration(
                                         shape: BoxShape.circle,
-                                        color: AppColors.error,
+                                        color: context.accentRed,
                                       ),
                                     ),
                                   ],
@@ -116,9 +124,9 @@ class NotificationsCriticalCard extends StatelessWidget {
                                 item.timeLabel,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: AppColors.onSurfaceVariant,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ],
@@ -133,10 +141,10 @@ class NotificationsCriticalCard extends StatelessWidget {
                               shape: BoxShape.circle,
                               color: Colors.transparent,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.close,
                               size: 18,
-                              color: AppColors.onSurfaceVariant,
+                              color: context.textMuted,
                             ),
                           ),
                         ),
@@ -145,27 +153,27 @@ class NotificationsCriticalCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     RichText(
                       text: TextSpan(
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                           height: 1.5,
                         ),
                         children: [
                           const TextSpan(text: 'Bu ay belirlenen '),
                           TextSpan(
                             text: '₺${budgetLimit.toStringAsFixed(0)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                           const TextSpan(text: ' bütçesini '),
                           if (isOver) ...[
                             TextSpan(
                               text: '₺${overrun.toStringAsFixed(0)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.error,
+                                color: context.accentRed,
                               ),
                             ),
                             TextSpan(
@@ -173,11 +181,11 @@ class NotificationsCriticalCard extends StatelessWidget {
                                   ' aştınız (%${overrunPercent.toStringAsFixed(1)} kullanım). Kalan 18 gün için harcama kısıtlaması önerilir.',
                             ),
                           ] else ...[
-                            const TextSpan(
+                            TextSpan(
                               text:
                                   'kontrol altında tutuyorsunuz. Tebrikler!',
                               style: TextStyle(
-                                color: AppColors.secondary,
+                                color: context.accentGreen,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -197,9 +205,9 @@ class NotificationsCriticalCard extends StatelessWidget {
                                 'Kullanılan: ₺${spentAmount.toStringAsFixed(2).replaceAll('.', ',')}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: AppColors.onSurfaceVariant,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ),
@@ -215,8 +223,8 @@ class NotificationsCriticalCard extends StatelessWidget {
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: isOver
-                                      ? AppColors.error
-                                      : AppColors.secondary,
+                                      ? context.accentRed
+                                      : context.accentGreen,
                                 ),
                               ),
                             ),
@@ -233,7 +241,7 @@ class NotificationsCriticalCard extends StatelessWidget {
                                     : overrunPercent.round().clamp(1, 100),
                                 child: Container(
                                   height: 8,
-                                  color: AppColors.secondary,
+                                  color: context.accentGreen,
                                 ),
                               ),
                               if (isOver)
@@ -241,7 +249,7 @@ class NotificationsCriticalCard extends StatelessWidget {
                                   flex: 15,
                                   child: Container(
                                     height: 8,
-                                    color: AppColors.error,
+                                    color: context.accentRed,
                                   ),
                                 ),
                             ],
@@ -296,11 +304,11 @@ class NotificationsLoanReminderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.04),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -311,7 +319,7 @@ class NotificationsLoanReminderCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(width: 5, color: AppColors.secondary),
+            Container(width: 5, color: context.accentGreen),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -325,14 +333,16 @@ class NotificationsLoanReminderCard extends StatelessWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: AppColors.secondaryContainer
-                                .withValues(alpha: 0.5),
+                            color: context.isDark
+                                ? context.accentGreen.withValues(alpha: 0.16)
+                                : AppColors.secondaryContainer
+                                    .withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.real_estate_agent,
                             size: 22,
-                            color: AppColors.secondary,
+                            color: context.accentGreen,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -347,10 +357,10 @@ class NotificationsLoanReminderCard extends StatelessWidget {
                                       item.title,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.onSurface,
+                                        color: context.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -359,9 +369,9 @@ class NotificationsLoanReminderCard extends StatelessWidget {
                                     Container(
                                       width: 8,
                                       height: 8,
-                                      decoration: const BoxDecoration(
+                                      decoration: BoxDecoration(
                                         shape: BoxShape.circle,
-                                        color: AppColors.secondary,
+                                        color: context.accentGreen,
                                       ),
                                     ),
                                   ],
@@ -372,45 +382,45 @@ class NotificationsLoanReminderCard extends StatelessWidget {
                                 item.timeLabel,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.secondary,
+                                  color: context.accentGreen,
                                 ),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           '2 sa önce',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.onSurfaceVariant,
+                            color: context.textMuted,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 10),
                     RichText(
-                      text: const TextSpan(
+                      text: TextSpan(
                         style: TextStyle(
                           fontSize: 14,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                           height: 1.5,
                         ),
                         children: [
-                          TextSpan(text: 'Garanti BBVA 33. taksit tutarı ('),
+                          const TextSpan(text: 'Garanti BBVA 33. taksit tutarı ('),
                           TextSpan(
                             text: '₺18.240,00',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
-                          TextSpan(
+                          const TextSpan(
                             text:
                                 ') 3 gün sonra (15 Kasım) tahsil edilecek.',
                           ),
@@ -421,18 +431,18 @@ class NotificationsLoanReminderCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerLow,
+                        color: context.surfaceLowColor,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.account_balance_wallet_outlined,
                             size: 20,
-                            color: AppColors.onSurfaceVariant,
+                            color: context.textMuted,
                           ),
                           const SizedBox(width: 10),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -443,7 +453,7 @@ class NotificationsLoanReminderCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
-                                    color: AppColors.onSurface,
+                                    color: context.textPrimary,
                                   ),
                                 ),
                                 Text(
@@ -452,14 +462,14 @@ class NotificationsLoanReminderCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: AppColors.onSurfaceVariant,
+                                    color: context.textMuted,
                                   ),
                                 ),
                               ],
                             ),
                           ),
                           const SizedBox(width: 8),
-                          const Row(
+                          Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
@@ -469,14 +479,14 @@ class NotificationsLoanReminderCard extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.secondary,
+                                  color: context.accentGreen,
                                 ),
                               ),
-                              SizedBox(width: 3),
+                              const SizedBox(width: 3),
                               Icon(
                                 Icons.check_circle,
                                 size: 15,
-                                color: AppColors.secondary,
+                                color: context.accentGreen,
                               ),
                             ],
                           ),
@@ -566,11 +576,11 @@ class NotificationsSubscriptionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -585,13 +595,13 @@ class NotificationsSubscriptionCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainer,
+                  color: context.surfaceMidColor,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.subscriptions_outlined,
                   size: 22,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -603,19 +613,19 @@ class NotificationsSubscriptionCard extends StatelessWidget {
                       item.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                     Text(
                       item.timeLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -625,22 +635,22 @@ class NotificationsSubscriptionCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           RichText(
-            text: const TextSpan(
+            text: TextSpan(
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
                 height: 1.5,
               ),
               children: [
-                TextSpan(text: 'Yarın '),
+                const TextSpan(text: 'Yarın '),
                 TextSpan(
                   text: '₺89,99',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
-                TextSpan(
+                const TextSpan(
                   text: ' tutarındaki aylık yenileme ücreti tahsil edilecek.',
                 ),
               ],
@@ -656,18 +666,18 @@ class NotificationsSubscriptionCard extends StatelessWidget {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainer,
+                    color: context.surfaceMidColor,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.credit_card_outlined,
                         size: 15,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
-                      SizedBox(width: 5),
+                      const SizedBox(width: 5),
                       Flexible(
                         child: Text(
                           'Mastercard (•••• 8821)',
@@ -675,7 +685,7 @@ class NotificationsSubscriptionCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.onSurface,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -694,7 +704,7 @@ class NotificationsSubscriptionCard extends StatelessWidget {
                       ),
                     );
                   },
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
@@ -705,14 +715,14 @@ class NotificationsSubscriptionCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.onSurface,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
                       Icon(
                         Icons.chevron_right,
                         size: 16,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ],
                   ),
@@ -738,11 +748,11 @@ class NotificationsInsightCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -757,13 +767,15 @@ class NotificationsInsightCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.secondaryContainer.withValues(alpha: 0.4),
+                  color: context.isDark
+                      ? context.accentGreen.withValues(alpha: 0.16)
+                      : AppColors.secondaryContainer.withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.insights,
                   size: 22,
-                  color: AppColors.secondary,
+                  color: context.accentGreen,
                 ),
               ),
               const SizedBox(width: 12),
@@ -775,19 +787,19 @@ class NotificationsInsightCard extends StatelessWidget {
                       item.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                     Text(
                       item.timeLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -797,30 +809,30 @@ class NotificationsInsightCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           RichText(
-            text: const TextSpan(
+            text: TextSpan(
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
                 height: 1.5,
               ),
               children: [
-                TextSpan(text: 'Geçen haftaya göre '),
+                const TextSpan(text: 'Geçen haftaya göre '),
                 TextSpan(
                   text: '%14 daha az',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.secondary,
+                    color: context.accentGreen,
                   ),
                 ),
-                TextSpan(text: ' harcadınız ve toplam '),
+                const TextSpan(text: ' harcadınız ve toplam '),
                 TextSpan(
                   text: '₺1.420',
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.secondary,
+                    color: context.accentGreen,
                   ),
                 ),
-                TextSpan(
+                const TextSpan(
                   text: ' tasarruf ettiniz! Harika bir disiplin sergilediniz.',
                 ),
               ],
@@ -831,35 +843,39 @@ class NotificationsInsightCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              const _InsightChip(
+              _InsightChip(
                 icon: Icons.trending_up,
                 label: '+₺1.420 Tasarruf',
-                bgColor: AppColors.secondaryContainer,
-                fgColor: AppColors.secondary,
+                bgColor: context.isDark
+                    ? context.accentGreen.withValues(alpha: 0.18)
+                    : AppColors.secondaryContainer,
+                fgColor: context.accentGreen,
               ),
               _InsightChip(
                 icon: Icons.arrow_downward,
                 label: '%14 Düşüş',
-                bgColor: AppColors.secondaryContainer.withValues(alpha: 0.4),
-                fgColor: AppColors.secondary,
+                bgColor: context.isDark
+                    ? context.accentGreen.withValues(alpha: 0.12)
+                    : AppColors.secondaryContainer.withValues(alpha: 0.4),
+                fgColor: context.accentGreen,
               ),
             ],
           ),
           const SizedBox(height: 12),
           Material(
-            color: AppColors.surfaceContainer,
+            color: context.surfaceMidColor,
             borderRadius: BorderRadius.circular(12),
             child: InkWell(
               onTap: () {
                 showModalBottomSheet(
                   context: context,
-                  backgroundColor: AppColors.surfaceContainerLowest,
+                  backgroundColor: context.cardColor,
                   shape: const RoundedRectangleBorder(
                     borderRadius: BorderRadius.vertical(
                       top: Radius.circular(24),
                     ),
                   ),
-                  builder: (_) => Padding(
+                  builder: (sheetCtx) => Padding(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -869,22 +885,23 @@ class NotificationsInsightCard extends StatelessWidget {
                           height: 4,
                           margin: const EdgeInsets.only(bottom: 16),
                           decoration: BoxDecoration(
-                            color: AppColors.outlineVariant,
+                            color: sheetCtx.borderSubtle,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                        const Text(
+                        Text(
                           'Haftalık Tasarruf Özeti',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
+                            color: sheetCtx.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'Tasarruf edilen toplam ₺1.420,00 bütçe hedeflerinize eklendi. Tebrikler!',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.onSurfaceVariant),
+                          style: TextStyle(color: sheetCtx.textMuted),
                         ),
                       ],
                     ),
@@ -898,15 +915,15 @@ class NotificationsInsightCard extends StatelessWidget {
                   vertical: 10,
                   horizontal: 12,
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
                       Icons.analytics_outlined,
                       size: 18,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
-                    SizedBox(width: 6),
+                    const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         'Raporu Görüntüle',
@@ -915,7 +932,7 @@ class NotificationsInsightCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.onSurface,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
@@ -986,11 +1003,11 @@ class NotificationsSecurityCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1005,13 +1022,13 @@ class NotificationsSecurityCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainer,
+                  color: context.surfaceMidColor,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.phonelink_lock_outlined,
                   size: 20,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1023,19 +1040,19 @@ class NotificationsSecurityCard extends StatelessWidget {
                       item.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                     Text(
                       item.timeLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
@@ -1046,9 +1063,9 @@ class NotificationsSecurityCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             item.body,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
               height: 1.5,
             ),
           ),
@@ -1075,7 +1092,7 @@ class NotificationsActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isPrimary ? AppColors.onSurface : AppColors.surfaceContainer,
+      color: isPrimary ? context.primaryButtonBg : context.surfaceMidColor,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: () {
@@ -1094,7 +1111,7 @@ class NotificationsActionButton extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: isPrimary ? Colors.white : AppColors.onSurface,
+                color: isPrimary ? context.primaryButtonFg : context.textPrimary,
               ),
             ),
           ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import 'widgets/two_factor_recovery_sheet.dart';
 import 'widgets/two_factor_step_download.dart';
 import 'widgets/two_factor_step_indicator.dart';
@@ -96,7 +97,7 @@ class _TwoFactorSetupScreenState extends State<TwoFactorSetupScreen> {
   void _showToast(String msg, {bool success = true}) {
     _toastEntry?.remove();
     _toastEntry = OverlayEntry(
-      builder: (_) => Positioned(
+      builder: (overlayCtx) => Positioned(
         top: 72,
         left: 20,
         right: 20,
@@ -106,7 +107,7 @@ class _TwoFactorSetupScreenState extends State<TwoFactorSetupScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
-                color: success ? AppColors.onSurface : AppColors.error,
+                color: success ? overlayCtx.primaryButtonBg : AppColors.error,
                 borderRadius: BorderRadius.circular(99),
                 boxShadow: [
                   BoxShadow(
@@ -122,7 +123,7 @@ class _TwoFactorSetupScreenState extends State<TwoFactorSetupScreen> {
                   Icon(
                     success ? Icons.check_circle : Icons.error_outline,
                     size: 18,
-                    color: success ? const Color(0xFF6FFBBE) : Colors.white,
+                    color: success ? overlayCtx.accentGreen : Colors.white,
                   ),
                   const SizedBox(width: 8),
                   Flexible(
@@ -130,11 +131,12 @@ class _TwoFactorSetupScreenState extends State<TwoFactorSetupScreen> {
                       msg,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: Colors.white,
+                        color:
+                            success ? overlayCtx.primaryButtonFg : Colors.white,
                       ),
                     ),
                   ),
@@ -192,8 +194,8 @@ class _TwoFactorSetupScreenState extends State<TwoFactorSetupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: _buildAppBar(),
+      backgroundColor: context.bgColor,
+      appBar: _buildAppBar(context),
       body: SafeArea(
         child: Column(
           children: [
@@ -241,18 +243,17 @@ class _TwoFactorSetupScreenState extends State<TwoFactorSetupScreen> {
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
     return AppBar(
-      backgroundColor:
-          AppColors.surfaceContainerLowest.withValues(alpha: 0.9),
+      backgroundColor: context.cardColor.withValues(alpha: 0.9),
       elevation: 0,
       scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: AppColors.onSurface),
+        icon: Icon(Icons.arrow_back, color: context.textPrimary),
         onPressed: () => Navigator.of(context).pop(),
       ),
-      title: const Text(
+      title: Text(
         'İki Adımlı Doğrulama Kurulumu',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -260,7 +261,7 @@ class _TwoFactorSetupScreenState extends State<TwoFactorSetupScreen> {
           fontFamily: 'Inter',
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       titleSpacing: 0,
@@ -270,11 +271,11 @@ class _TwoFactorSetupScreenState extends State<TwoFactorSetupScreen> {
           child: Container(
             width: 32,
             height: 32,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.onSurface,
+              color: context.primaryButtonBg,
             ),
-            child: const Icon(Icons.person, size: 18, color: Colors.white),
+            child: Icon(Icons.person, size: 18, color: context.primaryButtonFg),
           ),
         ),
       ],

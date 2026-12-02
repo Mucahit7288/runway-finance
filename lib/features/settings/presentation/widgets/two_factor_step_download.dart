@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── ADIM 1: Authenticator Uygulaması İndir ───────────────────────────────────
 
@@ -39,11 +39,12 @@ class TwoFactorStepDownload extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
+                color:
+                    Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.03),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -56,29 +57,29 @@ class TwoFactorStepDownload extends StatelessWidget {
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
+                    color: context.surfaceLowColor,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Icon(Icons.shield_outlined,
-                      size: 32, color: AppColors.onSurface),
+                  child: Icon(Icons.shield_outlined,
+                      size: 32, color: context.textPrimary),
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Authenticator ile 2FA',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Hesabınızı iki adımlı doğrulama ile koruyun. Kurulum sadece birkaç dakika sürer.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                     height: 1.4,
                   ),
                 ),
@@ -92,11 +93,12 @@ class TwoFactorStepDownload extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
+                color:
+                    Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.03),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -105,19 +107,18 @@ class TwoFactorStepDownload extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Bir Uygulama İndirin',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Aşağıdaki uygulamalardan birini indirin, ardından devam edin.',
-                style:
-                    TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+                style: TextStyle(fontSize: 13, color: context.textMuted),
               ),
               const SizedBox(height: 12),
               ...apps.map(
@@ -127,7 +128,7 @@ class TwoFactorStepDownload extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
+                      color: context.surfaceLowColor,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -150,19 +151,19 @@ class TwoFactorStepDownload extends StatelessWidget {
                                 a.$1,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.onSurface,
+                                  color: context.textPrimary,
                                 ),
                               ),
                               Text(
                                 a.$2,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: AppColors.onSurfaceVariant,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ],
@@ -173,15 +174,15 @@ class TwoFactorStepDownload extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceContainer,
+                            color: context.surfaceMidColor,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text(
+                          child: Text(
                             'İndir',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                         ),
@@ -221,7 +222,7 @@ class TwoFactorPrimaryBtn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.onSurface,
+      color: context.primaryButtonBg,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: () {
@@ -237,7 +238,7 @@ class TwoFactorPrimaryBtn extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 20, color: Colors.white),
+                Icon(icon, size: 20, color: context.primaryButtonFg),
                 const SizedBox(width: 8),
               ],
               Flexible(
@@ -245,10 +246,10 @@ class TwoFactorPrimaryBtn extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: context.primaryButtonFg,
                   ),
                 ),
               ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../transactions/providers/account_provider.dart';
 
@@ -17,7 +18,7 @@ void showAddSubAccountPickerSheet({
   if (accounts.isEmpty) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -29,32 +30,32 @@ void showAddSubAccountPickerSheet({
             Container(
               width: 48,
               height: 48,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.surfaceContainerHigh,
+                color: Theme.of(ctx).colorScheme.surfaceContainerHigh,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.account_balance_wallet_outlined,
                 size: 24,
-                color: AppColors.onSurfaceVariant,
+                color: ctx.textMuted,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Henüz Hesap Eklenmedi',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: AppColors.onSurface,
+                color: ctx.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Abonelik ödemelerinizi takip edebilmek ve bakiyeden otomatik düşebilmek için lütfen önce Cüzdan sekmesinden bir hesap ekleyin.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.onSurfaceVariant,
+                color: ctx.textMuted,
               ),
             ),
             const SizedBox(height: 24),
@@ -62,8 +63,8 @@ void showAddSubAccountPickerSheet({
               width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.onSurface,
-                  foregroundColor: Colors.white,
+                  backgroundColor: ctx.primaryButtonBg,
+                  foregroundColor: ctx.primaryButtonFg,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -82,7 +83,7 @@ void showAddSubAccountPickerSheet({
 
   showModalBottomSheet(
     context: context,
-    backgroundColor: AppColors.surfaceContainerLowest,
+    backgroundColor: context.cardColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -98,7 +99,7 @@ void showAddSubAccountPickerSheet({
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Ödeme Yapılacak Hesabı Seçin',
                       maxLines: 1,
@@ -106,26 +107,26 @@ void showAddSubAccountPickerSheet({
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: ctx.textPrimary,
                       ),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: Icon(Icons.close, size: 20, color: ctx.textPrimary),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppColors.surfaceVariant),
+            Divider(height: 1, color: ctx.borderSubtle),
             Flexible(
               child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: accounts.length,
-                separatorBuilder: (_, _) => const Divider(
+                separatorBuilder: (_, _) => Divider(
                   height: 1,
                   indent: 64,
-                  color: AppColors.surfaceVariant,
+                  color: ctx.borderSubtle,
                 ),
                 itemBuilder: (_, i) {
                   final acc = accounts[i];
@@ -137,11 +138,12 @@ void showAddSubAccountPickerSheet({
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: isSelected
-                            ? AppColors.secondaryFixed
-                            : AppColors.surfaceContainerHigh,
+                            ? (ctx.isDark
+                                ? ctx.accentGreen.withValues(alpha: 0.2)
+                                : AppColors.secondaryFixed)
+                            : Theme.of(ctx).colorScheme.surfaceContainerHigh,
                       ),
-                      child:
-                          Icon(acc.icon, size: 20, color: AppColors.onSurface),
+                      child: Icon(acc.icon, size: 20, color: ctx.textPrimary),
                     ),
                     title: Text(
                       acc.name,
@@ -151,16 +153,16 @@ void showAddSubAccountPickerSheet({
                         fontSize: 15,
                         fontWeight:
                             isSelected ? FontWeight.w600 : FontWeight.w500,
-                        color: AppColors.onSurface,
+                        color: ctx.textPrimary,
                       ),
                     ),
                     subtitle: Text(
                       acc.type,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.onSurfaceVariant,
+                        color: ctx.textMuted,
                       ),
                     ),
                     trailing: Row(
@@ -176,15 +178,18 @@ void showAddSubAccountPickerSheet({
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: isSelected
-                                  ? AppColors.secondary
-                                  : AppColors.onSurface,
+                                  ? ctx.accentGreen
+                                  : ctx.textPrimary,
                             ),
                           ),
                         ),
                         if (isSelected) ...[
                           const SizedBox(width: 8),
-                          const Icon(Icons.check_circle,
-                              size: 18, color: AppColors.secondary),
+                          Icon(
+                            Icons.check_circle,
+                            size: 18,
+                            color: ctx.accentGreen,
+                          ),
                         ],
                       ],
                     ),

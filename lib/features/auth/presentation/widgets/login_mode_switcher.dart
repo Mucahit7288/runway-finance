@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── 1. Logo & Marka Başlığı ──────────────────────────────────────────────────
 
@@ -17,7 +17,7 @@ class LoginBrandHeader extends StatelessWidget {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: AppColors.onSurface,
+            color: context.primaryButtonBg,
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
@@ -27,14 +27,14 @@ class LoginBrandHeader extends StatelessWidget {
               ),
             ],
           ),
-          child: const Icon(
+          child: Icon(
             Icons.account_balance_wallet,
-            color: Colors.white,
+            color: context.primaryButtonFg,
             size: 24,
           ),
         ),
         const SizedBox(width: 12),
-        const Flexible(
+        Flexible(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -47,7 +47,7 @@ class LoginBrandHeader extends StatelessWidget {
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
               Text(
@@ -58,7 +58,7 @@ class LoginBrandHeader extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.5,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
             ],
@@ -86,7 +86,7 @@ class LoginModeSwitcher extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerHigh,
+        color: context.surfaceMidColor,
         borderRadius: BorderRadius.circular(50),
       ),
       child: Row(
@@ -141,7 +141,7 @@ class _TabPill extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.onSurface : Colors.transparent,
+          color: isSelected ? context.primaryButtonBg : Colors.transparent,
           borderRadius: BorderRadius.circular(50),
           boxShadow: isSelected
               ? [
@@ -159,7 +159,7 @@ class _TabPill extends StatelessWidget {
             Icon(
               icon,
               size: 15,
-              color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
+              color: isSelected ? context.primaryButtonFg : context.textMuted,
             ),
             const SizedBox(width: 6),
             Flexible(
@@ -171,7 +171,8 @@ class _TabPill extends StatelessWidget {
                   fontFamily: 'Inter',
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
+                  color:
+                      isSelected ? context.primaryButtonFg : context.textMuted,
                 ),
               ),
             ),
@@ -202,9 +203,9 @@ class LoginGoogleButton extends StatelessWidget {
       width: double.infinity,
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
-          backgroundColor: AppColors.surfaceContainerLowest,
-          foregroundColor: AppColors.onSurface,
-          side: const BorderSide(color: AppColors.outlineVariant),
+          backgroundColor: context.cardColor,
+          foregroundColor: context.textPrimary,
+          side: BorderSide(color: context.borderSubtle),
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -241,10 +242,10 @@ class LoginGoogleButton extends StatelessWidget {
                     : 'Google ile Hızlı Kaydol',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
             ),

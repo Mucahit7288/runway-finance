@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── ADIM 3: 6 Haneli OTP Doğrulama ───────────────────────────────────────────
 
@@ -28,11 +29,12 @@ class TwoFactorStepOtp extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
+                color:
+                    Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.03),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -44,7 +46,7 @@ class TwoFactorStepOtp extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       '6 Haneli Doğrulama Kodu',
                       maxLines: 1,
@@ -53,7 +55,7 @@ class TwoFactorStepOtp extends StatelessWidget {
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                   ),
@@ -64,8 +66,9 @@ class TwoFactorStepOtp extends StatelessWidget {
                       Icon(
                         Icons.timer_outlined,
                         size: 14,
-                        color:
-                            countdown <= 8 ? AppColors.error : AppColors.secondary,
+                        color: countdown <= 8
+                            ? context.accentRed
+                            : context.accentGreen,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -74,8 +77,8 @@ class TwoFactorStepOtp extends StatelessWidget {
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: countdown <= 8
-                              ? AppColors.error
-                              : AppColors.secondary,
+                              ? context.accentRed
+                              : context.accentGreen,
                         ),
                       ),
                     ],
@@ -102,19 +105,17 @@ class TwoFactorStepOtp extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const Row(
+              Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.autorenew,
-                      size: 14, color: AppColors.onSurfaceVariant),
-                  SizedBox(width: 5),
+                  Icon(Icons.autorenew, size: 14, color: context.textMuted),
+                  const SizedBox(width: 5),
                   Flexible(
                     child: Text(
                       'Kod 30 saniyede bir otomatik yenilenir.',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 12, color: AppColors.onSurfaceVariant),
+                      style: TextStyle(fontSize: 12, color: context.textMuted),
                     ),
                   ),
                 ],
@@ -149,15 +150,18 @@ class _OtpCell extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 46),
       height: 56,
       decoration: BoxDecoration(
-        color:
-            hasError ? AppColors.errorContainer : AppColors.surfaceContainerLow,
+        color: hasError
+            ? (context.isDark
+                ? context.accentRed.withValues(alpha: 0.18)
+                : AppColors.errorContainer)
+            : context.surfaceLowColor,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: focusNode.hasFocus
-              ? AppColors.onSurface
+              ? context.primaryButtonBg
               : hasError
-                  ? AppColors.error
-                  : AppColors.outlineVariant,
+                  ? context.accentRed
+                  : context.borderSubtle,
           width: focusNode.hasFocus ? 2 : 1,
         ),
         boxShadow: [
@@ -174,11 +178,11 @@ class _OtpCell extends StatelessWidget {
         textAlign: TextAlign.center,
         keyboardType: TextInputType.number,
         maxLength: 1,
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 20,
           fontWeight: FontWeight.w700,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
         decoration: const InputDecoration(
           counterText: '',
@@ -213,10 +217,9 @@ class TwoFactorBottomActions extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: context.bgColor,
         border: Border(
-          top: BorderSide(
-              color: AppColors.outlineVariant.withValues(alpha: 0.4)),
+          top: BorderSide(color: context.borderSubtle.withValues(alpha: 0.4)),
         ),
       ),
       child: SafeArea(
@@ -225,7 +228,7 @@ class TwoFactorBottomActions extends StatelessWidget {
           children: [
             // Primary button
             Material(
-              color: AppColors.onSurface,
+              color: context.primaryButtonBg,
               borderRadius: BorderRadius.circular(14),
               child: InkWell(
                 onTap: () {
@@ -239,12 +242,12 @@ class TwoFactorBottomActions extends StatelessWidget {
                       const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
                   alignment: Alignment.center,
                   child: isVerifying
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.5,
-                            color: Colors.white,
+                            color: context.primaryButtonFg,
                           ),
                         )
                       : Row(
@@ -255,7 +258,7 @@ class TwoFactorBottomActions extends StatelessWidget {
                                   ? Icons.qr_code_scanner
                                   : Icons.verified_user,
                               size: 20,
-                              color: Colors.white,
+                              color: context.primaryButtonFg,
                             ),
                             const SizedBox(width: 8),
                             Flexible(
@@ -265,10 +268,10 @@ class TwoFactorBottomActions extends StatelessWidget {
                                     : "Doğrula ve 2FA'yı Etkinleştir",
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                                  color: context.primaryButtonFg,
                                 ),
                               ),
                             ),
@@ -281,16 +284,15 @@ class TwoFactorBottomActions extends StatelessWidget {
             // Secondary — Recovery codes
             TextButton.icon(
               onPressed: onRecoveryCodesTap,
-              icon: const Icon(Icons.key,
-                  size: 18, color: AppColors.onSurfaceVariant),
-              label: const Text(
+              icon: Icon(Icons.key, size: 18, color: context.textMuted),
+              label: Text(
                 'Yedek Kurtarma Kodlarını Görüntüle',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
             ),

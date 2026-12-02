@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import '../../../main.dart' show currentTabProvider, walletInitialSubTabProvider;
 import '../../dashboard/providers/capital_provider.dart';
 import 'widgets/account_detail_sections.dart';
@@ -132,7 +133,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
   void _showToast(String msg) {
     _toastOverlay?.remove();
     _toastOverlay = OverlayEntry(
-      builder: (_) => Positioned(
+      builder: (toastCtx) => Positioned(
         top: 80,
         left: 20,
         right: 20,
@@ -147,7 +148,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.onSurface,
+                  color: toastCtx.primaryButtonBg,
                   borderRadius: BorderRadius.circular(99),
                   boxShadow: [
                     BoxShadow(
@@ -160,10 +161,12 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.check_circle,
                       size: 18,
-                      color: AppColors.secondaryFixed,
+                      color: toastCtx.isDark
+                          ? AppColors.secondary
+                          : AppColors.secondaryFixed,
                     ),
                     const SizedBox(width: 8),
                     Flexible(
@@ -171,11 +174,11 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                         msg,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: Colors.white,
+                          color: toastCtx.primaryButtonFg,
                         ),
                       ),
                     ),
@@ -267,7 +270,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     final transactions = _resolveTransactions();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       appBar: _buildAppBar(context),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -335,19 +338,19 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return AppBar(
-      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.88),
+      backgroundColor: context.cardColor.withValues(alpha: 0.88),
       elevation: 0,
       scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
       leading: IconButton(
-        icon: const Icon(
+        icon: Icon(
           Icons.arrow_back,
           size: 24,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
         onPressed: () => Navigator.of(context).pop(),
       ),
-      title: const Text(
+      title: Text(
         'Hesap Detay Ve Bakiye Düzenleme',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -355,7 +358,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
           fontFamily: 'Inter',
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       centerTitle: false,
@@ -366,11 +369,15 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
           child: Container(
             width: 32,
             height: 32,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.onSurface,
+              color: context.primaryButtonBg,
             ),
-            child: const Icon(Icons.person, size: 18, color: Colors.white),
+            child: Icon(
+              Icons.person,
+              size: 18,
+              color: context.primaryButtonFg,
+            ),
           ),
         ),
       ],

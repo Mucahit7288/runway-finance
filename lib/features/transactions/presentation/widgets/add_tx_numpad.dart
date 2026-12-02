@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import 'add_tx_models.dart';
 
 /// Sayısal tuş takımı.
@@ -22,7 +23,7 @@ class AddTxNumericKeypad extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -69,7 +70,7 @@ class _KeypadButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.background,
+      color: context.bgColor,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: isBackspace ? onBackspace : onTap,
@@ -82,18 +83,18 @@ class _KeypadButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: Center(
           child: isBackspace
-              ? const Icon(
+              ? Icon(
                   Icons.backspace_outlined,
                   size: 20,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 )
               : Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 20,
                     fontWeight: FontWeight.w500,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
         ),
@@ -119,18 +120,16 @@ class AddTxSaveButton extends StatelessWidget {
     required this.onTap,
   });
 
-  Color get _bg {
-    if (isSaved) return AppColors.secondary;
-    return AppColors.onSurface;
-  }
-
   @override
   Widget build(BuildContext context) {
+    final bg = isSaved ? AppColors.secondary : context.primaryButtonBg;
+    final fg = isSaved ? Colors.white : context.primaryButtonFg;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       width: double.infinity,
       decoration: BoxDecoration(
-        color: _bg,
+        color: bg,
         borderRadius: BorderRadius.circular(50),
         boxShadow: [
           BoxShadow(
@@ -152,19 +151,19 @@ class AddTxSaveButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (isLoading)
-                  const SizedBox(
+                  SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: fg,
                     ),
                   )
                 else
-                  const Icon(
+                  Icon(
                     Icons.check_circle_outlined,
                     size: 20,
-                    color: Colors.white,
+                    color: fg,
                   ),
                 const SizedBox(width: 8),
                 Flexible(
@@ -175,11 +174,11 @@ class AddTxSaveButton extends StatelessWidget {
                       key: ValueKey(label),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: fg,
                         letterSpacing: -0.2,
                       ),
                     ),

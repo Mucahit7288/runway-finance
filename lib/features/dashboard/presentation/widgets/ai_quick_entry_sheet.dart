@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../services/ai_vision_service.dart';
 import '../../../../widgets/sms_expense_prompt_dialog.dart';
 import '../../../../widgets/voice_command_sheet.dart';
@@ -24,7 +25,7 @@ class AiQuickEntrySheet {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -41,32 +42,32 @@ class AiQuickEntrySheet {
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.outlineVariant,
+                      color: sheetCtx.borderSubtle,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Yapay Zeka & Hızlı Giriş',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.onSurface,
+                    color: sheetCtx.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Sesli komut, fiş tarama veya banka SMS metni ile harcamanızı anında işleyin.',
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.onSurfaceVariant,
+                    color: sheetCtx.textMuted,
                   ),
                 ),
                 const SizedBox(height: 16),
                 _SheetOptionTile(
                   icon: Icons.mic_outlined,
-                  iconColor: AppColors.secondary,
+                  iconColor: sheetCtx.accentGreen,
                   title: 'Sesli Harcama Girişi',
                   subtitle:
                       'Konuşarak tutar, kategori ve banka bilgisini otomatik doldurun',
@@ -76,10 +77,10 @@ class AiQuickEntrySheet {
                     VoiceCommandSheet.show(context, ref);
                   },
                 ),
-                const Divider(height: 1, color: AppColors.surfaceVariant),
+                Divider(height: 1, color: sheetCtx.borderSubtle),
                 _SheetOptionTile(
                   icon: Icons.camera_alt_outlined,
-                  iconColor: AppColors.onSurface,
+                  iconColor: sheetCtx.textPrimary,
                   title: 'Kamerayla Fiş / POS Slibi Çek',
                   subtitle:
                       'Fiziksel fişin fotoğrafını çek; tutarı Gemini AI ve cihaz içi OCR okusun',
@@ -94,10 +95,10 @@ class AiQuickEntrySheet {
                     );
                   },
                 ),
-                const Divider(height: 1, color: AppColors.surfaceVariant),
+                Divider(height: 1, color: sheetCtx.borderSubtle),
                 _SheetOptionTile(
                   icon: Icons.document_scanner_outlined,
-                  iconColor: AppColors.onSurface,
+                  iconColor: sheetCtx.textPrimary,
                   title: 'Galeriden Ekran Görüntüsü / Fiş Tara',
                   subtitle:
                       'Gemini AI ve cihaz içi OCR ile dekont veya fiş tutarını oku',
@@ -111,10 +112,10 @@ class AiQuickEntrySheet {
                     );
                   },
                 ),
-                const Divider(height: 1, color: AppColors.surfaceVariant),
+                Divider(height: 1, color: sheetCtx.borderSubtle),
                 _SheetOptionTile(
                   icon: Icons.sms_outlined,
-                  iconColor: AppColors.secondary,
+                  iconColor: sheetCtx.accentGreen,
                   title: 'Banka SMS Metni Simüle Et',
                   subtitle:
                       'Banka harcama bildirim metnini yapıştırarak anında test et',
@@ -247,7 +248,7 @@ class _SheetOptionTile extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
+                  color: context.surfaceLowColor,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: iconColor, size: 22),
@@ -265,10 +266,10 @@ class _SheetOptionTile extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
-                              color: AppColors.onSurface,
+                              color: context.textPrimary,
                             ),
                           ),
                         ),
@@ -280,16 +281,16 @@ class _SheetOptionTile extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.surfaceContainerLow,
+                              color: context.surfaceLowColor,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               trailingBadge!,
                               maxLines: 1,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.onSurfaceVariant,
+                                color: context.textMuted,
                               ),
                             ),
                           ),
@@ -301,19 +302,19 @@ class _SheetOptionTile extends StatelessWidget {
                       subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(
+              Icon(
                 Icons.chevron_right,
                 size: 18,
-                color: AppColors.onSurfaceVariant,
+                color: context.textMuted,
               ),
             ],
           ),

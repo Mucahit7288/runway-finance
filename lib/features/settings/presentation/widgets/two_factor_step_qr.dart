@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── ADIM 2: QR Kod & Kurulum Anahtarı ────────────────────────────────────────
 
@@ -23,11 +24,12 @@ class TwoFactorStepQr extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
+                color:
+                    Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.03),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -39,29 +41,28 @@ class TwoFactorStepQr extends StatelessWidget {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
+                  color: context.surfaceLowColor,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Icon(Icons.shield,
-                    size: 32, color: AppColors.onSurface),
+                child: Icon(Icons.shield, size: 32, color: context.textPrimary),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Authenticator ile 2FA',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Google Authenticator, 1Password veya Authy uygulamanızla aşağıdaki QR kodu tarayın.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                   height: 1.4,
                 ),
               ),
@@ -74,11 +75,12 @@ class TwoFactorStepQr extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLowest,
+            color: context.cardColor,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
+                color:
+                    Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.03),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -131,13 +133,13 @@ class TwoFactorStepQr extends StatelessWidget {
               const SizedBox(height: 14),
 
               // MANUEL KURULUM ANAHTARI label
-              const Text(
+              Text(
                 'MANUEL KURULUM ANAHTARI',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.8,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
               const SizedBox(height: 8),
@@ -150,21 +152,21 @@ class TwoFactorStepQr extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow.withValues(alpha: 0.7),
+                  color: context.surfaceLowColor.withValues(alpha: 0.7),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(Icons.info_outline,
-                        size: 18, color: AppColors.onSurfaceVariant),
-                    SizedBox(width: 8),
+                        size: 18, color: context.textMuted),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Bu anahtarı güvenli yerde saklayın. Cihazınızı kaybederseniz hesabınıza erişmek için zorunludur.',
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                           height: 1.4,
                         ),
                       ),
@@ -269,7 +271,7 @@ class _CopyKeyRowState extends State<_CopyKeyRow> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
+        color: context.surfaceLowColor,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -280,12 +282,12 @@ class _CopyKeyRowState extends State<_CopyKeyRow> {
               widget.secretKey,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'monospace',
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.5,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -306,8 +308,10 @@ class _CopyKeyRowState extends State<_CopyKeyRow> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: _copied
-                    ? AppColors.secondaryContainer
-                    : AppColors.surfaceContainerLowest,
+                    ? (context.isDark
+                        ? context.accentGreen.withValues(alpha: 0.18)
+                        : AppColors.secondaryContainer)
+                    : context.cardColor,
                 borderRadius: BorderRadius.circular(8),
                 boxShadow: [
                   BoxShadow(
@@ -322,7 +326,7 @@ class _CopyKeyRowState extends State<_CopyKeyRow> {
                   Icon(
                     _copied ? Icons.check : Icons.content_copy,
                     size: 16,
-                    color: _copied ? AppColors.secondary : AppColors.onSurface,
+                    color: _copied ? context.accentGreen : context.textPrimary,
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -331,7 +335,7 @@ class _CopyKeyRowState extends State<_CopyKeyRow> {
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color:
-                          _copied ? AppColors.secondary : AppColors.onSurface,
+                          _copied ? context.accentGreen : context.textPrimary,
                     ),
                   ),
                 ],

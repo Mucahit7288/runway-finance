@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── 3. Ara Ödeme Simülasyonu Kartı ───────────────────────────────────────────
 
@@ -36,7 +37,7 @@ class LoanSimulationCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -49,10 +50,10 @@ class LoanSimulationCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.insights, size: 20, color: AppColors.secondary),
-              SizedBox(width: 8),
+              Icon(Icons.insights, size: 20, color: context.accentGreen),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Ara Ödeme Simülasyonu',
@@ -61,29 +62,29 @@ class LoanSimulationCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.onSurface,
+                    color: context.textPrimary,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Plan dışı ara ödeme ile toplam faiz yükünü ve vade süresini düşürün.',
             style: TextStyle(
               fontSize: 13,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
               height: 1.4,
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'ÖDEME TUTARI SEÇİN',
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.6,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 8),
@@ -117,7 +118,7 @@ class LoanSimulationCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -125,14 +126,14 @@ class LoanSimulationCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Tahmini Toplam Tasarruf:',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppColors.onSurfaceVariant,
+                          color: context.textMuted,
                         ),
                       ),
                     ),
@@ -148,17 +149,19 @@ class LoanSimulationCard extends StatelessWidget {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.secondaryContainer,
+                            color: context.isDark
+                                ? context.accentGreen.withValues(alpha: 0.16)
+                                : AppColors.secondaryContainer,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             formatCurrency(simSavings),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.secondary,
+                              color: context.accentGreen,
                             ),
                           ),
                         ),
@@ -172,7 +175,7 @@ class LoanSimulationCard extends StatelessWidget {
                     Expanded(
                       child: LoanSimResultCard(
                         icon: Icons.timelapse,
-                        iconColor: AppColors.secondary,
+                        iconColor: context.accentGreen,
                         labelCaps: 'VADE ETKİSİ',
                         headline: '$simMonths Ay Erken',
                         sub:
@@ -183,7 +186,7 @@ class LoanSimulationCard extends StatelessWidget {
                     Expanded(
                       child: LoanSimResultCard(
                         icon: Icons.trending_down,
-                        iconColor: AppColors.onSurfaceVariant,
+                        iconColor: context.textMuted,
                         labelCaps: 'ALTERNATİF',
                         headline: '-${formatCurrency(simMonthlyReduction)}',
                         sub: 'Taksit indirimi',
@@ -196,7 +199,7 @@ class LoanSimulationCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Material(
-            color: AppColors.surfaceContainer,
+            color: context.surfaceMidColor,
             borderRadius: BorderRadius.circular(10),
             child: InkWell(
               onTap: () => HapticFeedback.lightImpact(),
@@ -207,7 +210,7 @@ class LoanSimulationCard extends StatelessWidget {
                   vertical: 12,
                   horizontal: 12,
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Flexible(
@@ -218,15 +221,15 @@ class LoanSimulationCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.onSurface,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
-                    SizedBox(width: 6),
+                    const SizedBox(width: 6),
                     Icon(
                       Icons.arrow_forward,
                       size: 18,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                   ],
                 ),
@@ -260,8 +263,8 @@ class LoanSimChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.onSurface
-              : AppColors.surfaceContainerLow,
+              ? context.primaryButtonBg
+              : context.surfaceLowColor,
           borderRadius: BorderRadius.circular(10),
           boxShadow: isSelected
               ? [
@@ -281,7 +284,9 @@ class LoanSimChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: isSelected ? Colors.white : AppColors.onSurface,
+              color: isSelected
+                  ? context.primaryButtonFg
+                  : context.textPrimary,
             ),
           ),
         ),
@@ -311,7 +316,7 @@ class LoanSimResultCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -344,10 +349,10 @@ class LoanSimResultCard extends StatelessWidget {
               key: ValueKey(headline),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
           ),
@@ -355,9 +360,9 @@ class LoanSimResultCard extends StatelessWidget {
             sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: AppColors.onSurfaceVariant,
+              color: context.textMuted,
             ),
           ),
         ],
@@ -376,7 +381,7 @@ Future<void> showLoanCustomExtraPaymentSheet({
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: AppColors.surfaceContainerLowest,
+    backgroundColor: context.cardColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -396,33 +401,34 @@ Future<void> showLoanCustomExtraPaymentSheet({
             height: 4,
             margin: const EdgeInsets.only(bottom: 20),
             decoration: BoxDecoration(
-              color: AppColors.outlineVariant,
+              color: sheetContext.borderSubtle,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          const Text(
+          Text(
             'Özel Ara Ödeme Tutarı',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: sheetContext.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Ödeme simülasyonu için bir tutar girin.',
-            style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+            style: TextStyle(fontSize: 13, color: sheetContext.textMuted),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: ctrl,
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: false),
+            style: TextStyle(color: sheetContext.textPrimary),
             decoration: InputDecoration(
               prefixText: '₺ ',
               hintText: '75.000',
               filled: true,
-              fillColor: AppColors.surfaceContainerLow,
+              fillColor: sheetContext.surfaceLowColor,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -435,8 +441,8 @@ Future<void> showLoanCustomExtraPaymentSheet({
             height: 50,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.onSurface,
-                foregroundColor: Colors.white,
+                backgroundColor: sheetContext.primaryButtonBg,
+                foregroundColor: sheetContext.primaryButtonFg,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),

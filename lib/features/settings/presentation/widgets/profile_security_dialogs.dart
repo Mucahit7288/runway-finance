@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../auth/providers/auth_provider.dart';
 
 /// Profil ve güvenlik ekranına ait dialog ve bottom sheet yardımcıları.
@@ -22,7 +23,7 @@ class ProfileSecurityDialogs {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -36,17 +37,17 @@ class ProfileSecurityDialogs {
               height: 4,
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: AppColors.outlineVariant,
+                color: sheetCtx.borderSubtle,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            const Text(
+            Text(
               'Profil Fotoğrafını Değiştir',
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: sheetCtx.textPrimary,
               ),
             ),
             const SizedBox(height: 16),
@@ -115,8 +116,8 @@ class ProfileSecurityDialogs {
             _SheetActionTile(
               icon: Icons.delete_outline,
               label: 'Mevcut Fotoğrafı Kaldır',
-              textColor: AppColors.error,
-              iconColor: AppColors.error,
+              textColor: sheetCtx.accentRed,
+              iconColor: sheetCtx.accentRed,
               onTap: () async {
                 Navigator.pop(sheetCtx);
                 await ref
@@ -147,34 +148,37 @@ class ProfileSecurityDialogs {
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
+        backgroundColor: dialogCtx.cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           'E-posta Adresini Güncelle',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
+            color: dialogCtx.textPrimary,
           ),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Yeni e-posta adresinize doğrulama bağlantısı gönderilecektir.',
-              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+              style: TextStyle(fontSize: 13, color: dialogCtx.textMuted),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: emailCtrl,
               keyboardType: TextInputType.emailAddress,
+              style: TextStyle(color: dialogCtx.textPrimary),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surfaceContainerLow,
-                prefixIcon: const Icon(Icons.mail_outline, size: 20),
+                fillColor: dialogCtx.surfaceLowColor,
+                prefixIcon: Icon(Icons.mail_outline,
+                    size: 20, color: dialogCtx.textMuted),
                 hintText: 'yeni.eposta@ornek.com',
+                hintStyle: TextStyle(color: dialogCtx.textMuted),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -186,15 +190,15 @@ class ProfileSecurityDialogs {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text(
+            child: Text(
               'Vazgeç',
-              style: TextStyle(color: AppColors.onSurfaceVariant),
+              style: TextStyle(color: dialogCtx.textMuted),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.onSurface,
-              foregroundColor: Colors.white,
+              backgroundColor: dialogCtx.primaryButtonBg,
+              foregroundColor: dialogCtx.primaryButtonFg,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -230,33 +234,35 @@ class ProfileSecurityDialogs {
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
+        backgroundColor: dialogCtx.cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           'Telefon Numarasını Güncelle',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
+            color: dialogCtx.textPrimary,
           ),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Güvenlik doğrulamaları ve SMS onayları için kullanılacaktır.',
-              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+              style: TextStyle(fontSize: 13, color: dialogCtx.textMuted),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: phoneCtrl,
               keyboardType: TextInputType.phone,
+              style: TextStyle(color: dialogCtx.textPrimary),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surfaceContainerLow,
-                prefixIcon: const Icon(Icons.call, size: 20),
+                fillColor: dialogCtx.surfaceLowColor,
+                prefixIcon:
+                    Icon(Icons.call, size: 20, color: dialogCtx.textMuted),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -268,15 +274,15 @@ class ProfileSecurityDialogs {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text(
+            child: Text(
               'Vazgeç',
-              style: TextStyle(color: AppColors.onSurfaceVariant),
+              style: TextStyle(color: dialogCtx.textMuted),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.onSurface,
-              foregroundColor: Colors.white,
+              backgroundColor: dialogCtx.primaryButtonBg,
+              foregroundColor: dialogCtx.primaryButtonFg,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -308,17 +314,17 @@ class ProfileSecurityDialogs {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.surfaceContainerLowest,
+          backgroundColor: dialogContext.cardColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text(
+          title: Text(
             'Giriş Şifresini Değiştir',
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+              color: dialogContext.textPrimary,
             ),
           ),
           content: SingleChildScrollView(
@@ -326,22 +332,25 @@ class ProfileSecurityDialogs {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Güçlü bir şifre için en az 8 karakter, büyük harf ve rakam kullanın.',
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.onSurfaceVariant,
+                    color: dialogContext.textMuted,
                   ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: currentPassCtrl,
                   obscureText: obscure,
+                  style: TextStyle(color: dialogContext.textPrimary),
                   decoration: InputDecoration(
                     labelText: 'Mevcut Şifre',
+                    labelStyle: TextStyle(color: dialogContext.textMuted),
                     filled: true,
-                    fillColor: AppColors.surfaceContainerLow,
-                    prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                    fillColor: dialogContext.surfaceLowColor,
+                    prefixIcon: Icon(Icons.lock_outline,
+                        size: 20, color: dialogContext.textMuted),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: BorderSide.none,
@@ -352,11 +361,14 @@ class ProfileSecurityDialogs {
                 TextField(
                   controller: newPassCtrl,
                   obscureText: obscure,
+                  style: TextStyle(color: dialogContext.textPrimary),
                   decoration: InputDecoration(
                     labelText: 'Yeni Şifre',
+                    labelStyle: TextStyle(color: dialogContext.textMuted),
                     filled: true,
-                    fillColor: AppColors.surfaceContainerLow,
-                    prefixIcon: const Icon(Icons.key, size: 20),
+                    fillColor: dialogContext.surfaceLowColor,
+                    prefixIcon: Icon(Icons.key,
+                        size: 20, color: dialogContext.textMuted),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: BorderSide.none,
@@ -367,13 +379,16 @@ class ProfileSecurityDialogs {
                 TextField(
                   controller: confirmPassCtrl,
                   obscureText: obscure,
+                  style: TextStyle(color: dialogContext.textPrimary),
                   decoration: InputDecoration(
                     labelText: 'Yeni Şifre Tekrar',
+                    labelStyle: TextStyle(color: dialogContext.textMuted),
                     filled: true,
-                    fillColor: AppColors.surfaceContainerLow,
-                    prefixIcon: const Icon(
+                    fillColor: dialogContext.surfaceLowColor,
+                    prefixIcon: Icon(
                       Icons.check_circle_outline,
                       size: 20,
+                      color: dialogContext.textMuted,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -386,16 +401,18 @@ class ProfileSecurityDialogs {
                   children: [
                     Checkbox(
                       value: !obscure,
-                      activeColor: AppColors.onSurface,
+                      activeColor: dialogContext.primaryButtonBg,
+                      checkColor: dialogContext.primaryButtonFg,
                       onChanged: (v) =>
                           setDialogState(() => obscure = !(v ?? false)),
                     ),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Şifreleri Göster',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12),
+                        style: TextStyle(
+                            fontSize: 12, color: dialogContext.textPrimary),
                       ),
                     ),
                   ],
@@ -406,15 +423,15 @@ class ProfileSecurityDialogs {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text(
+              child: Text(
                 'Vazgeç',
-                style: TextStyle(color: AppColors.onSurfaceVariant),
+                style: TextStyle(color: dialogContext.textMuted),
               ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.onSurface,
-                foregroundColor: Colors.white,
+                backgroundColor: dialogContext.primaryButtonBg,
+                foregroundColor: dialogContext.primaryButtonFg,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -454,24 +471,24 @@ class ProfileSecurityDialogs {
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
+        backgroundColor: dialogCtx.cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           '6 Haneli PIN Kodu Değiştir',
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
+            color: dialogCtx.textPrimary,
           ),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Uygulama açılışında ve para transferlerinde kullanılan güvenlik anahtarıdır.',
-              style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+              style: TextStyle(fontSize: 13, color: dialogCtx.textMuted),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -479,12 +496,15 @@ class ProfileSecurityDialogs {
               obscureText: true,
               maxLength: 6,
               keyboardType: TextInputType.number,
+              style: TextStyle(color: dialogCtx.textPrimary),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: AppColors.surfaceContainerLow,
+                fillColor: dialogCtx.surfaceLowColor,
                 hintText: 'Yeni 6 Haneli PIN',
+                hintStyle: TextStyle(color: dialogCtx.textMuted),
                 counterText: '',
-                prefixIcon: const Icon(Icons.pin, size: 20),
+                prefixIcon:
+                    Icon(Icons.pin, size: 20, color: dialogCtx.textMuted),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
@@ -496,15 +516,15 @@ class ProfileSecurityDialogs {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
-            child: const Text(
+            child: Text(
               'Vazgeç',
-              style: TextStyle(color: AppColors.onSurfaceVariant),
+              style: TextStyle(color: dialogCtx.textMuted),
             ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.onSurface,
-              foregroundColor: Colors.white,
+              backgroundColor: dialogCtx.primaryButtonBg,
+              foregroundColor: dialogCtx.primaryButtonFg,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -539,7 +559,7 @@ class ProfileSecurityDialogs {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -555,18 +575,18 @@ class ProfileSecurityDialogs {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
-                  color: AppColors.outlineVariant,
+                  color: sheetCtx.borderSubtle,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
-            const Text(
+            Text(
               'Varsayılan Para Birimi',
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: sheetCtx.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -576,25 +596,28 @@ class ProfileSecurityDialogs {
                 leading: Container(
                   width: 36,
                   height: 36,
-                  decoration: const BoxDecoration(
-                    color: AppColors.surfaceContainerHigh,
+                  decoration: BoxDecoration(
+                    color: sheetCtx.surfaceMidColor,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     c['sym']!,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: sheetCtx.textPrimary,
+                    ),
                   ),
                 ),
                 title: Text(
                   c['name']!,
                   style: TextStyle(
                     fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                    color: AppColors.onSurface,
+                    color: sheetCtx.textPrimary,
                   ),
                 ),
                 trailing: isSel
-                    ? const Icon(Icons.check, color: AppColors.secondary)
+                    ? Icon(Icons.check, color: sheetCtx.accentGreen)
                     : null,
                 onTap: () {
                   onSelected(c['name']!, c['sym']!);
@@ -612,7 +635,7 @@ class ProfileSecurityDialogs {
     HapticFeedback.mediumImpact();
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -626,41 +649,43 @@ class ProfileSecurityDialogs {
               height: 4,
               margin: const EdgeInsets.only(bottom: 20),
               decoration: BoxDecoration(
-                color: AppColors.outlineVariant,
+                color: sheetCtx.borderSubtle,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
             Container(
               width: 56,
               height: 56,
-              decoration: const BoxDecoration(
-                color: AppColors.errorContainer,
+              decoration: BoxDecoration(
+                color: sheetCtx.isDark
+                    ? sheetCtx.accentRed.withValues(alpha: 0.16)
+                    : AppColors.errorContainer,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.no_accounts,
                 size: 28,
-                color: AppColors.error,
+                color: sheetCtx.accentRed,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Tüm Diğer Oturumlardan Çıkış Yap',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+                color: sheetCtx.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Bu cihaz dışındaki tüm aktif oturumlar sonlandırılacak. Tekrar giriş yapmaları gerekecektir.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.onSurfaceVariant,
+                color: sheetCtx.textMuted,
                 height: 1.4,
               ),
             ),
@@ -672,16 +697,16 @@ class ProfileSecurityDialogs {
                     onPressed: () => Navigator.pop(sheetCtx),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: AppColors.outlineVariant),
+                      side: BorderSide(color: sheetCtx.borderSubtle),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Vazgeç',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.onSurface),
+                      style: TextStyle(color: sheetCtx.textPrimary),
                     ),
                   ),
                 ),
@@ -727,33 +752,33 @@ class ProfileSecurityDialogs {
     return showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surfaceContainerLowest,
+        backgroundColor: dialogCtx.cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
+        title: Text(
           '2FA\'yı Devre Dışı Bırak',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppColors.onSurface,
+            color: dialogCtx.textPrimary,
           ),
         ),
-        content: const Text(
+        content: Text(
           'İki adımlı doğrulamayı kapatmak hesap güvenliğinizi zayıflatacaktır. Devam etmek istiyor musunuz?',
-          style: TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+          style: TextStyle(fontSize: 13, color: dialogCtx.textMuted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, false),
-            child: const Text(
+            child: Text(
               'Vazgeç',
-              style: TextStyle(color: AppColors.onSurface),
+              style: TextStyle(color: dialogCtx.textPrimary),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, true),
-            child: const Text(
+            child: Text(
               'Devre Dışı Bırak',
-              style: TextStyle(color: AppColors.error),
+              style: TextStyle(color: dialogCtx.accentRed),
             ),
           ),
         ],
@@ -765,15 +790,15 @@ class ProfileSecurityDialogs {
 class _SheetActionTile extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color textColor;
-  final Color iconColor;
+  final Color? textColor;
+  final Color? iconColor;
   final VoidCallback onTap;
 
   const _SheetActionTile({
     required this.icon,
     required this.label,
-    this.textColor = AppColors.onSurface,
-    this.iconColor = AppColors.onSurfaceVariant,
+    this.textColor,
+    this.iconColor,
     required this.onTap,
   });
 
@@ -788,7 +813,7 @@ class _SheetActionTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
           child: Row(
             children: [
-              Icon(icon, size: 22, color: iconColor),
+              Icon(icon, size: 22, color: iconColor ?? context.textMuted),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
@@ -798,7 +823,7 @@ class _SheetActionTile extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
-                    color: textColor,
+                    color: textColor ?? context.textPrimary,
                   ),
                 ),
               ),

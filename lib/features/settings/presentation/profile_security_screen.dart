@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../auth/providers/auth_provider.dart';
 import 'two_factor_setup_screen.dart';
@@ -152,7 +153,7 @@ class _ProfileSecurityScreenState extends ConsumerState<ProfileSecurityScreen> {
         : _nameController.text;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.bgColor,
       appBar: _buildAppBar(context),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -263,20 +264,20 @@ class _ProfileSecurityScreenState extends ConsumerState<ProfileSecurityScreen> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return AppBar(
-      backgroundColor: AppColors.surfaceContainerLowest.withValues(alpha: 0.92),
+      backgroundColor: context.cardColor.withValues(alpha: 0.92),
       elevation: 0,
       scrolledUnderElevation: 1,
-      shadowColor: AppColors.outlineVariant.withValues(alpha: 0.3),
+      shadowColor: context.borderSubtle.withValues(alpha: 0.3),
       leading: IconButton(
-        icon: const Icon(
+        icon: Icon(
           Icons.arrow_back,
           size: 24,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
         onPressed: () => Navigator.of(context).pop(),
         tooltip: 'Geri',
       ),
-      title: const Text(
+      title: Text(
         'Profil ve Giriş Düzenleme',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -284,19 +285,19 @@ class _ProfileSecurityScreenState extends ConsumerState<ProfileSecurityScreen> {
           fontFamily: 'Inter',
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: AppColors.onSurface,
+          color: context.textPrimary,
         ),
       ),
       centerTitle: true,
       actions: [
         TextButton(
           onPressed: _saveChanges,
-          child: const Text(
+          child: Text(
             'Kaydet',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: AppColors.secondary,
+              color: context.accentGreen,
             ),
           ),
         ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 // ── 5. Kaydet Butonu ──────────────────────────────────────────────────────────
 
@@ -26,12 +26,17 @@ class AddSubSaveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bgColor = isSaved ? context.accentGreen : context.primaryButtonBg;
+    final fgColor = isSaved
+        ? Theme.of(context).colorScheme.onSecondary
+        : context.primaryButtonFg;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       width: double.infinity,
       height: 56,
       decoration: BoxDecoration(
-        color: isSaved ? AppColors.secondary : AppColors.onSurface,
+        color: bgColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -53,19 +58,18 @@ class AddSubSaveButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (isSaving)
-                  const SizedBox(
+                  SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: fgColor,
                     ),
                   )
                 else if (isSaved)
-                  const Icon(Icons.done_all, size: 22, color: Colors.white)
+                  Icon(Icons.done_all, size: 22, color: fgColor)
                 else
-                  const Icon(Icons.check_circle_outlined,
-                      size: 22, color: Colors.white),
+                  Icon(Icons.check_circle_outlined, size: 22, color: fgColor),
                 const SizedBox(width: 8),
                 Flexible(
                   child: AnimatedSwitcher(
@@ -75,11 +79,11 @@ class AddSubSaveButton extends StatelessWidget {
                       key: ValueKey(_label),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: fgColor,
                       ),
                     ),
                   ),

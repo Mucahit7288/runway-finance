@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../core/constants/app_colors.dart';
+import '../core/theme/theme_colors.dart';
 import '../core/utils/calculation_utils.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/transactions/presentation/add_transaction_screen.dart';
@@ -27,7 +28,7 @@ class VoiceCommandSheet extends ConsumerStatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.surfaceContainerLowest,
+      backgroundColor: context.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -225,26 +226,26 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.outlineVariant,
+                    color: context.borderSubtle,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Sesli Komut',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.onSurface,
+                  color: context.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Örn: "Akbank hesabımdan markete 350 TL harcadım" veya "Ziraat hesabı ekle bakiye 15000"',
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.onSurfaceVariant,
+                  color: context.textMuted,
                 ),
               ),
               const SizedBox(height: 16),
@@ -259,11 +260,11 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
                       shape: BoxShape.circle,
                       color: _listening
                           ? AppColors.error
-                          : AppColors.onSurface,
+                          : context.primaryButtonBg,
                     ),
                     child: Icon(
                       _listening ? Icons.stop : Icons.mic,
-                      color: Colors.white,
+                      color: _listening ? Colors.white : context.primaryButtonFg,
                       size: 32,
                     ),
                   ),
@@ -273,9 +274,9 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
               Center(
                 child: Text(
                   _listening ? 'Dinleniyor...' : 'Konuşmak için dokunun',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -284,10 +285,12 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
                 controller: _controller,
                 minLines: 2,
                 maxLines: 4,
+                style: TextStyle(color: context.textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Veya metin olarak yazın...',
+                  hintStyle: TextStyle(color: context.textMuted),
                   filled: true,
-                  fillColor: AppColors.surfaceContainerLow,
+                  fillColor: context.surfaceLowColor,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
@@ -298,7 +301,7 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
                 const SizedBox(height: 8),
                 Text(
                   _status!,
-                  style: const TextStyle(fontSize: 12, color: AppColors.error),
+                  style: TextStyle(fontSize: 12, color: context.accentRed),
                 ),
               ],
               const SizedBox(height: 16),
@@ -307,20 +310,20 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
                 height: 48,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.onSurface,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.primaryButtonBg,
+                    foregroundColor: context.primaryButtonFg,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   onPressed: _busy ? null : _apply,
                   child: _busy
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: context.primaryButtonFg,
                           ),
                         )
                       : const Text(

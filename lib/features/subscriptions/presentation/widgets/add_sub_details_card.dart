@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 
 // ── 3. Detay Formu Kartı ──────────────────────────────────────────────────────
@@ -35,10 +35,13 @@ class AddSubDetailsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final outlineColor = Theme.of(context).colorScheme.outline;
+    final highSurface = Theme.of(context).colorScheme.surfaceContainerHigh;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -55,7 +58,7 @@ class AddSubDetailsCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'SERVİS / ABONELİK ADI',
                   maxLines: 1,
@@ -64,7 +67,7 @@ class AddSubDetailsCard extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.5,
-                    color: AppColors.onSurfaceVariant,
+                    color: context.textMuted,
                   ),
                 ),
               ),
@@ -74,24 +77,24 @@ class AddSubDetailsCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerHigh,
+                    color: highSurface,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.label_outline,
-                          size: 12, color: AppColors.secondary),
+                      Icon(Icons.label_outline,
+                          size: 12, color: context.accentGreen),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           categoryLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.onSurface,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),
@@ -105,7 +108,7 @@ class AddSubDetailsCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow,
+              color: context.surfaceLowColor,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -114,16 +117,16 @@ class AddSubDetailsCard extends StatelessWidget {
                   child: TextField(
                     controller: nameCtrl,
                     focusNode: nameFocus,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'Örn: Spotify Aile Planı',
                       hintStyle: TextStyle(
                         fontSize: 15,
-                        color: AppColors.outline,
+                        color: outlineColor,
                       ),
                       border: InputBorder.none,
                       isDense: true,
@@ -133,10 +136,10 @@ class AddSubDetailsCard extends StatelessWidget {
                 ),
                 GestureDetector(
                   onTap: () => nameCtrl.clear(),
-                  child: const Icon(
+                  child: Icon(
                     Icons.cancel_outlined,
                     size: 18,
-                    color: AppColors.outline,
+                    color: outlineColor,
                   ),
                 ),
               ],
@@ -156,23 +159,22 @@ class AddSubDetailsCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerHighest,
+                    color: highSurface,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     daysUntilLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right,
-                    size: 18, color: AppColors.outline),
+                Icon(Icons.chevron_right, size: 18, color: outlineColor),
               ],
             ),
             onTap: onPickDate,
@@ -195,27 +197,26 @@ class AddSubDetailsCard extends StatelessWidget {
                       CalculationUtils.formatCurrency(selectedAccountBalance!),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                   )
                 else if (!hasAccounts)
-                  const Text(
+                  Text(
                     'Hesap Ekle',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.secondary,
+                      color: context.accentGreen,
                     ),
                   ),
                 const SizedBox(width: 4),
-                const Icon(Icons.expand_more,
-                    size: 18, color: AppColors.outline),
+                Icon(Icons.expand_more, size: 18, color: outlineColor),
               ],
             ),
             onTap: onPickAccount,
@@ -244,7 +245,7 @@ class _FormRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surfaceContainerLow,
+      color: context.surfaceLowColor,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
@@ -258,10 +259,10 @@ class _FormRow extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLowest,
+                  color: context.cardColor,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, size: 20, color: AppColors.onSurface),
+                child: Icon(icon, size: 20, color: context.textPrimary),
               ),
               const SizedBox(width: 12),
 
@@ -274,11 +275,11 @@ class _FormRow extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.4,
-                        color: AppColors.onSurfaceVariant,
+                        color: context.textMuted,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -286,10 +287,10 @@ class _FormRow extends StatelessWidget {
                       value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.onSurface,
+                        color: context.textPrimary,
                       ),
                     ),
                   ],

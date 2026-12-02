@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 import '../../../../widgets/sms_expense_prompt_dialog.dart';
 
 /// Fiş ve belge ekleme alt sayfasını açar.
@@ -21,9 +22,9 @@ void showAddTxReceiptSheet({
     isScrollControlled: true,
     builder: (ctx) {
       return Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: BoxDecoration(
+          color: ctx.cardColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         child: SafeArea(
@@ -38,7 +39,7 @@ void showAddTxReceiptSheet({
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.outlineVariant.withValues(alpha: 0.6),
+                      color: ctx.borderSubtle.withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -46,7 +47,7 @@ void showAddTxReceiptSheet({
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -58,27 +59,27 @@ void showAddTxReceiptSheet({
                               fontFamily: 'Inter',
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.onSurface,
+                              color: ctx.textPrimary,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             'Harcama dekontu veya alışveriş fişini sisteme bağlayın',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.onSurfaceVariant,
+                              color: ctx.textMuted,
                             ),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.close,
                         size: 20,
-                        color: AppColors.outline,
+                        color: ctx.textMuted,
                       ),
                       onPressed: () => Navigator.pop(ctx),
                     ),
@@ -89,10 +90,12 @@ void showAddTxReceiptSheet({
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.secondaryContainer.withValues(alpha: 0.3),
+                      color: ctx.isDark
+                          ? ctx.accentGreen.withValues(alpha: 0.16)
+                          : AppColors.secondaryContainer.withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: AppColors.secondary.withValues(alpha: 0.4),
+                        color: ctx.accentGreen.withValues(alpha: 0.4),
                       ),
                     ),
                     child: Row(
@@ -101,12 +104,14 @@ void showAddTxReceiptSheet({
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: AppColors.secondaryContainer,
+                            color: ctx.isDark
+                                ? ctx.accentGreen.withValues(alpha: 0.2)
+                                : AppColors.secondaryContainer,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.receipt_long,
-                            color: AppColors.secondary,
+                            color: ctx.accentGreen,
                             size: 22,
                           ),
                         ),
@@ -117,23 +122,23 @@ void showAddTxReceiptSheet({
                             children: [
                               Text(
                                 receiptFileName ?? 'fis_belgesi.jpg',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Inter',
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.onSurface,
+                                  color: ctx.textPrimary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               const SizedBox(height: 2),
-                              const Text(
+                              Text(
                                 '384 KB • Ek Dosya Doğrulandı ✓',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: AppColors.secondary,
+                                  color: ctx.accentGreen,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -141,9 +146,9 @@ void showAddTxReceiptSheet({
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.delete_outline,
-                            color: AppColors.error,
+                            color: ctx.accentRed,
                             size: 22,
                           ),
                           tooltip: 'Belgeyi Kaldır',
@@ -173,10 +178,10 @@ void showAddTxReceiptSheet({
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLowest,
+                      color: ctx.cardColor,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: AppColors.secondary.withValues(alpha: 0.6),
+                        color: ctx.accentGreen.withValues(alpha: 0.6),
                       ),
                     ),
                     child: Row(
@@ -185,12 +190,14 @@ void showAddTxReceiptSheet({
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: AppColors.secondaryContainer,
+                            color: ctx.isDark
+                                ? ctx.accentGreen.withValues(alpha: 0.2)
+                                : AppColors.secondaryContainer,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.document_scanner_outlined,
-                            color: AppColors.secondary,
+                            color: ctx.accentGreen,
                             size: 24,
                           ),
                         ),
@@ -201,7 +208,7 @@ void showAddTxReceiptSheet({
                             children: [
                               Row(
                                 children: [
-                                  const Flexible(
+                                  Flexible(
                                     child: Text(
                                       'Akıllı Fiş Tara (AI OCR)',
                                       maxLines: 1,
@@ -209,7 +216,7 @@ void showAddTxReceiptSheet({
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.onSurface,
+                                        color: ctx.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -235,23 +242,23 @@ void showAddTxReceiptSheet({
                                 ],
                               ),
                               const SizedBox(height: 3),
-                              const Text(
+                              Text(
                                 'Fiş fotoğrafını tarayarak tutar ve açıklamayı otomatik doldurun.',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: AppColors.onSurfaceVariant,
+                                  color: ctx.textMuted,
                                 ),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(
+                        Icon(
                           Icons.arrow_forward_ios,
                           size: 14,
-                          color: AppColors.outline,
+                          color: ctx.textMuted,
                         ),
                       ],
                     ),
@@ -267,8 +274,11 @@ void showAddTxReceiptSheet({
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Belge başarıyla eklendi: $fileName ✓'),
-                        backgroundColor: AppColors.onSurface,
+                        content: Text(
+                          'Belge başarıyla eklendi: $fileName ✓',
+                          style: TextStyle(color: context.primaryButtonFg),
+                        ),
+                        backgroundColor: context.primaryButtonBg,
                         duration: const Duration(seconds: 2),
                       ),
                     );
@@ -277,10 +287,10 @@ void showAddTxReceiptSheet({
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
+                      color: ctx.surfaceLowColor,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: AppColors.outlineVariant.withValues(alpha: 0.5),
+                        color: ctx.borderSubtle.withValues(alpha: 0.5),
                       ),
                     ),
                     child: Row(
@@ -289,17 +299,19 @@ void showAddTxReceiptSheet({
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerHigh,
+                            color: Theme.of(ctx)
+                                .colorScheme
+                                .surfaceContainerHigh,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.photo_library_outlined,
-                            color: AppColors.onSurface,
+                            color: ctx.textPrimary,
                             size: 22,
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -310,27 +322,27 @@ void showAddTxReceiptSheet({
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.onSurface,
+                                  color: ctx.textPrimary,
                                 ),
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
                                 'Cihazınızdaki dekont veya fiş belgesini ekleyin.',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: AppColors.onSurfaceVariant,
+                                  color: ctx.textMuted,
                                 ),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(
+                        Icon(
                           Icons.arrow_forward_ios,
                           size: 14,
-                          color: AppColors.outline,
+                          color: ctx.textMuted,
                         ),
                       ],
                     ),
@@ -347,10 +359,10 @@ void showAddTxReceiptSheet({
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerLow,
+                      color: ctx.surfaceLowColor,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: AppColors.outlineVariant.withValues(alpha: 0.5),
+                        color: ctx.borderSubtle.withValues(alpha: 0.5),
                       ),
                     ),
                     child: Row(
@@ -359,17 +371,19 @@ void showAddTxReceiptSheet({
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerHigh,
+                            color: Theme.of(ctx)
+                                .colorScheme
+                                .surfaceContainerHigh,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.sms_outlined,
-                            color: AppColors.secondary,
+                            color: ctx.accentGreen,
                             size: 22,
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -380,27 +394,27 @@ void showAddTxReceiptSheet({
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.onSurface,
+                                  color: ctx.textPrimary,
                                 ),
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
                                 'Gelen banka harcama SMS metnini otomatik çözümleyip işleyin.',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: AppColors.onSurfaceVariant,
+                                  color: ctx.textMuted,
                                 ),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(
+                        Icon(
                           Icons.arrow_forward_ios,
                           size: 14,
-                          color: AppColors.outline,
+                          color: ctx.textMuted,
                         ),
                       ],
                     ),
@@ -420,7 +434,7 @@ Future<ImageSource?> showAddTxReceiptSourceSheet(BuildContext context) {
   HapticFeedback.mediumImpact();
   return showModalBottomSheet<ImageSource>(
     context: context,
-    backgroundColor: AppColors.surfaceContainerLow,
+    backgroundColor: context.surfaceLowColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -430,27 +444,37 @@ Future<ImageSource?> showAddTxReceiptSourceSheet(BuildContext context) {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'Fiş / Ekran Görüntüsü Kaynağı',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: ctx.textPrimary,
+              ),
             ),
             const SizedBox(height: 12),
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.camera_alt_outlined,
-                color: AppColors.secondary,
+                color: ctx.accentGreen,
               ),
-              title: const Text('Kamera ile Fiş Çek'),
+              title: Text(
+                'Kamera ile Fiş Çek',
+                style: TextStyle(color: ctx.textPrimary),
+              ),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.photo_library_outlined,
-                color: AppColors.primary,
+                color: ctx.accentPrimary,
               ),
-              title: const Text('Galeriden Seç'),
+              title: Text(
+                'Galeriden Seç',
+                style: TextStyle(color: ctx.textPrimary),
+              ),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
           ],

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_colors.dart';
 import '../../../services/biometric_service.dart';
 import '../providers/security_lock_provider.dart';
 
@@ -86,7 +86,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.bgColor,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -97,24 +97,24 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                   Container(
                     width: 68,
                     height: 68,
-                    decoration: const BoxDecoration(
-                      color: AppColors.onSurface,
+                    decoration: BoxDecoration(
+                      color: context.primaryButtonBg,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.shield_outlined,
                       size: 34,
-                      color: Colors.white,
+                      color: context.primaryButtonFg,
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'LeitaWalleT Kilitli',
                     style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -123,9 +123,9 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                         ? 'Devam etmek için 4 haneli PIN veya biyometrik doğrulama kullanın.'
                         : 'Devam etmek için biyometrik doğrulamayı tamamlayın.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.onSurfaceVariant,
+                      color: context.textMuted,
                     ),
                   ),
                   const SizedBox(height: 28),
@@ -143,12 +143,12 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: filled
-                                ? AppColors.onSurface
-                                : AppColors.surfaceContainerHigh,
+                                ? context.primaryButtonBg
+                                : context.surfaceMidColor,
                             border: Border.all(
                               color: filled
-                                  ? AppColors.onSurface
-                                  : AppColors.outlineVariant,
+                                  ? context.primaryButtonBg
+                                  : context.borderSubtle,
                             ),
                           ),
                         );
@@ -158,10 +158,10 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                       const SizedBox(height: 12),
                       Text(
                         _error!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.error,
+                          color: context.accentRed,
                         ),
                       ),
                     ],
@@ -180,8 +180,8 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                       height: 52,
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.onSurface,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.primaryButtonBg,
+                          foregroundColor: context.primaryButtonFg,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
@@ -241,10 +241,10 @@ class _LockKeypad extends StatelessWidget {
                   height: 56,
                   child: onBiometric != null
                       ? IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.fingerprint,
                             size: 28,
-                            color: AppColors.secondary,
+                            color: context.accentGreen,
                           ),
                           onPressed: onBiometric,
                           tooltip: 'Biyometrik Doğrulama',
@@ -257,9 +257,9 @@ class _LockKeypad extends StatelessWidget {
                   width: 72,
                   height: 56,
                   child: IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.backspace_outlined,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                     onPressed: onDelete,
                     tooltip: 'Sil',
@@ -269,7 +269,7 @@ class _LockKeypad extends StatelessWidget {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Material(
-                  color: AppColors.surfaceContainerLowest,
+                  color: context.cardColor,
                   shape: const CircleBorder(),
                   child: InkWell(
                     customBorder: const CircleBorder(),
@@ -280,11 +280,11 @@ class _LockKeypad extends StatelessWidget {
                       child: Center(
                         child: Text(
                           key,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 22,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.onSurface,
+                            color: context.textPrimary,
                           ),
                         ),
                       ),

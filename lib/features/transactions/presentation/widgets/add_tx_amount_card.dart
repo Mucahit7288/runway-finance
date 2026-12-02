@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/theme/theme_colors.dart';
 
 /// Tutar gösterim kartı ve hızlı tutar artırma çipleri (`+50 ₺`, `+100 ₺`, `+250 ₺`, `+500 ₺`).
 class AddTxAmountCard extends StatefulWidget {
@@ -112,7 +112,7 @@ class _AddTxAmountCardState extends State<AddTxAmountCard>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -124,7 +124,7 @@ class _AddTxAmountCardState extends State<AddTxAmountCard>
       ),
       child: Column(
         children: [
-          const Text(
+          Text(
             'TUTAR BELİRLEYİN',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -132,7 +132,7 @@ class _AddTxAmountCardState extends State<AddTxAmountCard>
               fontSize: 10,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.8,
-              color: AppColors.outline,
+              color: context.textMuted,
             ),
           ),
           const SizedBox(height: 4),
@@ -145,12 +145,12 @@ class _AddTxAmountCardState extends State<AddTxAmountCard>
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  const Text(
+                  Text(
                     '₺',
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.outline,
+                      color: context.textMuted,
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -158,12 +158,12 @@ class _AddTxAmountCardState extends State<AddTxAmountCard>
                     formatted,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 34,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.8,
-                      color: AppColors.onSurface,
+                      color: context.textPrimary,
                     ),
                   ),
                 ],
@@ -220,7 +220,7 @@ class _QuickAmountChipState extends State<_QuickAmountChip> {
       duration: const Duration(milliseconds: 90),
       curve: Curves.easeOut,
       child: Material(
-        color: AppColors.surfaceContainerLow,
+        color: context.surfaceLowColor,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: widget.onTap,
@@ -237,11 +237,11 @@ class _QuickAmountChipState extends State<_QuickAmountChip> {
               widget.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.onSurface,
+                color: context.textPrimary,
               ),
             ),
           ),
