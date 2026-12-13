@@ -29,6 +29,22 @@ class _FakeAuthNotifier extends StateNotifier<UserProfile>
       const GoogleAuthActionResult(success: false, cancelled: true);
 
   @override
+  Future<GoogleAuthActionResult> loginWithEmailPassword({
+    required String email,
+    required String password,
+  }) async =>
+      const GoogleAuthActionResult(success: true);
+
+  @override
+  Future<GoogleAuthActionResult> registerWithEmailPassword({
+    required String name,
+    required String email,
+    required String password,
+    String? profileImagePath,
+  }) async =>
+      const GoogleAuthActionResult(success: true);
+
+  @override
   Future<void> logout() async {}
 
   @override

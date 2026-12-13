@@ -332,7 +332,7 @@ void main() {
         await tester.tap(find.text('+100 ₺'));
         await tester.pumpAndSettle();
 
-        expect(find.text('150,00'), findsOneWidget);
+        expect(find.text('150'), findsOneWidget);
 
         final noteField = find.byWidgetPredicate(
           (w) =>

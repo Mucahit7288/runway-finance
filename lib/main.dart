@@ -202,12 +202,31 @@ class _MainNavigationScreenState
     final totalAccountsBalance = ref.read(totalAccountsBalanceProvider);
     final effectiveBalance =
         accounts.isNotEmpty ? totalAccountsBalance : cap.remainingCapital;
+
+    final positiveAccounts = accounts
+        .where((a) => a.isActive && a.balance > 0)
+        .toList()
+      ..sort((a, b) => b.balance.compareTo(a.balance));
+    final segments = [
+      for (var i = 0; i < positiveAccounts.length; i++)
+        {
+          'name': positiveAccounts[i].name,
+          'balance': positiveAccounts[i].balance,
+          'color': SmartNotificationService.resolveAccountColorHex(
+            positiveAccounts[i].name,
+            positiveAccounts[i].type,
+            i,
+          ),
+        },
+    ];
+
     SmartNotificationService.instance.syncHomeWidget(
       totalBalance: effectiveBalance,
       todaySpent: cap.todayTotalExpense,
       dailyLimit: cap.dailySpendingLimit,
       monthSpent: cap.currentMonthTotalExpense,
       monthlyLimit: cap.monthlySpendingLimit,
+      accountSegments: segments,
     );
   }
 

@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:google_generative_ai/google_generative_ai.dart';
 
 /// Sesli komutun niyeti.
-enum VoiceIntent { expense, income, account }
+enum VoiceIntent { expense, income, transfer, account }
 
 /// Sesli komuttan çıkarılan yapılandırılmış veri.
 class ParsedVoiceCommand {
@@ -12,18 +12,22 @@ class ParsedVoiceCommand {
   final double? amount;
   final String category;
   final String? bankOrAccountName;
+  final String? targetBankOrAccountName;
   final String? accountType;
   final String note;
   final String rawTranscript;
+  final bool isIntentAmbiguous;
 
   const ParsedVoiceCommand({
     required this.intent,
     this.amount,
     required this.category,
     this.bankOrAccountName,
+    this.targetBankOrAccountName,
     this.accountType,
     required this.note,
     required this.rawTranscript,
+    this.isIntentAmbiguous = false,
   });
 
   bool get hasAmount => amount != null && amount! > 0;
@@ -345,6 +349,101 @@ class VoiceExpenseService {
     return false;
   }
 
+  /// Metindeki tüm banka/hesap adlarını geçiş sırası ve çekim eki (-dan / -e) ile çıkarır.
+  static List<({String name, int index, String role})> _extractMentionedAccounts(
+    String normText, {
+    List<String> knownAccountNames = const [],
+  }) {
+    final candidates = <({String pattern, String canonical, bool exactWord})>[];
+
+    // Önce kullanıcının bilinen hesap adları (daha uzunlar önce)
+    final sortedKnown = knownAccountNames.where((e) => e.trim().isNotEmpty).toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+    for (final rawAcc in sortedKnown) {
+      final normAcc = normalize(rawAcc.trim());
+      if (normAcc.isEmpty) continue;
+      candidates.add((pattern: normAcc, canonical: rawAcc.trim(), exactWord: false));
+      final tokens = normAcc
+          .split(RegExp(r'[^a-z0-9]+'))
+          .where((t) =>
+              t.length >= 4 &&
+              t != 'hesap' &&
+              t != 'hesabi' &&
+              t != 'bankasi' &&
+              t != 'bank' &&
+              t != 'karti' &&
+              t != 'kredi')
+          .toList();
+      for (final t in tokens) {
+        candidates.add((pattern: t, canonical: rawAcc.trim(), exactWord: false));
+      }
+    }
+
+    for (final entry in _banks.entries) {
+      final resolved = knownAccountNames.isNotEmpty
+          ? (matchKnownAccount(entry.value, knownAccountNames) ?? entry.value)
+          : entry.value;
+      candidates.add((
+        pattern: entry.key,
+        canonical: resolved,
+        exactWord: entry.key.length <= 3,
+      ));
+    }
+
+    final hits = <({int start, int end, String canonical, String role})>[];
+    final occupied = <({int start, int end})>[];
+
+    for (final cand in candidates) {
+      final regex = cand.exactWord
+          ? RegExp('\\b${RegExp.escape(cand.pattern)}\\b')
+          : RegExp('\\b${RegExp.escape(cand.pattern)}[a-z]*\\b');
+      for (final m in regex.allMatches(normText)) {
+        final overlaps = occupied.any((o) => m.start < o.end && m.end > o.start);
+        if (overlaps) continue;
+        occupied.add((start: m.start, end: m.end));
+
+        final matchedWord = normText.substring(m.start, m.end);
+        final remainderInWord = matchedWord.startsWith(cand.pattern)
+            ? matchedWord.substring(cand.pattern.length)
+            : '';
+        final tail = remainderInWord +
+            normText.substring(m.end, min(m.end + 22, normText.length));
+
+        var role = 'unknown';
+        if (RegExp(
+          r"^(?:['’]?(?:d[ae]n|t[ae]n)|"
+          r"\s+(?:hesabimdan|hesabindan|hesaptan|kartimdan|cuzdanimdan))\b",
+        ).hasMatch(tail)) {
+          role = 'source';
+        } else if (RegExp(
+          r"^(?:['’]?(?:y?[ae]|n[ae])|"
+          r"\s+(?:hesabima|hesabina|hesaba|kartima|cuzdanima))\b",
+        ).hasMatch(tail)) {
+          role = 'target';
+        }
+
+        hits.add((start: m.start, end: m.end, canonical: cand.canonical, role: role));
+      }
+    }
+
+    hits.sort((a, b) => a.start.compareTo(b.start));
+
+    final unique = <({String name, int index, String role})>[];
+    for (final h in hits) {
+      final idx = unique.indexWhere((u) => u.name == h.canonical);
+      if (idx == -1) {
+        unique.add((name: h.canonical, index: h.start, role: h.role));
+      } else if (unique[idx].role == 'unknown' && h.role != 'unknown') {
+        unique[idx] = (
+          name: h.canonical,
+          index: unique[idx].index,
+          role: h.role,
+        );
+      }
+    }
+    return unique;
+  }
+
   /// Tamamen çevrimdışı, deterministik Türkçe ayrıştırıcı.
   ParsedVoiceCommand parseTranscriptLocally(
     String text, {
@@ -369,12 +468,64 @@ class VoiceExpenseService {
       );
     }
 
-    // Mevcut hesaba/bakiyeye para ekleme veya hesaptan azaltma ipuçları
+    // 1. Transfer kontrolü (iki hesap veya açık transfer fiili)
+    final mentions = _extractMentionedAccounts(
+      norm,
+      knownAccountNames: knownAccountNames,
+    );
+    final hasExplicitTransferVerb = _matchesAny(norm, [
+      'transfer', 'aktar', 'havale', 'eft', 'gecir', 'tasi', 'virman',
+    ]);
+    final hasDirectionalPair = mentions.length >= 2 &&
+        (mentions.any((m) => m.role == 'source') ||
+            mentions.any((m) => m.role == 'target') ||
+            _matchesAny(norm, ['gonder', 'yolla']));
+
+    if (hasExplicitTransferVerb || hasDirectionalPair) {
+      String? sourceAcc;
+      String? targetAcc;
+      if (mentions.length >= 2) {
+        final explicitSource = mentions
+            .where((m) => m.role == 'source')
+            .map((m) => m.name)
+            .firstOrNull;
+        final explicitTarget = mentions
+            .where((m) => m.role == 'target')
+            .map((m) => m.name)
+            .firstOrNull;
+        sourceAcc = explicitSource ?? mentions.first.name;
+        targetAcc = explicitTarget ??
+            mentions.firstWhere((m) => m.name != sourceAcc, orElse: () => mentions[1]).name;
+        if (targetAcc == sourceAcc && mentions.length > 1) {
+          targetAcc = mentions.firstWhere((m) => m.name != sourceAcc).name;
+        }
+      } else if (mentions.length == 1) {
+        if (mentions.first.role == 'target') {
+          targetAcc = mentions.first.name;
+        } else {
+          sourceAcc = mentions.first.name;
+        }
+      } else {
+        sourceAcc = bank;
+      }
+
+      return ParsedVoiceCommand(
+        intent: VoiceIntent.transfer,
+        amount: _extractAmount(raw),
+        category: 'Transfer',
+        bankOrAccountName: sourceAcc,
+        targetBankOrAccountName: targetAcc,
+        note: raw,
+        rawTranscript: raw,
+      );
+    }
+
+    // 2. Mevcut hesaba ekleme veya hesaptan azaltma ipuçları
     final targetsExistingDeposit =
         _matchesAny(norm, ['hesabima', 'hesaba', 'kartima', 'cuzdanima', 'bakiyeme']);
     final hasDepositVerb = _matchesAny(norm, [
-      'yukle', 'yatir', 'ekle', 'artir', 'arttir', 'geldi', 'gonder', 'koy',
-      'aktar', 'at', 'iade', 'yatti', 'yatan',
+      'yukle', 'yatir', 'ekle', 'artir', 'arttir', 'cogalt', 'geldi', 'koy',
+      'iade', 'yatti', 'yatan',
     ]);
 
     final targetsExistingWithdraw = _matchesAny(
@@ -382,13 +533,11 @@ class VoiceExpenseService {
       ['hesabimdan', 'hesaptan', 'kartimdan', 'cuzdanimdan', 'bakiyemden'],
     );
     final hasWithdrawVerb = _matchesAny(norm, [
-      'azalt', 'dusur', 'dus', 'cikar', 'harca', 'ode', 'cektim', 'cek',
+      'azalt', 'eksilt', 'dusur', 'dus', 'cikar', 'harca', 'ode', 'cektim', 'cek',
       'verdim', 'ver', 'gider', 'cikti', 'kesildi', 'satin al', 'aldim',
     ]);
 
-    final hasExplicitExpenseVerb = hasWithdrawVerb;
-
-    if (targetsExistingDeposit && hasDepositVerb && !hasExplicitExpenseVerb) {
+    if (targetsExistingDeposit && hasDepositVerb && !hasWithdrawVerb) {
       return ParsedVoiceCommand(
         intent: VoiceIntent.income,
         amount: _extractAmount(raw),
@@ -410,7 +559,7 @@ class VoiceExpenseService {
       );
     }
 
-    // Yeni hesap oluşturma niyeti
+    // 3. Yeni hesap oluşturma niyeti
     final isExplicitAccountCreation = RegExp(
       r'\b(yeni\s+.*?(hesap|hesabi|kart|cuzdan)|'
       r'hesap\s+(ekle|olustur|tanimla|ac)|'
@@ -424,8 +573,8 @@ class VoiceExpenseService {
     final createsAccount = isExplicitAccountCreation &&
         !targetsExistingDeposit &&
         !targetsExistingWithdraw &&
-        !hasExplicitExpenseVerb &&
-        !_matchesAny(norm, ['yukle', 'yatir', 'maas', 'gelir', 'geldi']);
+        !hasWithdrawVerb &&
+        !_matchesAny(norm, ['yukle', 'yatir', 'maas', 'gelir', 'geldi', 'artir', 'arttir']);
 
     if (createsAccount) {
       return ParsedVoiceCommand(
@@ -439,15 +588,16 @@ class VoiceExpenseService {
       );
     }
 
-    // Genel gelir ipuçları
+    // 4. Genel gelir ipuçları (yalnızca açık arttır/gelir/yatır ifadeleriyle)
     const incomeWords = [
       'yukle', 'yatir', 'gelir', 'maas', 'yatti', 'yatan', 'kazandim',
-      'prim', 'tahsil', 'ikramiye', 'temettu', 'artir', 'arttir', 'geldi',
-      'iade', 'para ekle', 'bakiye ekle',
+      'prim', 'tahsil', 'ikramiye', 'temettu', 'artir', 'arttir', 'cogalt',
+      'geldi', 'iade', 'para ekle', 'bakiye ekle',
     ];
-    final isIncome = _matchesAny(norm, incomeWords) && !hasExplicitExpenseVerb;
+    final hasExplicitIncome =
+        _matchesAny(norm, incomeWords) && !hasWithdrawVerb;
 
-    if (isIncome) {
+    if (hasExplicitIncome) {
       return ParsedVoiceCommand(
         intent: VoiceIntent.income,
         amount: _extractAmount(raw),
@@ -458,13 +608,23 @@ class VoiceExpenseService {
       );
     }
 
+    // 5. Gider veya belirsiz yön uyarısı
+    final detectedExpenseCategory = _detectExpenseCategory(norm);
+    final isIncomeCat = _detectIncomeCategory(norm) != 'Diğer';
+    final hasClearExpenseCue = hasWithdrawVerb ||
+        targetsExistingWithdraw ||
+        detectedExpenseCategory != 'Diğer';
+
+    final isAmbiguous = !hasClearExpenseCue && !isIncomeCat;
+
     return ParsedVoiceCommand(
       intent: VoiceIntent.expense,
       amount: _extractAmount(raw),
-      category: _detectExpenseCategory(norm),
+      category: detectedExpenseCategory,
       bankOrAccountName: bank,
       note: raw,
       rawTranscript: raw,
+      isIntentAmbiguous: isAmbiguous,
     );
   }
 
@@ -493,12 +653,15 @@ class VoiceExpenseService {
     if (ai == null) return local;
 
     final resolvedBank = ai.bankOrAccountName ?? local.bankOrAccountName;
+    final resolvedTarget =
+        ai.targetBankOrAccountName ?? local.targetBankOrAccountName;
     final resolvedIntent = forceAccountMode ? VoiceIntent.account : ai.intent;
     return ParsedVoiceCommand(
       intent: resolvedIntent,
       amount: ai.hasAmount ? ai.amount : local.amount,
       category: resolvedIntent == VoiceIntent.account ? 'Hesap' : ai.category,
       bankOrAccountName: resolvedBank,
+      targetBankOrAccountName: resolvedTarget,
       accountType: ai.accountType ?? local.accountType,
       note: ai.note,
       rawTranscript: raw,
@@ -512,22 +675,23 @@ class VoiceExpenseService {
     bool forceAccountMode = false,
   }) async {
     final accountsHint = knownAccountNames.isNotEmpty
-        ? 'Mevcut hesaplar: ${knownAccountNames.join(', ')}. Eşleşen hesabı seç.'
+        ? 'Mevcut hesaplar: ${knownAccountNames.join(', ')}. Eşleşen hesap adlarını seç.'
         : '';
     final modeHint = forceAccountMode
         ? 'Kullanıcı yeni hesap oluşturuyor: intent MUTLAKA "account" olmalı.'
         : '';
     final prompt = '''
 Aşağıdaki Türkçe sesli komutu analiz et ve YALNIZCA saf JSON döndür (markdown yok):
-{"intent":"expense|income|account","amount":number|null,"category":"...","bankOrAccountName":"..."|null,"accountType":"Banka Hesabı|Kredi Kartı|Nakit Cüzdan|Yatırım Hesabı"|null,"note":"..."}
+{"intent":"expense|income|transfer|account","amount":number|null,"category":"...","bankOrAccountName":"..."|null,"targetBankOrAccountName":"..."|null,"accountType":"Banka Hesabı|Kredi Kartı|Nakit Cüzdan|Yatırım Hesabı"|null,"note":"..."}
 Kurallar:
-- intent: harcama/azaltma/düşme/ödeme=expense; para yükleme/yatırma/artırma/gelir/maaş=income; yeni hesap/kart/cüzdan oluşturma=account.
-- "Akbank hesabıma 500 tl yükle" -> income. "Kuveyt hesabımdan 200 tl azalt" -> expense.
+- intent: harcama/azaltma/düşme/ödeme=expense; para yükleme/yatırma/arttırma/artırma/gelir/maaş=income; hesaplar arası transfer/aktar/havale/eft=transfer; yeni hesap/kart/cüzdan oluşturma=account.
+- "Akbank hesabıma 500 tl arttır" -> income. "Kuveyt hesabımdan 200 tl azalt" -> expense. "Akbank'tan Kuveyt'e 1000 tl transfer" -> transfer (bankOrAccountName="Akbank", targetBankOrAccountName="Kuveyt").
 - $accountsHint
 - $modeHint
 - amount: para sembolü olmadan sayı (örn 1250.5). Komutta tutar yoksa null. ASLA tutar uydurma.
 - expense category SADECE: ${expenseCategories.join(', ')}.
 - income category: Maaş, Serbest Çalışma, Yatırım Geliri, Kira Geliri, Hediye & Prim, Diğer.
+- transfer category: "Transfer".
 - account için amount başlangıç bakiyesidir, category "Hesap".
 Komut: "$raw"
 ''';
@@ -581,8 +745,11 @@ Komut: "$raw"
       if (intent == VoiceIntent.expense &&
           !expenseCategories.contains(category)) {
         category = 'Diğer';
+      } else if (intent == VoiceIntent.transfer) {
+        category = 'Transfer';
       }
       final bank = map['bankOrAccountName']?.toString();
+      final targetBank = map['targetBankOrAccountName']?.toString();
       return ParsedVoiceCommand(
         intent: intent,
         amount: amount,
@@ -590,6 +757,10 @@ Komut: "$raw"
         bankOrAccountName: (bank == null || bank.isEmpty || bank == 'null')
             ? null
             : bank,
+        targetBankOrAccountName:
+            (targetBank == null || targetBank.isEmpty || targetBank == 'null')
+                ? null
+                : targetBank,
         accountType: map['accountType']?.toString(),
         note: (map['note']?.toString().isNotEmpty ?? false)
             ? map['note'].toString()

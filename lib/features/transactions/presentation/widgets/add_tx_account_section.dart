@@ -10,6 +10,9 @@ import 'add_tx_models.dart';
 class AddTxConfigCard extends StatelessWidget {
   final AddTxAccountItem selectedAccount;
   final VoidCallback onPickAccount;
+  final bool isTransfer;
+  final AddTxAccountItem? targetAccount;
+  final VoidCallback? onPickTargetAccount;
   final DateTime date;
   final VoidCallback onPickDate;
   final bool hasReceipt;
@@ -21,6 +24,9 @@ class AddTxConfigCard extends StatelessWidget {
     super.key,
     required this.selectedAccount,
     required this.onPickAccount,
+    this.isTransfer = false,
+    this.targetAccount,
+    this.onPickTargetAccount,
     required this.date,
     required this.onPickDate,
     required this.hasReceipt,
@@ -70,7 +76,7 @@ class AddTxConfigCard extends StatelessWidget {
                 color: context.textPrimary,
               ),
             ),
-            title: 'HESAP',
+            title: isTransfer ? 'KAYNAK HESAP' : 'HESAP',
             subtitle: selectedAccount.shortName,
             trailing: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 130),
@@ -99,6 +105,53 @@ class AddTxConfigCard extends StatelessWidget {
             ),
             onTap: onPickAccount,
           ),
+          if (isTransfer) ...[
+            const _RowDivider(),
+            _ConfigRow(
+              leading: Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                ),
+                child: Icon(
+                  targetAccount?.icon ?? Icons.swap_horiz_rounded,
+                  size: 16,
+                  color: context.accentGreen,
+                ),
+              ),
+              title: 'HEDEF HESAP',
+              subtitle: targetAccount?.shortName ?? 'Hedef hesap seçin',
+              trailing: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 130),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (targetAccount != null)
+                      Flexible(
+                        child: Text(
+                          targetAccount!.balance,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: context.textMuted,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.expand_more,
+                      size: 18,
+                      color: context.textMuted,
+                    ),
+                  ],
+                ),
+              ),
+              onTap: onPickTargetAccount ?? onPickAccount,
+            ),
+          ],
           const _RowDivider(),
           Row(
             children: [

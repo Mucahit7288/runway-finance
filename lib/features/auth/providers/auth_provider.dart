@@ -199,6 +199,133 @@ class AuthNotifier extends StateNotifier<UserProfile> {
     return null;
   }
 
+  /// Gerçek Firebase E-posta & Şifre ile Kayıt Ol
+  Future<GoogleAuthActionResult> registerWithEmailPassword({
+    required String name,
+    required String email,
+    required String password,
+    String? profileImagePath,
+  }) async {
+    final trimmedName = name.trim();
+    final trimmedEmail = email.trim();
+    final result = await FirebaseAuthService.instance.registerWithEmailDetailed(
+      email: trimmedEmail,
+      password: password,
+      displayName: trimmedName,
+    );
+    final user = result.credential?.user;
+    if (!result.isSuccess || user == null) {
+      return GoogleAuthActionResult(
+        success: false,
+        error: result.errorMessage ?? 'Kayıt oluşturulamadı. Lütfen tekrar deneyin.',
+      );
+    }
+
+    final resolvedEmail = (user.email ?? trimmedEmail).trim();
+    final effectiveName = trimmedName.isNotEmpty
+        ? trimmedName
+        : ((user.displayName ?? '').trim().isNotEmpty
+            ? user.displayName!.trim()
+            : resolvedEmail.split('@').first);
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kIsLoggedIn, true);
+    await prefs.setString(_kUserName, effectiveName);
+    await prefs.setString(_kUserEmail, resolvedEmail);
+    await prefs.setString(_kFirebaseUid, user.uid);
+    if (profileImagePath != null && profileImagePath.isNotEmpty) {
+      await prefs.setString(_kProfileImage, profileImagePath);
+    } else {
+      await prefs.remove(_kProfileImage);
+    }
+
+    await _saveProfileSnapshot(
+      prefs,
+      email: resolvedEmail,
+      name: effectiveName,
+      profileImagePath: profileImagePath,
+      firebaseUid: user.uid,
+    );
+
+    if (!mounted) {
+      return const GoogleAuthActionResult(success: true);
+    }
+    state = state.copyWith(
+      name: effectiveName,
+      email: resolvedEmail,
+      profileImagePath: profileImagePath,
+      clearImage: profileImagePath == null || profileImagePath.isEmpty,
+      isLoggedIn: true,
+      firebaseUid: user.uid,
+    );
+    return const GoogleAuthActionResult(success: true);
+  }
+
+  /// Gerçek Firebase E-posta & Şifre ile Giriş Yap (hatalı şifrede oturum açmaz)
+  Future<GoogleAuthActionResult> loginWithEmailPassword({
+    required String email,
+    required String password,
+  }) async {
+    final normalizedEmail = email.trim();
+    final result = await FirebaseAuthService.instance.signInWithEmailDetailed(
+      email: normalizedEmail,
+      password: password,
+    );
+    final user = result.credential?.user;
+    if (!result.isSuccess || user == null) {
+      return GoogleAuthActionResult(
+        success: false,
+        error: result.errorMessage ?? 'E-posta veya şifre hatalı.',
+      );
+    }
+
+    final resolvedEmail = (user.email ?? normalizedEmail).trim();
+    final prefs = await SharedPreferences.getInstance();
+    final savedSnapshot = _findSavedProfile(prefs, resolvedEmail);
+    final snapshotName = savedSnapshot?['name']?.toString().trim() ?? '';
+    final snapshotImage =
+        savedSnapshot?['profileImagePath']?.toString().trim() ?? '';
+
+    final effectiveName = (user.displayName ?? '').trim().isNotEmpty
+        ? user.displayName!.trim()
+        : (snapshotName.isNotEmpty
+            ? snapshotName
+            : resolvedEmail.split('@').first);
+    final effectiveImage =
+        snapshotImage.isNotEmpty ? snapshotImage : null;
+
+    await prefs.setBool(_kIsLoggedIn, true);
+    await prefs.setString(_kUserEmail, resolvedEmail);
+    await prefs.setString(_kUserName, effectiveName);
+    await prefs.setString(_kFirebaseUid, user.uid);
+    if (effectiveImage != null) {
+      await prefs.setString(_kProfileImage, effectiveImage);
+    } else {
+      await prefs.remove(_kProfileImage);
+    }
+
+    await _saveProfileSnapshot(
+      prefs,
+      email: resolvedEmail,
+      name: effectiveName,
+      profileImagePath: effectiveImage,
+      firebaseUid: user.uid,
+    );
+
+    if (!mounted) {
+      return const GoogleAuthActionResult(success: true);
+    }
+    state = state.copyWith(
+      email: resolvedEmail,
+      name: effectiveName,
+      profileImagePath: effectiveImage,
+      clearImage: effectiveImage == null,
+      isLoggedIn: true,
+      firebaseUid: user.uid,
+    );
+    return const GoogleAuthActionResult(success: true);
+  }
+
   /// Kayıt ol (Ad, E-posta, Şifre, Profil Fotoğrafı)
   Future<void> register({
     required String name,

@@ -5,29 +5,49 @@ import '../../../../core/theme/theme_colors.dart';
 
 /// Tutar gösterim kartı ve hızlı tutar artırma çipleri (`+50 ₺`, `+100 ₺`, `+250 ₺`, `+500 ₺`).
 class AddTxAmountCard extends StatefulWidget {
-  final int rawCents;
+  final String rawInput;
   final int quickAddTick;
   final ValueChanged<int> onQuickAdd;
 
   const AddTxAmountCard({
     super.key,
-    required this.rawCents,
+    required this.rawInput,
     required this.quickAddTick,
     required this.onQuickAdd,
   });
 
-  /// Kuruş değerini Türkçe para formatına çevirir (örn. `1.250,00`).
-  static String formatCents(int rawCents) {
-    final clamped = rawCents < 0 ? 0 : rawCents;
-    final liras = clamped ~/ 100;
-    final cents = clamped % 100;
-    final liraStr = liras == 0
-        ? '0'
-        : liras.toString().replaceAllMapped(
-              RegExp(r'\B(?=(\d{3})+(?!\d))'),
-              (m) => '.',
-            );
-    return '$liraStr,${cents.toString().padLeft(2, '0')}';
+  /// Ham sayısal metni (`""`, `"5"`, `"1250"`, `"500,5"`) Türkçe para görünümüne çevirir.
+  static String formatInput(String rawInput) {
+    final trimmed = rawInput.trim();
+    if (trimmed.isEmpty) return '0';
+
+    final hasComma = trimmed.contains(',');
+    final parts = trimmed.split(',');
+    var intPart = parts.first.replaceAll(RegExp(r'[^0-9]'), '');
+    if (intPart.isEmpty) intPart = '0';
+    // Baştaki gereksiz sıfırları temizle ("05" -> "5")
+    if (intPart.length > 1) {
+      intPart = int.parse(intPart).toString();
+    }
+    final formattedInt = intPart.replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (m) => '.',
+    );
+    if (!hasComma) return formattedInt;
+
+    final fracPart =
+        parts.length > 1 ? parts[1].replaceAll(RegExp(r'[^0-9]'), '') : '';
+    final clampedFrac =
+        fracPart.length > 2 ? fracPart.substring(0, 2) : fracPart;
+    return '$formattedInt,$clampedFrac';
+  }
+
+  /// Ham sayısal metni `double` değere çevirir (`"1250,5"` -> `1250.5`).
+  static double parseInput(String rawInput) {
+    final trimmed = rawInput.trim();
+    if (trimmed.isEmpty) return 0.0;
+    final normalized = trimmed.replaceAll('.', '').replaceAll(',', '.');
+    return double.tryParse(normalized) ?? 0.0;
   }
 
   @override
@@ -37,26 +57,26 @@ class AddTxAmountCard extends StatefulWidget {
 class _AddTxAmountCardState extends State<AddTxAmountCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late Animation<double> _centsAnimation;
+  late Animation<double> _valueAnimation;
   late Animation<double> _scaleAnimation;
-  late double _displayedCents;
+  late double _displayedValue;
 
   static const _quickAmounts = [50, 100, 250, 500];
 
   @override
   void initState() {
     super.initState();
-    _displayedCents = widget.rawCents.toDouble();
+    _displayedValue = AddTxAmountCard.parseInput(widget.rawInput);
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 240),
     );
-    _centsAnimation = AlwaysStoppedAnimation(_displayedCents);
+    _valueAnimation = AlwaysStoppedAnimation(_displayedValue);
     _scaleAnimation = const AlwaysStoppedAnimation(1.0);
 
     _controller.addListener(() {
       setState(() {
-        _displayedCents = _centsAnimation.value;
+        _displayedValue = _valueAnimation.value;
       });
     });
   }
@@ -64,16 +84,16 @@ class _AddTxAmountCardState extends State<AddTxAmountCard>
   @override
   void didUpdateWidget(covariant AddTxAmountCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.rawCents == oldWidget.rawCents &&
+    if (widget.rawInput == oldWidget.rawInput &&
         widget.quickAddTick == oldWidget.quickAddTick) {
       return;
     }
 
+    final target = AddTxAmountCard.parseInput(widget.rawInput);
     if (widget.quickAddTick != oldWidget.quickAddTick) {
       // Hızlı tutar çipine basıldığında mevcut tutardan yeni tutara akıcı geçiş
-      final start = _displayedCents;
-      final end = widget.rawCents.toDouble();
-      _centsAnimation = Tween<double>(begin: start, end: end).animate(
+      final start = _displayedValue;
+      _valueAnimation = Tween<double>(begin: start, end: target).animate(
         CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
       );
       _scaleAnimation = TweenSequence<double>([
@@ -92,8 +112,8 @@ class _AddTxAmountCardState extends State<AddTxAmountCard>
     } else {
       // Tuş takımı girişinde anlık, gecikmesiz güncelleme
       _controller.stop();
-      _displayedCents = widget.rawCents.toDouble();
-      _centsAnimation = AlwaysStoppedAnimation(_displayedCents);
+      _displayedValue = target;
+      _valueAnimation = AlwaysStoppedAnimation(_displayedValue);
       _scaleAnimation = const AlwaysStoppedAnimation(1.0);
     }
   }
@@ -104,9 +124,20 @@ class _AddTxAmountCardState extends State<AddTxAmountCard>
     super.dispose();
   }
 
+  String _renderAnimatedValue() {
+    if (!_controller.isAnimating) {
+      return AddTxAmountCard.formatInput(widget.rawInput);
+    }
+    if (!widget.rawInput.contains(',')) {
+      return AddTxAmountCard.formatInput(_displayedValue.round().toString());
+    }
+    final fixed = _displayedValue.toStringAsFixed(2).replaceAll('.', ',');
+    return AddTxAmountCard.formatInput(fixed);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final formatted = AddTxAmountCard.formatCents(_displayedCents.round());
+    final formatted = _renderAnimatedValue();
 
     return Container(
       width: double.infinity,

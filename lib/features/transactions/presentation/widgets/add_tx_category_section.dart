@@ -5,7 +5,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
 import 'add_tx_models.dart';
 
-/// MRU sıralamalı yatay kategori seçici şeridi.
+/// Yumuşak animasyonlu yatay kategori seçici şeridi.
 class AddTxCategorySection extends StatefulWidget {
   final String selected;
   final bool isAutoSuggested;
@@ -26,18 +26,28 @@ class AddTxCategorySection extends StatefulWidget {
 
 class _AddTxCategorySectionState extends State<AddTxCategorySection> {
   final ScrollController _scrollController = ScrollController();
+  final Map<String, GlobalKey> _pillKeys = {};
+
+  GlobalKey _keyFor(String name) =>
+      _pillKeys.putIfAbsent(name, () => GlobalKey());
 
   @override
   void didUpdateWidget(covariant AddTxCategorySection oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Yeni bir kategori seçildiğinde başa (0. indekse) yumuşak kaydır
-    if (widget.selected != oldWidget.selected &&
-        _scrollController.hasClients) {
-      _scrollController.animateTo(
-        0,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-      );
+    // Seçili kategori değiştiğinde görünür alana akıcı kaydır (atlama yapmadan)
+    if (widget.selected != oldWidget.selected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final keyCtx = _pillKeys[widget.selected]?.currentContext;
+        if (keyCtx != null) {
+          Scrollable.ensureVisible(
+            keyCtx,
+            alignment: 0.35,
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      });
     }
   }
 
@@ -104,15 +114,31 @@ class _AddTxCategorySectionState extends State<AddTxCategorySection> {
                     const SizedBox(width: 6),
                   ],
                   Flexible(
-                    child: Text(
-                      widget.selected,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: context.accentGreen,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, 0.25),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: Text(
+                        widget.selected,
+                        key: ValueKey(widget.selected),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: context.accentGreen,
+                        ),
                       ),
                     ),
                   ),
@@ -123,17 +149,18 @@ class _AddTxCategorySectionState extends State<AddTxCategorySection> {
         ),
         const SizedBox(height: 6),
         SizedBox(
-          height: 38,
+          height: 40,
           child: ListView.separated(
             controller: _scrollController,
             scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.zero,
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
             itemCount: widget.categories.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (_, i) {
               final cat = widget.categories[i];
               final isSelected = cat.name == widget.selected;
               return _CategoryPill(
+                key: _keyFor(cat.name),
                 category: cat,
                 isSelected: isSelected,
                 onTap: () => widget.onCategoryTap(cat),
@@ -152,6 +179,7 @@ class _CategoryPill extends StatelessWidget {
   final VoidCallback onTap;
 
   const _CategoryPill({
+    super.key,
     required this.category,
     required this.isSelected,
     required this.onTap,
@@ -160,64 +188,85 @@ class _CategoryPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDiger = category.name == 'Diğer';
+    const selectedBg = AppColors.secondary;
 
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
         onTap();
       },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? context.primaryButtonBg
-              : (isDiger
-                  ? Theme.of(context).colorScheme.surfaceContainerHigh
-                  : context.cardColor),
-          borderRadius: BorderRadius.circular(10),
-          border: isDiger && !isSelected
-              ? Border.all(
-                  color: context.borderSubtle.withValues(alpha: 0.8),
-                  width: 1,
-                )
-              : null,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isSelected ? 0.08 : 0.02),
-              blurRadius: isSelected ? 6 : 3,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isDiger ? Icons.add_circle_outline : category.icon,
-              size: 15,
+      child: AnimatedScale(
+        scale: isSelected ? 1.03 : 1.0,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? selectedBg
+                : (isDiger
+                    ? Theme.of(context).colorScheme.surfaceContainerHigh
+                    : context.cardColor),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
               color: isSelected
-                  ? context.primaryButtonFg
-                  : (isDiger ? context.accentGreen : context.textMuted),
+                  ? selectedBg
+                  : context.borderSubtle.withValues(alpha: isDiger ? 0.85 : 0.55),
+              width: 1,
             ),
-            const SizedBox(width: 6),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 120),
-              child: Text(
-                isDiger ? 'Diğer (+)' : category.shortLabel,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected
-                      ? context.primaryButtonFg
-                      : context.textPrimary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            boxShadow: [
+              BoxShadow(
+                color: isSelected
+                    ? selectedBg.withValues(alpha: 0.28)
+                    : Colors.black.withValues(alpha: 0.03),
+                blurRadius: isSelected ? 8 : 3,
+                offset: const Offset(0, 2),
               ),
-            ),
-          ],
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isDiger ? Icons.add_circle_outline : category.icon,
+                size: 15,
+                color: isSelected
+                    ? Colors.white
+                    : (isDiger ? context.accentGreen : context.textMuted),
+              ),
+              const SizedBox(width: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 120),
+                child: Text(
+                  isDiger ? 'Diğer (+)' : category.shortLabel,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? Colors.white : context.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                child: isSelected && !isDiger
+                    ? const Padding(
+                        padding: EdgeInsets.only(left: 5),
+                        child: Icon(
+                          Icons.check_rounded,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
         ),
       ),
     );

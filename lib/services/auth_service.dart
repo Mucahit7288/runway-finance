@@ -1,6 +1,22 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+/// Detaylı E-posta/Şifre Kimlik Doğrulama Sonucu
+class EmailAuthResult {
+  final UserCredential? credential;
+  final String? errorMessage;
+
+  const EmailAuthResult._({this.credential, this.errorMessage});
+
+  const EmailAuthResult.success(UserCredential cred)
+      : this._(credential: cred);
+
+  const EmailAuthResult.failure(String message)
+      : this._(errorMessage: message);
+
+  bool get isSuccess => credential != null;
+}
+
 /// Detaylı Google Giriş Sonucu
 class GoogleSignInResult {
   final UserCredential? credential;
@@ -40,6 +56,48 @@ class FirebaseAuthService {
   /// Oturum durumu stream
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
+  static String _mapEmailAuthError(FirebaseAuthException e) {
+    return switch (e.code) {
+      'wrong-password' ||
+      'invalid-credential' ||
+      'user-not-found' =>
+        'E-posta veya şifre hatalı.',
+      'invalid-email' => 'Geçerli bir e-posta adresi girin.',
+      'email-already-in-use' => 'Bu e-posta adresi zaten kayıtlı.',
+      'weak-password' => 'Şifre en az 6 karakter olmalıdır.',
+      'user-disabled' => 'Bu hesap devre dışı bırakılmış.',
+      'network-request-failed' => 'İnternet bağlantınızı kontrol edin.',
+      'too-many-requests' =>
+        'Çok fazla başarısız deneme. Lütfen biraz bekleyin.',
+      _ => e.message ?? 'Kimlik doğrulama başarısız (${e.code}).',
+    };
+  }
+
+  /// E-posta & Şifre ile Detaylı Kayıt Ol
+  Future<EmailAuthResult> registerWithEmailDetailed({
+    required String email,
+    required String password,
+    String? displayName,
+  }) async {
+    try {
+      final credential = await _auth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      if (displayName != null && displayName.trim().isNotEmpty) {
+        await credential.user?.updateDisplayName(displayName.trim());
+        await credential.user?.reload();
+      }
+      return EmailAuthResult.success(credential);
+    } on FirebaseAuthException catch (e) {
+      return EmailAuthResult.failure(_mapEmailAuthError(e));
+    } catch (_) {
+      return const EmailAuthResult.failure(
+        'Kayıt işlemi sırasında bir hata oluştu. Lütfen tekrar deneyin.',
+      );
+    }
+  }
+
   /// E-posta & Şifre ile Kayıt Ol
   /// Başarılı: UserCredential döner | Hata: null döner
   Future<UserCredential?> registerWithEmail({
@@ -47,20 +105,31 @@ class FirebaseAuthService {
     required String password,
     String? displayName,
   }) async {
+    final res = await registerWithEmailDetailed(
+      email: email,
+      password: password,
+      displayName: displayName,
+    );
+    return res.credential;
+  }
+
+  /// E-posta & Şifre ile Detaylı Giriş Yap
+  Future<EmailAuthResult> signInWithEmailDetailed({
+    required String email,
+    required String password,
+  }) async {
     try {
-      final credential = await _auth.createUserWithEmailAndPassword(
-        email: email,
+      final credential = await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
         password: password,
       );
-      if (displayName != null && displayName.isNotEmpty) {
-        await credential.user?.updateDisplayName(displayName);
-        await credential.user?.reload();
-      }
-      return credential;
-    } on FirebaseAuthException catch (_) {
-      return null;
+      return EmailAuthResult.success(credential);
+    } on FirebaseAuthException catch (e) {
+      return EmailAuthResult.failure(_mapEmailAuthError(e));
     } catch (_) {
-      return null;
+      return const EmailAuthResult.failure(
+        'Giriş işlemi sırasında bir hata oluştu. Lütfen tekrar deneyin.',
+      );
     }
   }
 
@@ -69,16 +138,11 @@ class FirebaseAuthService {
     required String email,
     required String password,
   }) async {
-    try {
-      return await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-    } on FirebaseAuthException catch (_) {
-      return null;
-    } catch (_) {
-      return null;
-    }
+    final res = await signInWithEmailDetailed(
+      email: email,
+      password: password,
+    );
+    return res.credential;
   }
 
   /// Google ile Giriş Yap (Gerçek Google Sign-In)

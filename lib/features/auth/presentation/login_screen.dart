@@ -11,7 +11,6 @@ import '../../../services/auth_service.dart';
 import '../providers/auth_provider.dart';
 import 'widgets/login_email_form.dart';
 import 'widgets/login_mode_switcher.dart';
-import 'widgets/login_pin_keypad.dart';
 import 'widgets/login_register_form.dart';
 import 'widgets/login_sheets.dart';
 
@@ -29,9 +28,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   // 0: Giriş Yap, 1: Kayıt Ol
   int _authMode = 0;
 
-  // Giriş Yap seçenekleri (true: PIN/Biyometrik, false: E-posta/Şifre)
-  bool _usePin = true;
-  String _pin = '';
   bool _isLoading = false;
   bool _rememberMe = true;
   bool _obscurePassword = true;
@@ -80,67 +76,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  // ── PIN Tuş Takımı İşlemleri ───────────────────────────────
-  void _onKeypadTap(String val) {
-    if (_pin.length >= 6) return;
-    HapticFeedback.selectionClick();
-    setState(() => _pin += val);
-
-    if (_pin.length == 6) {
-      _loginWithPin();
-    }
-  }
-
-  void _onBackspace() {
-    if (_pin.isEmpty) return;
-    HapticFeedback.selectionClick();
-    setState(() => _pin = _pin.substring(0, _pin.length - 1));
-  }
-
-  Future<void> _loginWithPin() async {
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 400));
-
-    final currentEmail = _emailCtrl.text.trim().isNotEmpty
-        ? _emailCtrl.text.trim()
-        : 'kullanici@leitawallet.com';
-    await ref.read(authProvider.notifier).loginWithCredentials(
-          email: currentEmail,
-          password: _pin,
-        );
-
-    if (!mounted) return;
-    HapticFeedback.mediumImpact();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-    );
-  }
-
-  Future<void> _loginWithBiometrics() async {
-    HapticFeedback.lightImpact();
-    setState(() => _isLoading = true);
-
-    showLoginBiometricDialog(context);
-
-    await Future.delayed(const Duration(milliseconds: 1000));
-    if (!mounted) return;
-    Navigator.of(context).pop(); // Dialog kapat
-
-    final currentEmail = _emailCtrl.text.trim().isNotEmpty
-        ? _emailCtrl.text.trim()
-        : 'biyometrik@leitawallet.com';
-    await ref.read(authProvider.notifier).loginWithCredentials(
-          email: currentEmail,
-          password: 'biometric_authenticated',
-        );
-
-    if (!mounted) return;
-    HapticFeedback.mediumImpact();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-    );
-  }
-
   // ── E-posta / Şifre ile Giriş Yap ──────────────────────────
   Future<void> _loginWithPassword() async {
     final email = _emailCtrl.text.trim();
@@ -152,13 +87,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     setState(() => _isLoading = true);
-    await ref.read(authProvider.notifier).loginWithCredentials(
+    final res = await ref.read(authProvider.notifier).loginWithEmailPassword(
           email: email,
           password: pass,
         );
 
     if (!mounted) return;
     setState(() => _isLoading = false);
+
+    if (!res.success) {
+      AppToast.showError(
+        context,
+        res.error ?? 'E-posta veya şifre hatalı.',
+      );
+      return;
+    }
+
     HapticFeedback.mediumImpact();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
@@ -178,9 +122,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
       return;
     }
+    if (pass.length < 6) {
+      AppToast.showWarning(
+        context,
+        'Şifre en az 6 karakter olmalıdır.',
+      );
+      return;
+    }
 
     setState(() => _isLoading = true);
-    await ref.read(authProvider.notifier).register(
+    final res = await ref.read(authProvider.notifier).registerWithEmailPassword(
           name: name,
           email: email,
           password: pass,
@@ -189,6 +140,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     if (!mounted) return;
     setState(() => _isLoading = false);
+
+    if (!res.success) {
+      AppToast.showError(
+        context,
+        res.error ?? 'Kayıt oluşturulamadı. Lütfen tekrar deneyin.',
+      );
+      return;
+    }
+
     HapticFeedback.mediumImpact();
     AppToast.showSuccess(
       context,
@@ -310,39 +270,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   // ═══════════════════════════════════════════════════════════
-  //  GİRİŞ YAP BÖLÜMÜ (PIN / E-POSTA ŞİFRE)
+  //  GİRİŞ YAP BÖLÜMÜ (E-POSTA VE ŞİFRE)
   // ═══════════════════════════════════════════════════════════
   Widget _buildLoginSection() {
-    return Column(
-      children: [
-        LoginMethodChips(
-          usePin: _usePin,
-          onChanged: (val) => setState(() => _usePin = val),
-        ),
-        const SizedBox(height: 16),
-        if (_usePin) ...[
-          LoginPinCard(pinLength: _pin.length),
-          const SizedBox(height: 12),
-          LoginPinKeypad(
-            onKeyTap: _onKeypadTap,
-            onBackspace: _onBackspace,
-            onBiometricTap: _loginWithBiometrics,
-          ),
-        ] else ...[
-          LoginEmailForm(
-            emailCtrl: _emailCtrl,
-            passwordCtrl: _passwordCtrl,
-            obscurePassword: _obscurePassword,
-            rememberMe: _rememberMe,
-            isLoading: _isLoading,
-            onToggleObscure: () =>
-                setState(() => _obscurePassword = !_obscurePassword),
-            onRememberChanged: (val) => setState(() => _rememberMe = val),
-            onForgotPassword: _showForgotPasswordSheet,
-            onSubmit: _loginWithPassword,
-          ),
-        ],
-      ],
+    return LoginEmailForm(
+      emailCtrl: _emailCtrl,
+      passwordCtrl: _passwordCtrl,
+      obscurePassword: _obscurePassword,
+      rememberMe: _rememberMe,
+      isLoading: _isLoading,
+      onToggleObscure: () =>
+          setState(() => _obscurePassword = !_obscurePassword),
+      onRememberChanged: (val) => setState(() => _rememberMe = val),
+      onForgotPassword: _showForgotPasswordSheet,
+      onSubmit: _loginWithPassword,
     );
   }
 }

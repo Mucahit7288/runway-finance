@@ -128,7 +128,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         : (settings.themeMode == ThemeMode.system
             ? 'Sistem'
             : 'Açık / Minimalist');
-    final currentLangLabel = settings.language == 'en' ? 'English' : 'Türkçe';
 
     return Scaffold(
       backgroundColor: context.bgColor,
@@ -270,13 +269,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                             .setCurrency(code, sym);
                       },
                     ),
-                  ),
-                  const SettingsDivider(),
-                  SettingsNavRow(
-                    icon: Icons.translate_outlined,
-                    title: 'Dil',
-                    trailing: currentLangLabel,
-                    onTap: () => SettingsDialogs.showLanguageSheet(context, ref),
                   ),
                   const SettingsDivider(),
                   SettingsToggleRow(

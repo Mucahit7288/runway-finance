@@ -113,7 +113,7 @@ void main() {
     await tester.ensureVisible(quickChip);
     await tester.tap(quickChip);
     await tester.pumpAndSettle();
-    expect(find.text('100,00'), findsOneWidget);
+    expect(find.text('100'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     Navigator.of(tester.element(find.byType(AddTransactionScreen))).pop();

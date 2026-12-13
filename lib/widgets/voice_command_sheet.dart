@@ -228,14 +228,19 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
     }
 
     navigator.pop();
+    final txType = switch (cmd.intent) {
+      VoiceIntent.income => TxType.income,
+      VoiceIntent.transfer => TxType.transfer,
+      VoiceIntent.expense || VoiceIntent.account => TxType.expense,
+    };
     final route = MaterialPageRoute<void>(
       builder: (_) => AddTransactionScreen(
-        initialType:
-            cmd.intent == VoiceIntent.income ? TxType.income : TxType.expense,
+        initialType: txType,
         initialAmount: cmd.amount,
         initialCategory: cmd.category,
         initialNote: cmd.note,
         initialBankOrAccountName: cmd.bankOrAccountName,
+        initialTargetBankOrAccountName: cmd.targetBankOrAccountName,
       ),
       fullscreenDialog: true,
     );
@@ -260,7 +265,7 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
     final title = isAddAccount ? 'Sesle Hesap Ekle' : 'Sesli Komut';
     final hintExamples = isAddAccount
         ? 'Örn: "Kuveyt Türk banka hesabı ekle bakiye 12500" veya "Garanti kredi kartı bakiye 4000"'
-        : 'Örn: "Akbank hesabıma 500 TL yükle" veya "Kuveyt hesabımdan markete 350 TL azalt"';
+        : 'Örn: "Akbank 500 TL arttır" · "Kuveyt 200 TL azalt" · "Akbank\'tan Kuveyt\'e 1000 TL transfer"';
 
     return SafeArea(
       child: Padding(
@@ -302,6 +307,50 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
                   color: context.textMuted,
                 ),
               ),
+              if (!isAddAccount) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.warning.withValues(
+                      alpha: context.isDark ? 0.16 : 0.12,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.warning.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.tips_and_updates_outlined,
+                        size: 16,
+                        color: context.isDark
+                            ? AppColors.warning
+                            : AppColors.onWarningContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'İpucu: Doğru işlem için cümlenizde mutlaka "arttır", "azalt" veya "transfer" kelimesini kullanın.',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: context.isDark
+                                ? Colors.amber.shade200
+                                : AppColors.onWarningContainer,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               Center(
                 child: GestureDetector(
@@ -406,10 +455,15 @@ class _VoicePreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (preview.intent) {
-      VoiceIntent.income => ('Gelir / Yükleme', context.accentGreen),
+      VoiceIntent.income => ('Gelir / Arttırma', context.accentGreen),
       VoiceIntent.expense => ('Gider / Azaltma', context.accentRed),
+      VoiceIntent.transfer => ('Transfer', const Color(0xFF2563EB)),
       VoiceIntent.account => ('Yeni Hesap', context.accentPrimary),
     };
+
+    final accountDisplay = preview.intent == VoiceIntent.transfer
+        ? '${preview.bankOrAccountName ?? 'Kaynak?'} → ${preview.targetBankOrAccountName ?? 'Hedef?'}'
+        : preview.bankOrAccountName;
 
     return Container(
       width: double.infinity,
@@ -417,62 +471,83 @@ class _VoicePreviewCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.surfaceLowColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border.all(
+          color: (preview.isIntentAmbiguous ? AppColors.warning : color)
+              .withValues(alpha: 0.4),
+        ),
       ),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 6,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: color,
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
               ),
-            ),
+              if (accountDisplay != null)
+                Text(
+                  accountDisplay,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: context.textPrimary,
+                  ),
+                ),
+              if (preview.hasAmount)
+                Text(
+                  CalculationUtils.formatCurrency(preview.amount!),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              if (preview.intent != VoiceIntent.account)
+                Text(
+                  '• ${preview.category}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: context.textMuted,
+                  ),
+                )
+              else if (preview.accountType != null)
+                Text(
+                  '• ${preview.accountType}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: context.textMuted,
+                  ),
+                ),
+            ],
           ),
-          if (preview.bankOrAccountName != null)
+          if (preview.isIntentAmbiguous) ...[
+            const SizedBox(height: 6),
             Text(
-              preview.bankOrAccountName!,
+              '⚠️ İşlem yönü net değil: lütfen "arttır", "azalt" veya "transfer" kelimesini ekleyin.',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: context.textPrimary,
+                color: context.isDark
+                    ? Colors.amber.shade200
+                    : AppColors.onWarningContainer,
               ),
             ),
-          if (preview.hasAmount)
-            Text(
-              CalculationUtils.formatCurrency(preview.amount!),
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
-            ),
-          if (preview.intent != VoiceIntent.account)
-            Text(
-              '• ${preview.category}',
-              style: TextStyle(
-                fontSize: 11,
-                color: context.textMuted,
-              ),
-            )
-          else if (preview.accountType != null)
-            Text(
-              '• ${preview.accountType}',
-              style: TextStyle(
-                fontSize: 11,
-                color: context.textMuted,
-              ),
-            ),
+          ],
         ],
       ),
     );

@@ -32,6 +32,7 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
   final String? initialCategory;
   final String? initialNote;
   final String? initialBankOrAccountName;
+  final String? initialTargetBankOrAccountName;
 
   const AddTransactionScreen({
     super.key,
@@ -40,6 +41,7 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
     this.initialCategory,
     this.initialNote,
     this.initialBankOrAccountName,
+    this.initialTargetBankOrAccountName,
   });
 
   @override
@@ -57,9 +59,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   late TxType _type;
   late AddTxAccountItem _selectedAccount;
+  AddTxAccountItem? _targetAccount;
   bool _hasReceipt = false;
   String? _receiptFileName;
-  int _rawCents = 0;
+  String _amountInput = '';
   int _quickAddTick = 0;
   late String _selectedCategory;
   bool _userManuallySelectedCategory = false;
@@ -78,6 +81,27 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     };
   }
 
+  static AddTxAccountItem _toAddTxAccount(AccountItem acc) {
+    return AddTxAccountItem(
+      id: acc.id.toString(),
+      name: acc.name,
+      shortName: acc.name,
+      balance: CalculationUtils.formatCurrency(acc.balance),
+      icon: acc.icon,
+    );
+  }
+
+  static String _formatDoubleToInput(double value) {
+    if (value <= 0) return '';
+    final roundedCents = (value * 100).round();
+    if (roundedCents % 100 == 0) {
+      return (roundedCents ~/ 100).toString();
+    }
+    final formatted = (roundedCents / 100.0).toStringAsFixed(2);
+    final trimmed = formatted.replaceFirst(RegExp(r'0+$'), '');
+    return trimmed.replaceAll('.', ',');
+  }
+
   @override
   void initState() {
     super.initState();
@@ -88,7 +112,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         widget.initialCategory ?? (cats.isNotEmpty ? cats.first.name : 'Diğer');
 
     if (widget.initialAmount != null && widget.initialAmount! > 0) {
-      _rawCents = (widget.initialAmount! * 100).round();
+      _amountInput = _formatDoubleToInput(widget.initialAmount!);
     }
     if (widget.initialNote != null && widget.initialNote!.isNotEmpty) {
       _noteCtrl.text = widget.initialNote!;
@@ -113,15 +137,32 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                 );
           }
         }
-        final target = matched ?? accounts.first;
-        setState(() {
-          _selectedAccount = AddTxAccountItem(
-            id: target.id.toString(),
-            name: target.name,
-            shortName: target.name,
-            balance: CalculationUtils.formatCurrency(target.balance),
-            icon: target.icon,
+        final source = matched ?? accounts.first;
+
+        AccountItem? matchedTarget;
+        if (widget.initialTargetBankOrAccountName != null &&
+            widget.initialTargetBankOrAccountName!.isNotEmpty) {
+          final matchedTargetName = VoiceExpenseService.matchKnownAccount(
+            widget.initialTargetBankOrAccountName!,
+            accounts.map((a) => a.name),
           );
+          if (matchedTargetName != null) {
+            matchedTarget = accounts.cast<AccountItem?>().firstWhere(
+                  (a) => a?.name == matchedTargetName,
+                  orElse: () => null,
+                );
+          }
+        }
+        matchedTarget ??= accounts.cast<AccountItem?>().firstWhere(
+              (a) => a != null && a.id != source.id,
+              orElse: () => null,
+            );
+
+        setState(() {
+          _selectedAccount = _toAddTxAccount(source);
+          if (matchedTarget != null) {
+            _targetAccount = _toAddTxAccount(matchedTarget);
+          }
         });
       }
     });
@@ -190,7 +231,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
     setState(() {
       if (amt > 0) {
-        _rawCents = (amt * 100).round();
+        _amountInput = _formatDoubleToInput(amt);
       }
       if (title != null && title.isNotEmpty) {
         _isProgrammaticNoteChange = true;
@@ -274,20 +315,16 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       } else {
         _isAutoSuggestedCategory = true;
       }
-
-      final list = _currentCategories;
-      if (cat.name == 'Diğer') return;
-
-      list.removeWhere((c) => c.name == cat.name);
-      final otherIdx = list.indexWhere((c) => c.name == 'Diğer');
-      AddTxCategory? otherCat;
-      if (otherIdx != -1) {
-        otherCat = list.removeAt(otherIdx);
-      }
-
-      list.insert(0, cat);
-      if (otherCat != null) {
-        list.add(otherCat);
+      // Özel olarak yeni oluşturulan kategori listede yoksa ekle, ancak mevcut sırayı zıplatma
+      if (cat.name != 'Diğer' &&
+          !_currentCategories.any((c) => c.name == cat.name)) {
+        final otherIdx =
+            _currentCategories.indexWhere((c) => c.name == 'Diğer');
+        if (otherIdx != -1) {
+          _currentCategories.insert(otherIdx, cat);
+        } else {
+          _currentCategories.add(cat);
+        }
       }
     });
   }
@@ -308,7 +345,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     }
   }
 
-  double get _amount => _rawCents / 100.0;
+  double get _amount => AddTxAmountCard.parseInput(_amountInput);
 
   String get _buttonLabel {
     if (_saved) return 'Kaydedildi ✓';
@@ -321,28 +358,67 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   void _keypadPress(String val) {
     HapticFeedback.selectionClick();
-    if (val == ',') return;
-    final digit = int.tryParse(val);
-    if (digit != null && _rawCents < 99999999) {
-      setState(() => _rawCents = _rawCents * 10 + digit);
+    if (val == ',') {
+      if (_amountInput.contains(',')) return;
+      setState(() {
+        _amountInput = _amountInput.isEmpty ? '0,' : '$_amountInput,';
+      });
+      return;
     }
+    if (!RegExp(r'^[0-9]$').hasMatch(val)) return;
+
+    setState(() {
+      if (_amountInput.contains(',')) {
+        final parts = _amountInput.split(',');
+        final frac = parts.length > 1 ? parts[1] : '';
+        if (frac.length < 2) {
+          _amountInput = '$_amountInput$val';
+        }
+        return;
+      }
+      if (_amountInput.isEmpty || _amountInput == '0') {
+        _amountInput = val == '0' ? '' : val;
+        return;
+      }
+      if (_amountInput.length < 9) {
+        _amountInput = '$_amountInput$val';
+      }
+    });
   }
 
   void _keypadBackspace() {
+    if (_amountInput.isEmpty) return;
     HapticFeedback.selectionClick();
-    setState(() => _rawCents = _rawCents ~/ 10);
+    setState(() {
+      _amountInput = _amountInput.substring(0, _amountInput.length - 1);
+      if (_amountInput == '0') {
+        _amountInput = '';
+      }
+    });
   }
 
   void _addQuick(int liras) {
     setState(() {
-      _rawCents = (_rawCents + liras * 100).clamp(0, 99999999);
+      final next = (_amount + liras).clamp(0.0, 999999999.0);
+      _amountInput = _formatDoubleToInput(next);
       _quickAddTick++;
     });
   }
 
   Future<void> _save() async {
-    if (_rawCents == 0) {
+    if (_amount <= 0) {
       AppToast.showWarning(context, 'Lütfen bir tutar girin.');
+      return;
+    }
+
+    final accountId = int.tryParse(_selectedAccount.id);
+    final targetId =
+        _targetAccount != null ? int.tryParse(_targetAccount!.id) : null;
+
+    if (_type == TxType.transfer &&
+        _targetAccount != null &&
+        _targetAccount!.id == _selectedAccount.id) {
+      AppToast.showWarning(context, 'Kaynak ve hedef hesap farklı olmalıdır.');
       return;
     }
 
@@ -357,7 +433,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             ? 'Fiş: $_receiptFileName (${_selectedAccount.shortName})'
             : null);
 
-    final accountId = int.tryParse(_selectedAccount.id);
     if (_type == TxType.income) {
       notifier.addCapitalInflow(_amount);
       if (accountId != null) {
@@ -373,17 +448,28 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         ref.read(accountsProvider.notifier).deductFromAccount(accountId, _amount);
       }
     } else if (_type == TxType.transfer) {
-      notifier.addManualExpense(
-        category: _selectedCategory,
-        amount: _amount,
-        note: effectiveNote ?? 'Transfer ($_selectedCategory)',
-      );
-      if (accountId != null) {
-        ref.read(accountsProvider.notifier).deductFromAccount(accountId, _amount);
+      if (accountId != null && targetId != null && targetId != accountId) {
+        await ref
+            .read(accountsProvider.notifier)
+            .deductFromAccount(accountId, _amount);
+        await ref
+            .read(accountsProvider.notifier)
+            .refundToAccount(targetId, _amount);
+      } else {
+        notifier.addManualExpense(
+          category: _selectedCategory,
+          amount: _amount,
+          note: effectiveNote ?? 'Transfer ($_selectedCategory)',
+        );
+        if (accountId != null) {
+          ref
+              .read(accountsProvider.notifier)
+              .deductFromAccount(accountId, _amount);
+        }
       }
     }
 
-    await Future.delayed(const Duration(milliseconds: 700));
+    await Future.delayed(const Duration(milliseconds: 500));
     if (!mounted) return;
 
     setState(() {
@@ -391,7 +477,16 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       _saved = true;
     });
 
-    await Future.delayed(const Duration(milliseconds: 500));
+    if (_type == TxType.transfer &&
+        _targetAccount != null &&
+        targetId != accountId) {
+      AppToast.showSuccess(
+        context,
+        '${_selectedAccount.shortName} → ${_targetAccount!.shortName} transferi tamamlandı.',
+      );
+    }
+
+    await Future.delayed(const Duration(milliseconds: 450));
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -439,7 +534,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               ),
               const SizedBox(height: 8),
               AddTxAmountCard(
-                rawCents: _rawCents,
+                rawInput: _amountInput,
                 quickAddTick: _quickAddTick,
                 onQuickAdd: _addQuick,
               ),
@@ -459,6 +554,15 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   selectedAccount: _selectedAccount,
                   onAccountSelected: (acc) =>
                       setState(() => _selectedAccount = acc),
+                ),
+                isTransfer: _type == TxType.transfer,
+                targetAccount: _targetAccount,
+                onPickTargetAccount: () => showAddTxAccountPickerSheet(
+                  context: context,
+                  realAccounts: ref.read(accountsProvider),
+                  selectedAccount: _targetAccount ?? _selectedAccount,
+                  onAccountSelected: (acc) =>
+                      setState(() => _targetAccount = acc),
                 ),
                 date: _date,
                 onPickDate: _pickDate,

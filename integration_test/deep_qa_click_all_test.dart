@@ -126,7 +126,7 @@ void main() {
       expect(find.byType(AddTransactionScreen), findsOneWidget);
       await _tapVisible(tester, find.text('+50 ₺'));
       await _tapVisible(tester, find.text('+100 ₺'));
-      expect(find.text('150,00'), findsOneWidget);
+      expect(find.text('150'), findsOneWidget);
       final noteField = find.byWidgetPredicate(
         (w) =>
             w is TextField &&

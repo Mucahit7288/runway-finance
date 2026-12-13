@@ -56,5 +56,58 @@ void main() {
       expect(cmd.accountType, 'Nakit Cüzdan');
       expect(cmd.bankOrAccountName, isNotNull);
     });
+
+    test('parses account-to-account transfer with ablative and dative suffixes', () {
+      final cmd = service.parseTranscriptLocally(
+        "Akbank'tan Kuveyt'e 1000 TL transfer",
+        knownAccountNames: const ['Akbank', 'Kuveyt Türk'],
+      );
+      expect(cmd.intent, VoiceIntent.transfer);
+      expect(cmd.amount, 1000.0);
+      expect(cmd.bankOrAccountName, 'Akbank');
+      expect(cmd.targetBankOrAccountName, 'Kuveyt Türk');
+      expect(cmd.isIntentAmbiguous, isFalse);
+    });
+
+    test('parses reversed order transfer accurately using suffixes', () {
+      final cmd = service.parseTranscriptLocally(
+        "Kuveyt'e Akbank'tan 750 TL aktar",
+        knownAccountNames: const ['Akbank', 'Kuveyt Türk'],
+      );
+      expect(cmd.intent, VoiceIntent.transfer);
+      expect(cmd.amount, 750.0);
+      expect(cmd.bankOrAccountName, 'Akbank');
+      expect(cmd.targetBankOrAccountName, 'Kuveyt Türk');
+    });
+
+    test('flags ambiguous command without arttir/azalt/transfer/category', () {
+      final bankOnly = service.parseTranscriptLocally(
+        'Akbank 500 TL',
+        knownAccountNames: const ['Akbank', 'Kuveyt Türk'],
+      );
+      expect(bankOnly.intent, VoiceIntent.expense);
+      expect(bankOnly.amount, 500.0);
+      expect(bankOnly.isIntentAmbiguous, isTrue);
+
+      final paraOnly = service.parseTranscriptLocally('Para 500 TL');
+      expect(paraOnly.intent, VoiceIntent.expense);
+      expect(paraOnly.isIntentAmbiguous, isTrue);
+    });
+
+    test('explicit arttir and azalt are never flagged as ambiguous', () {
+      final inc = service.parseTranscriptLocally(
+        'Akbank 500 TL arttır',
+        knownAccountNames: const ['Akbank'],
+      );
+      expect(inc.intent, VoiceIntent.income);
+      expect(inc.isIntentAmbiguous, isFalse);
+
+      final exp = service.parseTranscriptLocally(
+        'Kuveyt 200 TL azalt',
+        knownAccountNames: const ['Kuveyt Türk'],
+      );
+      expect(exp.intent, VoiceIntent.expense);
+      expect(exp.isIntentAmbiguous, isFalse);
+    });
   });
 }
