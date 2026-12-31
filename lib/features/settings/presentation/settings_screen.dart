@@ -10,6 +10,7 @@ import '../../../core/utils/app_toast.dart';
 import '../../../core/utils/calculation_utils.dart';
 import '../../../core/utils/crash_log_service.dart';
 import '../../../core/utils/notification_service.dart';
+import '../../../core/utils/sound_service.dart';
 import '../../../core/widgets/leita_design_system.dart';
 import '../../../main.dart';
 import '../../../services/biometric_service.dart';
@@ -277,6 +278,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     subtitle: 'Limitler ve ödeme uyarıları',
                     value: _notificationsEnabled,
                     onChanged: _handleNotificationsToggle,
+                  ),
+                  const SettingsDivider(),
+                  SettingsToggleRow(
+                    icon: Icons.volume_up_outlined,
+                    title: 'Ses Efektleri',
+                    subtitle: 'İşlem, transfer ve etkileşim sesleri',
+                    value: settings.soundEffectsEnabled,
+                    onChanged: (enabled) async {
+                      await ref
+                          .read(settingsProvider.notifier)
+                          .setSoundEffectsEnabled(enabled);
+                      if (enabled) {
+                        await AppSoundService.instance.play(UiSound.success);
+                      }
+                    },
                   ),
                   const SettingsDivider(),
                   SettingsNavRow(

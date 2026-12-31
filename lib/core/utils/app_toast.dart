@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
+import 'sound_service.dart';
 
 enum _ToastType {
   success,
@@ -17,14 +18,17 @@ class AppToast {
   static int _idCounter = 0;
 
   static void showSuccess(BuildContext context, String message) {
+    AppSoundService.instance.play(UiSound.success);
     _show(context, message: message, type: _ToastType.success);
   }
 
   static void showError(BuildContext context, String message) {
+    AppSoundService.instance.play(UiSound.warning);
     _show(context, message: message, type: _ToastType.error);
   }
 
   static void showWarning(BuildContext context, String message) {
+    AppSoundService.instance.play(UiSound.warning);
     _show(context, message: message, type: _ToastType.warning);
   }
 

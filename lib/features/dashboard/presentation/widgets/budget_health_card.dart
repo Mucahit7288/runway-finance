@@ -59,17 +59,15 @@ class BudgetHealthCard extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: context.cardColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isOver
               ? context.accentRed.withValues(alpha: 0.35)
-              : (context.isDark
-                  ? context.borderSubtle
-                  : AppColors.surfaceVariant),
+              : context.cardBorder,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: context.isDark ? 0.14 : 0.03),
             blurRadius: 12,
             offset: const Offset(0, 3),
           ),

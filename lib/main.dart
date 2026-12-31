@@ -9,6 +9,7 @@ import 'core/theme/app_theme.dart';
 import 'core/providers/settings_provider.dart';
 import 'core/utils/app_toast.dart';
 import 'core/utils/crash_log_service.dart';
+import 'core/widgets/leita_design_system.dart';
 import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/dashboard/presentation/widgets/ai_quick_entry_sheet.dart';
 import 'features/transactions/presentation/add_transaction_screen.dart';
@@ -585,18 +586,27 @@ class _MainNavigationScreenState
     ];
 
     return Scaffold(
+      extendBody: false,
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 200),
-        switchInCurve: Curves.easeOut,
-        switchOutCurve: Curves.easeIn,
-        transitionBuilder: (child, animation) =>
-            FadeTransition(opacity: animation, child: child),
+        duration: const Duration(milliseconds: 220),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.015),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
         child: KeyedSubtree(
           key: ValueKey<int>(currentIndex),
           child: _screens[currentIndex],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: LeitaFloatingNavBar(
         selectedIndex: currentIndex,
         onDestinationSelected: (i) =>
             ref.read(currentTabProvider.notifier).state = i,

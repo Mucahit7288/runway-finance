@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/app_toast.dart';
 import '../../../core/utils/calculation_utils.dart';
+import '../../../core/utils/sound_service.dart';
 import '../../../services/ai_vision_service.dart';
 import '../../../services/voice_expense_service.dart';
 import '../../../widgets/voice_command_sheet.dart';
@@ -306,6 +307,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   void _selectCategory(AddTxCategory cat, {required bool isManual}) {
     if (isManual) {
       HapticFeedback.selectionClick();
+      AppSoundService.instance.play(UiSound.tap);
     }
     setState(() {
       _selectedCategory = cat.name;
@@ -358,6 +360,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   void _keypadPress(String val) {
     HapticFeedback.selectionClick();
+    AppSoundService.instance.play(UiSound.tap);
     if (val == ',') {
       if (_amountInput.contains(',')) return;
       setState(() {
@@ -398,6 +401,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   }
 
   void _addQuick(int liras) {
+    AppSoundService.instance.play(UiSound.tap);
     setState(() {
       final next = (_amount + liras).clamp(0.0, 999999999.0);
       _amountInput = _formatDoubleToInput(next);
@@ -438,6 +442,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       if (accountId != null) {
         ref.read(accountsProvider.notifier).refundToAccount(accountId, _amount);
       }
+      AppSoundService.instance.play(UiSound.income);
     } else if (_type == TxType.expense) {
       notifier.addManualExpense(
         category: _selectedCategory,
@@ -447,6 +452,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       if (accountId != null) {
         ref.read(accountsProvider.notifier).deductFromAccount(accountId, _amount);
       }
+      AppSoundService.instance.play(UiSound.expense);
     } else if (_type == TxType.transfer) {
       if (accountId != null && targetId != null && targetId != accountId) {
         await ref
@@ -467,6 +473,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               .deductFromAccount(accountId, _amount);
         }
       }
+      AppSoundService.instance.play(UiSound.transfer);
     }
 
     await Future.delayed(const Duration(milliseconds: 500));

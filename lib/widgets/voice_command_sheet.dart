@@ -7,6 +7,7 @@ import '../core/constants/app_colors.dart';
 import '../core/theme/theme_colors.dart';
 import '../core/utils/app_toast.dart';
 import '../core/utils/calculation_utils.dart';
+import '../core/utils/sound_service.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/transactions/presentation/add_transaction_screen.dart';
 import '../features/transactions/providers/account_provider.dart';
@@ -140,6 +141,7 @@ class _VoiceCommandSheetState extends ConsumerState<VoiceCommandSheet> {
       return;
     }
     HapticFeedback.lightImpact();
+    AppSoundService.instance.play(UiSound.voiceStart);
     setState(() {
       _listening = true;
       _status = null;

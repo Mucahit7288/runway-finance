@@ -9,25 +9,33 @@ class AppColors {
   static const Color primaryDark = Color(0xFF5A52D5); // legacy
   static const Color primaryLight = Color(0xFF8B83FF); // legacy
 
-  // ── Background / Surface ─────────────────────────────
-  static const Color background = Color(0xFFF7F9FB); // bg-background
-  static const Color surface = Color(0xFFF7F9FB); // bg-surface
+  // ── Background / Surface (v3.0 sıcak kırık beyaz) ────
+  static const Color background = Color(0xFFF4F6F3); // bg-background
+  static const Color surface = Color(0xFFF4F6F3); // bg-surface
   static const Color surfaceContainerLowest = Color(0xFFFFFFFF); // kart bg
-  static const Color surfaceContainer = Color(0xFFECEEF0); // iç widget bg
-  static const Color surfaceContainerLow = Color(0xFFF2F4F6); // badge bg
-  static const Color surfaceContainerHigh = Color(0xFFE6E8EA); // profil bg
-  static const Color surfaceVariant = Color(0xFFE0E3E5); // border
+  static const Color surfaceContainer = Color(0xFFE4EAE4); // iç widget bg
+  static const Color surfaceContainerLow = Color(0xFFEAEFEA); // badge bg
+  static const Color surfaceContainerHigh = Color(0xFFDDE5DD); // profil bg
+  static const Color surfaceVariant = Color(0xFFE2E7E1); // border
 
   // ── On-Surface ───────────────────────────────────────
-  static const Color onBackground = Color(0xFF191C1E);
-  static const Color onSurface = Color(0xFF191C1E);
-  static const Color onSurfaceVariant = Color(0xFF45464D); // alt metin
+  static const Color onBackground = Color(0xFF101814);
+  static const Color onSurface = Color(0xFF101814);
+  static const Color onSurfaceVariant = Color(0xFF5D6A62); // alt metin
 
   // ── Secondary (Yeşil — Gelir) ────────────────────────
-  static const Color secondary = Color(0xFF006C49);
-  static const Color secondaryContainer = Color(0xFF6CF8BB);
-  static const Color onSecondaryContainer = Color(0xFF00714D);
-  static const Color secondaryFixed = Color(0xFF6FFBBE);
+  static const Color secondary = Color(0xFF059669);
+  static const Color secondaryContainer = Color(0xFFDCFCE7);
+  static const Color onSecondaryContainer = Color(0xFF065F46);
+  static const Color secondaryFixed = Color(0xFFD1FAE5);
+
+  // ── v3.0 Hero Kart Tokenları (VELTO / Wise) ──────────
+  static const Color heroForestDark = Color(0xFF0F231B);
+  static const Color heroForestMid = Color(0xFF163327);
+  static const Color heroObsidianDark = Color(0xFF10261D);
+  static const Color heroObsidianMid = Color(0xFF0C1D16);
+  static const Color heroAcidLime = Color(0xFFD4F658);
+  static const Color heroMutedText = Color(0xFFA8BEB2);
 
   // ── Error (Kırmızı — Gider) ──────────────────────────
   static const Color error = Color(0xFFBA1A1A);
@@ -39,25 +47,25 @@ class AppColors {
   static const Color outlineVariant = Color(0xFFC6C6CD);
 
   // ── Surface Container Highest ────────────────────────
-  static const Color surfaceContainerHighest = Color(0xFFE0E3E5);
+  static const Color surfaceContainerHighest = Color(0xFFDDE5DD);
 
   // ── Legacy (dark mode widgets — eski ekranlar için korundu) ──
-  static const Color backgroundDark = Color(0xFF0D0D0D);
-  static const Color surfaceDark = Color(0xFF1A1A2E);
-  static const Color cardDark = Color(0xFF16213E);
-  static const Color backgroundLight = Color(0xFFF7F9FB);
+  static const Color backgroundDark = Color(0xFF0C100E);
+  static const Color surfaceDark = Color(0xFF151B18);
+  static const Color cardDark = Color(0xFF1D2521);
+  static const Color backgroundLight = Color(0xFFF4F6F3);
   static const Color surfaceLight = Color(0xFFFFFFFF);
   static const Color cardLight = Color(0xFFFFFFFF);
 
   // ── Durum renkleri ───────────────────────────────────
-  static const Color success = Color(0xFF006C49); // secondary ile aynı
+  static const Color success = Color(0xFF059669); // secondary ile aynı
   static const Color warning = Color(0xFFFFAB00);
   static const Color onWarningContainer = Color(0xFFB45309); // WCAG AA >= 5.0:1 on white
   static const Color danger = Color(0xFFBA1A1A); // error ile aynı
   static const Color info = Color(0xFF2979FF);
 
   // ── Gelir / Gider ────────────────────────────────────
-  static const Color income = Color(0xFF006C49);
+  static const Color income = Color(0xFF059669);
   static const Color expense = Color(0xFFBA1A1A);
 
   // ── Kategori renkleri ────────────────────────────────

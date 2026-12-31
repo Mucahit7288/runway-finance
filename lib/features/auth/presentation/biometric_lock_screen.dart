@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/theme_colors.dart';
+import '../../../core/utils/sound_service.dart';
 import '../../../services/biometric_service.dart';
 import '../providers/security_lock_provider.dart';
 
@@ -58,9 +59,11 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
       if (!mounted) return;
       if (ok) {
         HapticFeedback.mediumImpact();
+        AppSoundService.instance.play(UiSound.unlock);
         ref.read(securityLockProvider.notifier).unlock();
       } else {
         HapticFeedback.heavyImpact();
+        AppSoundService.instance.play(UiSound.warning);
         setState(() {
           _pin = '';
           _error = 'Hatalı PIN kodu, tekrar deneyin.';

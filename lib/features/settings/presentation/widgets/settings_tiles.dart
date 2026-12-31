@@ -39,15 +39,12 @@ class SettingsGroup extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: context.cardColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: context.isDark
-              ? context.borderSubtle
-              : AppColors.surfaceVariant.withValues(alpha: 0.7),
-        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: context.cardBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.025),
+            color:
+                Colors.black.withValues(alpha: context.isDark ? 0.14 : 0.025),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),

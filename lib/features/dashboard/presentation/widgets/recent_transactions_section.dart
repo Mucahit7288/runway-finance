@@ -125,16 +125,13 @@ class RecentTransactionsSection extends ConsumerWidget {
         Container(
           decoration: BoxDecoration(
             color: context.cardColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: context.isDark
-                  ? context.borderSubtle
-                  : AppColors.surfaceVariant,
-            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: context.cardBorder),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.03),
-                blurRadius: 10,
+                color: Colors.black
+                    .withValues(alpha: context.isDark ? 0.14 : 0.03),
+                blurRadius: 12,
                 offset: const Offset(0, 3),
               ),
             ],

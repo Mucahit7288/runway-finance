@@ -92,16 +92,17 @@ class _QuickActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bgColor = isPrimary
-        ? (context.isDark ? const Color(0xFF059669) : context.primaryButtonBg)
+        ? (context.isDark ? const Color(0xFF059669) : AppColors.heroForestDark)
         : context.cardColor;
-    final fgColor = isPrimary
-        ? (context.isDark ? Colors.white : context.primaryButtonFg)
-        : context.textPrimary;
+    final fgColor = isPrimary ? Colors.white : context.textPrimary;
     final iconCircleBg = isPrimary
         ? (context.isDark
-            ? Colors.white.withValues(alpha: 0.16)
-            : context.primaryButtonFg.withValues(alpha: 0.14))
+            ? Colors.white.withValues(alpha: 0.18)
+            : AppColors.heroAcidLime.withValues(alpha: 0.18))
         : context.surfaceLowColor;
+    final iconColor = isPrimary
+        ? (context.isDark ? Colors.white : AppColors.heroAcidLime)
+        : context.accentGreen;
 
     return Semantics(
       button: true,
@@ -109,23 +110,19 @@ class _QuickActionTile extends StatelessWidget {
       child: Material(
         color: bgColor,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
           side: isPrimary
               ? BorderSide.none
-              : BorderSide(
-                  color: context.isDark
-                      ? context.borderSubtle
-                      : AppColors.surfaceVariant,
-                ),
+              : BorderSide(color: context.cardBorder),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
           onTap: () {
             HapticFeedback.lightImpact();
             onTap();
           },
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 72),
+            constraints: const BoxConstraints(minHeight: 74),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
               child: Column(
@@ -133,13 +130,13 @@ class _QuickActionTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 34,
-                    height: 34,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: iconCircleBg,
                     ),
-                    child: Icon(icon, size: 18, color: fgColor),
+                    child: Icon(icon, size: 18, color: iconColor),
                   ),
                   const SizedBox(height: 6),
                   Text(

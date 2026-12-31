@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/app_toast.dart';
+import '../../../core/utils/sound_service.dart';
 import '../../../main.dart';
 import '../../../services/auth_service.dart';
 import '../providers/auth_provider.dart';
@@ -104,6 +105,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     HapticFeedback.mediumImpact();
+    AppSoundService.instance.play(UiSound.unlock);
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
     );
@@ -150,6 +152,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     HapticFeedback.mediumImpact();
+    AppSoundService.instance.play(UiSound.unlock);
     AppToast.showSuccess(
       context,
       'Hoş geldiniz, $name! Hesabınız oluşturuldu.',
@@ -182,6 +185,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     HapticFeedback.mediumImpact();
+    AppSoundService.instance.play(UiSound.unlock);
     AppToast.showSuccess(context, 'Google ile giriş başarılı.');
 
     Navigator.of(context).pushReplacement(

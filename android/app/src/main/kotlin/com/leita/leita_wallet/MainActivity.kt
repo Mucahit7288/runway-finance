@@ -9,6 +9,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.SoundPool
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -27,6 +30,50 @@ class MainActivity : FlutterFragmentActivity() {
     private var bankNotificationReceiver: BroadcastReceiver? = null
     private var pendingWidgetAction: String? = null
     private var pendingSharedContent: Map<String, String>? = null
+    private var soundPool: SoundPool? = null
+    private val soundMap = mutableMapOf<String, Int>()
+
+    private fun initSoundPool() {
+        try {
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val pool = SoundPool.Builder()
+                .setMaxStreams(4)
+                .setAudioAttributes(attrs)
+                .build()
+            soundMap.clear()
+            soundMap["tap"] = pool.load(this, R.raw.sfx_tap, 1)
+            soundMap["tab"] = pool.load(this, R.raw.sfx_tab, 1)
+            soundMap["income"] = pool.load(this, R.raw.sfx_income, 1)
+            soundMap["expense"] = pool.load(this, R.raw.sfx_expense, 1)
+            soundMap["transfer"] = pool.load(this, R.raw.sfx_transfer, 1)
+            soundMap["success"] = pool.load(this, R.raw.sfx_success, 1)
+            soundMap["unlock"] = pool.load(this, R.raw.sfx_unlock, 1)
+            soundMap["voice_start"] = pool.load(this, R.raw.sfx_voice_start, 1)
+            soundMap["warning"] = pool.load(this, R.raw.sfx_warning, 1)
+            soundMap["delete"] = pool.load(this, R.raw.sfx_delete, 1)
+            soundPool = pool
+        } catch (_: Exception) {
+            soundPool = null
+        }
+    }
+
+    private fun playUiSound(effect: String?, volume: Float) {
+        try {
+            if (effect.isNullOrEmpty()) return
+            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("flutter.ui_sounds_enabled", true)) return
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            if (audioManager != null && audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL) {
+                return
+            }
+            val soundId = soundMap[effect] ?: return
+            val clampedVol = volume.coerceIn(0f, 1f)
+            soundPool?.play(soundId, clampedVol, clampedVol, 1, 0, 1.0f)
+        } catch (_: Exception) {}
+    }
 
     private fun extractWidgetAction(intent: Intent?): String? {
         val action = intent?.getStringExtra("widget_action")?.trim()
@@ -94,6 +141,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        initSoundPool()
         pendingWidgetAction = pendingWidgetAction ?: extractWidgetAction(intent)
         pendingSharedContent = pendingSharedContent ?: extractSharedContent(intent)
         try {
@@ -114,6 +162,12 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "updateHomeWidget" -> {
                     updateWidgets()
+                    result.success(true)
+                }
+                "playUiSound" -> {
+                    val effect = call.argument<String>("effect")
+                    val volume = (call.argument<Double>("volume") ?: 0.65).toFloat()
+                    playUiSound(effect, volume)
                     result.success(true)
                 }
                 "getInitialWidgetAction" -> {
@@ -336,6 +390,10 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        try {
+            soundPool?.release()
+            soundPool = null
+        } catch (_: Exception) {}
         smsReceiver?.let {
             try {
                 unregisterReceiver(it)

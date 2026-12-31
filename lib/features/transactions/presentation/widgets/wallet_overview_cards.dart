@@ -85,12 +85,8 @@ class WalletNetWorthCard extends StatelessWidget {
         ? 'Toplam aktif varlıklar · Bekleyen: ${CalculationUtils.formatCurrency(totalDebt)}'
         : 'Toplam aktif varlıklar ve borç dengesi';
 
-    final badgeBg = context.isDark
-        ? context.accentGreen.withValues(alpha: 0.18)
-        : AppColors.secondaryFixed;
-    final badgeFg = context.isDark ? context.accentGreen : AppColors.onSurface;
-
     return LeitaHeroCard(
+      darkHero: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -103,9 +99,9 @@ class WalletNetWorthCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.8,
-                    color: context.textMuted,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.9,
+                    color: context.heroMuted,
                   ),
                 ),
               ),
@@ -116,7 +112,7 @@ class WalletNetWorthCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: badgeBg,
+                    color: context.heroPillBg,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
@@ -125,7 +121,7 @@ class WalletNetWorthCard extends StatelessWidget {
                       Icon(
                         Icons.account_balance_wallet_outlined,
                         size: 14,
-                        color: badgeFg,
+                        color: context.heroAccentBg,
                       ),
                       const SizedBox(width: 4),
                       Flexible(
@@ -136,7 +132,7 @@ class WalletNetWorthCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: badgeFg,
+                            color: context.heroFg,
                           ),
                         ),
                       ),
@@ -150,17 +146,11 @@ class WalletNetWorthCard extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              CalculationUtils.formatCurrency(totalAsset),
-              maxLines: 1,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 32,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.8,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: context.textPrimary,
-              ),
+            child: LeitaFormattedAmountText(
+              formattedAmount: CalculationUtils.formatCurrency(totalAsset),
+              mainFontSize: 32,
+              minorFontSize: 19,
+              color: context.heroFg,
             ),
           ),
           const SizedBox(height: 4),
@@ -169,8 +159,8 @@ class WalletNetWorthCard extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 13,
-              color: context.textMuted,
+              fontSize: 12.5,
+              color: context.heroMuted,
             ),
           ),
           const SizedBox(height: 18),
@@ -181,6 +171,7 @@ class WalletNetWorthCard extends StatelessWidget {
                   label: 'Yükle',
                   icon: Icons.add_circle_outline,
                   isPrimary: false,
+                  onDarkHero: true,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const AddTransactionScreen(
@@ -197,6 +188,7 @@ class WalletNetWorthCard extends StatelessWidget {
                   label: 'Gönder',
                   icon: Icons.arrow_outward,
                   isPrimary: false,
+                  onDarkHero: true,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const AddTransactionScreen(
@@ -213,6 +205,7 @@ class WalletNetWorthCard extends StatelessWidget {
                   label: 'Kart Ekle',
                   icon: Icons.credit_card,
                   isPrimary: true,
+                  onDarkHero: true,
                   onTap: onAddAccount,
                 ),
               ),
@@ -229,6 +222,7 @@ class WalletQuickActionPill extends StatelessWidget {
   final String label;
   final IconData icon;
   final bool isPrimary;
+  final bool onDarkHero;
   final VoidCallback onTap;
 
   const WalletQuickActionPill({
@@ -236,6 +230,7 @@ class WalletQuickActionPill extends StatelessWidget {
     required this.label,
     required this.icon,
     this.isPrimary = false,
+    this.onDarkHero = false,
     required this.onTap,
   });
 
@@ -243,13 +238,18 @@ class WalletQuickActionPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final borderColor =
         context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
-    final fgColor = isPrimary ? context.primaryButtonFg : context.textPrimary;
+    final bgColor = onDarkHero
+        ? (isPrimary ? context.heroAccentBg : context.heroPillBg)
+        : (isPrimary ? context.primaryButtonBg : context.surfaceLowColor);
+    final fgColor = onDarkHero
+        ? (isPrimary ? context.heroAccentFg : context.heroFg)
+        : (isPrimary ? context.primaryButtonFg : context.textPrimary);
 
     return Material(
-      color: isPrimary ? context.primaryButtonBg : context.surfaceLowColor,
+      color: bgColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(50),
-        side: isPrimary
+        side: isPrimary || onDarkHero
             ? BorderSide.none
             : BorderSide(
                 color: borderColor.withValues(alpha: 0.7),

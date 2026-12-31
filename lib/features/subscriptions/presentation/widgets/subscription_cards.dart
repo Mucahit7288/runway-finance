@@ -39,10 +39,8 @@ class SubscriptionSummaryCard extends StatelessWidget {
         ? ((all - active) / all.clamp(1, 99)).clamp(0.0, 1.0)
         : 0.0;
 
-    final dividerColor =
-        context.isDark ? context.borderSubtle : AppColors.surfaceVariant;
-
     return LeitaHeroCard(
+      darkHero: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -60,9 +58,9 @@ class SubscriptionSummaryCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.8,
-                        color: context.textMuted,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.9,
+                        color: context.heroMuted,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -71,25 +69,20 @@ class SubscriptionSummaryCard extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Flexible(
-                          child: Text(
-                            CalculationUtils.formatCurrency(total),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 32,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.8,
-                              color: context.textPrimary,
-                            ),
+                          child: LeitaFormattedAmountText(
+                            formattedAmount:
+                                CalculationUtils.formatCurrency(total),
+                            mainFontSize: 32,
+                            minorFontSize: 18,
+                            color: context.heroFg,
                           ),
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '/ ay',
                           style: TextStyle(
-                            fontSize: 14,
-                            color: context.textMuted,
+                            fontSize: 13,
+                            color: context.heroMuted,
                           ),
                         ),
                       ],
@@ -99,16 +92,16 @@ class SubscriptionSummaryCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                width: 40,
-                height: 40,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: context.surfaceLowColor,
+                  borderRadius: BorderRadius.circular(14),
+                  color: context.heroPillBg,
                 ),
                 child: Icon(
                   Icons.calendar_month_outlined,
                   size: 20,
-                  color: context.textPrimary,
+                  color: context.heroAccentBg,
                 ),
               ),
             ],
@@ -126,7 +119,7 @@ class SubscriptionSummaryCard extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: context.surfaceLowColor,
+                    color: context.heroPillBg,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
@@ -137,7 +130,7 @@ class SubscriptionSummaryCard extends StatelessWidget {
                         height: 8,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: context.accentGreen,
+                          color: context.heroAccentBg,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -151,7 +144,7 @@ class SubscriptionSummaryCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: context.textPrimary,
+                            color: context.heroFg,
                           ),
                         ),
                       ),
@@ -165,7 +158,7 @@ class SubscriptionSummaryCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: context.textMuted,
+                  color: context.heroMuted,
                 ),
               ),
             ],
@@ -176,20 +169,24 @@ class SubscriptionSummaryCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: SizedBox(
-              height: 6,
+              height: 7,
               child: Row(
                 children: [
                   Flexible(
                     flex: (paidRatio * 100).round().clamp(0, 100),
-                    child: Container(color: context.textPrimary),
+                    child: Container(color: context.heroAccentBg),
                   ),
                   Flexible(
                     flex: (remainRatio * 100).round().clamp(0, 100),
-                    child: Container(color: context.textMuted),
+                    child: Container(
+                      color: Colors.white.withValues(alpha: 0.48),
+                    ),
                   ),
                   Flexible(
                     flex: (inactiveRatio * 100).round().clamp(0, 100),
-                    child: Container(color: context.borderSubtle),
+                    child: Container(
+                      color: Colors.white.withValues(alpha: 0.22),
+                    ),
                   ),
                   // Doldurucu
                   Flexible(
@@ -198,13 +195,15 @@ class SubscriptionSummaryCard extends StatelessWidget {
                             (remainRatio * 100).round() -
                             (inactiveRatio * 100).round())
                         .clamp(0, 100),
-                    child: Container(color: context.surfaceMidColor),
+                    child: Container(
+                      color: Colors.white.withValues(alpha: 0.14),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
 
           // Ödenen / Kalan mini istatistikler
           Row(
@@ -212,16 +211,17 @@ class SubscriptionSummaryCard extends StatelessWidget {
               Expanded(
                 child: _MiniStat(
                   icon: Icons.check_circle_outline,
-                  iconColor: context.accentGreen,
+                  iconColor: context.heroAccentBg,
                   label: 'Bu Ay Ödenen',
                   value: CalculationUtils.formatCurrency(paid),
-                  valueColor: context.accentGreen,
+                  valueColor: context.heroFg,
+                  labelColor: context.heroMuted,
                 ),
               ),
               Container(
                 height: 32,
                 width: 1,
-                color: dividerColor,
+                color: Colors.white.withValues(alpha: 0.14),
               ),
               Expanded(
                 child: Padding(
@@ -231,8 +231,10 @@ class SubscriptionSummaryCard extends StatelessWidget {
                     iconColor: AppColors.warning,
                     label: 'Kalan Ödeme',
                     value: CalculationUtils.formatCurrency(remaining),
-                    valueColor:
-                        remaining > 0 ? AppColors.warning : context.textMuted,
+                    valueColor: remaining > 0
+                        ? const Color(0xFFFCD34D)
+                        : context.heroMuted,
+                    labelColor: context.heroMuted,
                   ),
                 ),
               ),
@@ -250,6 +252,7 @@ class _MiniStat extends StatelessWidget {
   final String label;
   final String value;
   final Color valueColor;
+  final Color? labelColor;
 
   const _MiniStat({
     required this.icon,
@@ -257,6 +260,7 @@ class _MiniStat extends StatelessWidget {
     required this.label,
     required this.value,
     required this.valueColor,
+    this.labelColor,
   });
 
   @override
@@ -275,7 +279,7 @@ class _MiniStat extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 10,
-                  color: context.textMuted,
+                  color: labelColor ?? context.textMuted,
                 ),
               ),
               Text(
@@ -286,6 +290,7 @@ class _MiniStat extends StatelessWidget {
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: valueColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],

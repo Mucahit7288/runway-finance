@@ -7,6 +7,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../../../core/utils/sound_service.dart';
 import '../../../dashboard/providers/capital_provider.dart';
 import '../transaction_detail_screen.dart';
 import 'wallet_manual_entry.dart';
@@ -138,6 +139,7 @@ class _WalletHistoryTabState extends ConsumerState<WalletHistoryTab> {
   void _handleDelete(TransactionEntry tx) {
     setState(() => _pendingDeletedIds.add(tx.id));
     HapticFeedback.mediumImpact();
+    AppSoundService.instance.play(UiSound.delete);
     ref.read(capitalProvider.notifier).deleteTransaction(tx.id);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

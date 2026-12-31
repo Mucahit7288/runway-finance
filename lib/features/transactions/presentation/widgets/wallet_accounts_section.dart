@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/theme_colors.dart';
 import '../../../../core/utils/calculation_utils.dart';
+import '../../../../services/smart_notification_service.dart';
 import '../../../../widgets/voice_command_sheet.dart';
 import '../../../debts/presentation/debts_screen.dart';
 import '../../../debts/providers/debts_provider.dart';
@@ -149,24 +150,152 @@ class WalletAccountsSection extends ConsumerWidget {
               ],
             ),
           )
-        else
+        else ...[
+          SizedBox(
+            height: 122,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: accounts.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (ctx, i) {
+                final acc = accounts[i];
+                final baseHex = SmartNotificationService.resolveAccountColorHex(
+                  acc.name,
+                  acc.type,
+                  i,
+                );
+                final hexVal = int.tryParse(
+                  'FF${baseHex.replaceAll('#', '')}',
+                  radix: 16,
+                );
+                final baseColor = Color(hexVal ?? 0xFF059669);
+                final darkColor = Color.lerp(baseColor, Colors.black, 0.42)!;
+
+                return Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(22),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(22),
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      final accountInfo = AccountInfo(
+                        accountId: acc.id,
+                        bankName: acc.name,
+                        accountType: acc.type,
+                        iban: acc.iban ?? '',
+                        balance: acc.balance,
+                        icon: acc.icon,
+                        isActive: acc.isActive,
+                        recentTransactions: const [],
+                      );
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              AccountDetailScreen(account: accountInfo),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: 210,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [darkColor, baseColor],
+                        ),
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: [
+                          BoxShadow(
+                            color: baseColor.withValues(alpha: 0.24),
+                            blurRadius: 12,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  acc.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                acc.icon,
+                                size: 17,
+                                color: Colors.white.withValues(alpha: 0.85),
+                              ),
+                            ],
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                acc.type,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.white.withValues(alpha: 0.78),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  CalculationUtils.formatCurrency(acc.balance),
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
           Container(
             decoration: BoxDecoration(
               color: context.cardColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: borderColor.withValues(alpha: 0.55),
-              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: context.cardBorder),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.025),
+                  color: Colors.black
+                      .withValues(alpha: context.isDark ? 0.14 : 0.025),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(20),
               child: Column(
                 children: accounts.asMap().entries.map((entry) {
                   final i = entry.key;
@@ -183,6 +312,7 @@ class WalletAccountsSection extends ConsumerWidget {
               ),
             ),
           ),
+        ],
       ],
     );
   }

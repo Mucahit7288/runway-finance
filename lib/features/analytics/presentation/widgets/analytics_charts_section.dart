@@ -411,9 +411,31 @@ class CategoryBreakdownCard extends StatelessWidget {
               ),
             )
           else ...[
-            _SegmentedBar(categories: categories),
-            const SizedBox(height: 16),
-            ...categories.map((cat) => _CategoryRow(item: cat)),
+            _CategoryDonutChart(categories: categories),
+            const SizedBox(height: 18),
+            Container(
+              decoration: BoxDecoration(
+                color: context.surfaceLowColor.withValues(
+                  alpha: context.isDark ? 0.5 : 0.65,
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: context.cardBorder),
+              ),
+              child: Column(
+                children: [
+                  for (var i = 0; i < categories.length; i++) ...[
+                    _CategoryRow(item: categories[i]),
+                    if (i < categories.length - 1)
+                      Divider(
+                        height: 1,
+                        indent: 14,
+                        endIndent: 14,
+                        color: context.cardBorder,
+                      ),
+                  ],
+                ],
+              ),
+            ),
           ],
         ],
       ),
@@ -421,28 +443,117 @@ class CategoryBreakdownCard extends StatelessWidget {
   }
 }
 
-class _SegmentedBar extends StatelessWidget {
+class _CategoryDonutChart extends StatelessWidget {
   final List<AnalyticsCategoryItem> categories;
-  const _SegmentedBar({required this.categories});
+
+  const _CategoryDonutChart({required this.categories});
 
   @override
   Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          height: 12,
-          child: Row(
-            children: categories.map((cat) {
-              return Flexible(
-                flex: (cat.ratio * 100).round().clamp(1, 100),
-                child: Container(color: cat.color),
-              );
-            }).toList(),
-          ),
+    final total = categories.fold<double>(0.0, (sum, c) => sum + c.amount);
+
+    return Center(
+      child: SizedBox(
+        width: 176,
+        height: 176,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            CustomPaint(
+              size: const Size(176, 176),
+              painter: _SegmentedDonutPainter(
+                categories: categories,
+                trackColor: context.surfaceLowColor,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Toplam Gider',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: context.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      CalculationUtils.formatCurrency(total),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                        color: context.textPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
+  }
+}
+
+class _SegmentedDonutPainter extends CustomPainter {
+  final List<AnalyticsCategoryItem> categories;
+  final Color trackColor;
+
+  _SegmentedDonutPainter({
+    required this.categories,
+    required this.trackColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const strokeWidth = 18.0;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (min(size.width, size.height) - strokeWidth) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    final trackPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..color = trackColor;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    final positive = categories.where((c) => c.ratio > 0).toList();
+    if (positive.isEmpty) return;
+
+    final gap = positive.length > 1 ? 0.14 : 0.0;
+    final totalSweep = 2 * pi;
+    final totalRatio = positive.fold<double>(0.0, (sum, c) => sum + c.ratio);
+    if (totalRatio <= 0) return;
+
+    var startAngle = -pi / 2;
+    for (final cat in positive) {
+      final rawSweep = (cat.ratio / totalRatio) * totalSweep;
+      final drawSweep = max(0.06, rawSweep - gap);
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..color = cat.color;
+      canvas.drawArc(rect, startAngle + gap / 2, drawSweep, false, paint);
+      startAngle += rawSweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SegmentedDonutPainter oldDelegate) {
+    return oldDelegate.categories != categories ||
+        oldDelegate.trackColor != trackColor;
   }
 }
 
@@ -454,53 +565,63 @@ class _CategoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final pct = (item.ratio * 100).round();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       child: Row(
         children: [
           Container(
-            width: 10,
-            height: 10,
+            width: 9,
+            height: 9,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: item.color,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               item.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
                 color: context.textPrimary,
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          Text(
-            CalculationUtils.formatCurrency(item.amount),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: context.textPrimary,
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: context.cardColor,
+              borderRadius: BorderRadius.circular(10),
             ),
-          ),
-          const SizedBox(width: 10),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 38),
             child: Text(
               '%$pct',
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: context.textMuted,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 0,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                CalculationUtils.formatCurrency(item.amount),
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: context.textPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
           ),
