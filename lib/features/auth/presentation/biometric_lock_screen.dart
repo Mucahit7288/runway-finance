@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/theme_colors.dart';
 import '../../../core/utils/sound_service.dart';
+import '../../../core/widgets/leita_design_system.dart';
 import '../../../services/biometric_service.dart';
 import '../providers/security_lock_provider.dart';
 
@@ -50,6 +51,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
   Future<void> _onDigit(String digit) async {
     if (_pin.length >= 4) return;
     HapticFeedback.lightImpact();
+    AppSoundService.instance.play(UiSound.tap);
     setState(() {
       _pin += digit;
       _error = null;
@@ -75,6 +77,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
   void _onDelete() {
     if (_pin.isEmpty) return;
     HapticFeedback.lightImpact();
+    AppSoundService.instance.play(UiSound.tap);
     setState(() {
       _pin = _pin.substring(0, _pin.length - 1);
       _error = null;
@@ -93,82 +96,94 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: context.primaryButtonBg,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.shield_outlined,
-                      size: 34,
-                      color: context.primaryButtonFg,
+                  LeitaHeroCard(
+                    darkHero: true,
+                    padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: context.heroAccentBg,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Icon(
+                            Icons.shield_rounded,
+                            size: 32,
+                            color: context.heroAccentFg,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'LeitaWalleT Kilitli',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            color: context.heroFg,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          showPin
+                              ? 'Devam etmek için 4 haneli PIN veya biyometrik doğrulama kullanın.'
+                              : 'Devam etmek için biyometrik doğrulamayı tamamlayın.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: context.heroMuted,
+                          ),
+                        ),
+                        if (showPin) ...[
+                          const SizedBox(height: 22),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List.generate(4, (i) {
+                              final filled = i < _pin.length;
+                              return AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 10),
+                                width: 16,
+                                height: 16,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: filled
+                                      ? context.heroAccentBg
+                                      : Colors.white.withValues(alpha: 0.16),
+                                  border: Border.all(
+                                    color: filled
+                                        ? context.heroAccentBg
+                                        : Colors.white.withValues(alpha: 0.30),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                          if (_error != null) ...[
+                            const SizedBox(height: 14),
+                            Text(
+                              _error!,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFFCA5A5),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'LeitaWalleT Kilitli',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: context.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    showPin
-                        ? 'Devam etmek için 4 haneli PIN veya biyometrik doğrulama kullanın.'
-                        : 'Devam etmek için biyometrik doğrulamayı tamamlayın.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: context.textMuted,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 24),
 
                   if (showPin) ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(4, (i) {
-                        final filled = i < _pin.length;
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          margin: const EdgeInsets.symmetric(horizontal: 10),
-                          width: 16,
-                          height: 16,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: filled
-                                ? context.primaryButtonBg
-                                : context.surfaceMidColor,
-                            border: Border.all(
-                              color: filled
-                                  ? context.primaryButtonBg
-                                  : context.borderSubtle,
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        _error!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: context.accentRed,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 24),
                     _LockKeypad(
                       onDigit: _onDigit,
                       onDelete: _onDelete,
@@ -177,7 +192,6 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                           : null,
                     ),
                   ] else ...[
-                    const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       height: 52,
@@ -185,9 +199,8 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: context.primaryButtonBg,
                           foregroundColor: context.primaryButtonFg,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                          shape: const StadiumBorder(),
+                          elevation: 0,
                         ),
                         onPressed: _isAuthenticating ? null : _triggerBiometric,
                         icon: const Icon(Icons.fingerprint),
@@ -195,7 +208,7 @@ class _BiometricLockScreenState extends ConsumerState<BiometricLockScreen> {
                           _isAuthenticating
                               ? 'Doğrulanıyor...'
                               : 'Parmak İzi / Yüz ile Aç',
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -273,7 +286,9 @@ class _LockKeypad extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Material(
                   color: context.cardColor,
-                  shape: const CircleBorder(),
+                  shape: CircleBorder(
+                    side: BorderSide(color: context.cardBorder),
+                  ),
                   child: InkWell(
                     customBorder: const CircleBorder(),
                     onTap: () => onDigit(key),
@@ -286,8 +301,9 @@ class _LockKeypad extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 22,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                             color: context.textPrimary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ),

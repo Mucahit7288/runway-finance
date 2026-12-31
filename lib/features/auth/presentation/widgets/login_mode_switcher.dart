@@ -2,74 +2,229 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/theme_colors.dart';
+import '../../../../core/utils/sound_service.dart';
+import '../../../../core/widgets/leita_design_system.dart';
 
-// ── 1. Logo & Marka Başlığı ──────────────────────────────────────────────────
+// ── 1. v3.0 Forest-Hero Marka Başlığı & Sekme Anahtarı ────────────────────────
 
 class LoginBrandHeader extends StatelessWidget {
-  const LoginBrandHeader({super.key});
+  final int authMode;
+  final ValueChanged<int>? onModeChanged;
+
+  const LoginBrandHeader({
+    super.key,
+    this.authMode = 0,
+    this.onModeChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: context.primaryButtonBg,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Icon(
-            Icons.account_balance_wallet,
-            color: context.primaryButtonFg,
-            size: 24,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Flexible(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final headline =
+        authMode == 0 ? 'Tekrar hoş geldin.' : 'Finansal kontrolü eline al.';
+    final subtitle = authMode == 0
+        ? 'Hesapların ve bütçen seni bekliyor.'
+        : 'Tüm hesapların tek bir güvenli alanda.';
+
+    return LeitaHeroCard(
+      darkHero: true,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Text(
-                'LeitaWalleT',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  color: context.textPrimary,
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: context.heroAccentBg,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  Icons.account_balance_wallet_rounded,
+                  color: context.heroAccentFg,
+                  size: 24,
                 ),
               ),
-              Text(
-                'Stitch Finance Hub',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.5,
-                  color: context.textMuted,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'LeitaWalleT',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    color: context.heroFg,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: context.heroPillBg,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  'GÜVENLİ CÜZDAN',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.7,
+                    color: context.heroMuted,
+                  ),
                 ),
               ),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 18),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.14),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: Column(
+              key: ValueKey<int>(authMode),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  headline,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.6,
+                    color: context.heroFg,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: context.heroMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (onModeChanged != null) ...[
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(50),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _HeroTabPill(
+                      label: 'Giriş Yap',
+                      icon: Icons.login_rounded,
+                      isSelected: authMode == 0,
+                      onTap: () {
+                        if (authMode != 0) {
+                          HapticFeedback.selectionClick();
+                          AppSoundService.instance.play(UiSound.tap);
+                          onModeChanged!(0);
+                        }
+                      },
+                    ),
+                  ),
+                  Expanded(
+                    child: _HeroTabPill(
+                      label: 'Kayıt Ol',
+                      icon: Icons.person_add_alt_1_rounded,
+                      isSelected: authMode == 1,
+                      onTap: () {
+                        if (authMode != 1) {
+                          HapticFeedback.selectionClick();
+                          AppSoundService.instance.play(UiSound.tap);
+                          onModeChanged!(1);
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
 
-// ── 2. Üst Sekmeler: Giriş Yap / Kayıt Ol ─────────────────────────────────────
+class _HeroTabPill extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _HeroTabPill({
+    required this.label,
+    required this.icon,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        height: 40,
+        decoration: BoxDecoration(
+          color: isSelected ? context.heroAccentBg : Colors.transparent,
+          borderRadius: BorderRadius.circular(50),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: isSelected ? context.heroAccentFg : context.heroMuted,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: isSelected ? context.heroAccentFg : context.heroMuted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── 2. Üst Sekmeler (Bağımsız kullanım uyumluluğu) ───────────────────────────
 
 class LoginModeSwitcher extends StatelessWidget {
   final int authMode;
@@ -86,8 +241,9 @@ class LoginModeSwitcher extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: context.surfaceMidColor,
+        color: context.surfaceLowColor,
         borderRadius: BorderRadius.circular(50),
+        border: Border.all(color: context.cardBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -95,10 +251,11 @@ class LoginModeSwitcher extends StatelessWidget {
           Flexible(
             child: _TabPill(
               label: 'Giriş Yap',
-              icon: Icons.login,
+              icon: Icons.login_rounded,
               isSelected: authMode == 0,
               onTap: () {
                 HapticFeedback.selectionClick();
+                AppSoundService.instance.play(UiSound.tap);
                 onModeChanged(0);
               },
             ),
@@ -106,10 +263,11 @@ class LoginModeSwitcher extends StatelessWidget {
           Flexible(
             child: _TabPill(
               label: 'Kayıt Ol',
-              icon: Icons.person_add_alt_1,
+              icon: Icons.person_add_alt_1_rounded,
               isSelected: authMode == 1,
               onTap: () {
                 HapticFeedback.selectionClick();
+                AppSoundService.instance.play(UiSound.tap);
                 onModeChanged(1);
               },
             ),
@@ -138,20 +296,12 @@ class _TabPill extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         decoration: BoxDecoration(
           color: isSelected ? context.primaryButtonBg : Colors.transparent,
           borderRadius: BorderRadius.circular(50),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -201,33 +351,38 @@ class LoginGoogleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
+      height: 52,
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
           backgroundColor: context.cardColor,
           foregroundColor: context.textPrimary,
-          side: BorderSide(color: context.borderSubtle),
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
+          side: BorderSide(color: context.cardBorder),
+          shape: const StadiumBorder(),
+          elevation: 0,
         ),
-        onPressed: isLoading ? null : onTap,
+        onPressed: isLoading
+            ? null
+            : () {
+                AppSoundService.instance.play(UiSound.tap);
+                onTap();
+              },
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 22,
-              height: 22,
-              decoration: const BoxDecoration(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Colors.white,
+                border: Border.all(color: context.cardBorder),
               ),
               child: const Center(
                 child: Text(
                   'G',
                   style: TextStyle(
                     fontFamily: 'Inter',
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF4285F4),
                   ),
@@ -244,7 +399,7 @@ class LoginGoogleButton extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   color: context.textPrimary,
                 ),
               ),

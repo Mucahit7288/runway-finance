@@ -93,16 +93,27 @@ class LoginEmailForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final inputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: context.cardBorder),
+    );
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: context.accentGreen, width: 1.5),
+    );
+
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: context.cardColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: context.cardBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            color:
+                Colors.black.withValues(alpha: context.isDark ? 0.16 : 0.03),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -112,9 +123,9 @@ class LoginEmailForm extends StatelessWidget {
           Text(
             'E-POSTA ADRESİ',
             style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.6,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.7,
               color: context.textMuted,
             ),
           ),
@@ -131,11 +142,10 @@ class LoginEmailForm extends StatelessWidget {
               hintText: 'ornek@eposta.com',
               hintStyle: TextStyle(color: context.textMuted),
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              border: inputBorder,
+              enabledBorder: inputBorder,
+              focusedBorder: focusedBorder,
             ),
           ),
           const SizedBox(height: 14),
@@ -143,9 +153,9 @@ class LoginEmailForm extends StatelessWidget {
           Text(
             'GİRİŞ ŞİFRESİ',
             style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.6,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.7,
               color: context.textMuted,
             ),
           ),
@@ -172,11 +182,10 @@ class LoginEmailForm extends StatelessWidget {
                 onPressed: onToggleObscure,
               ),
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              border: inputBorder,
+              enabledBorder: inputBorder,
+              focusedBorder: focusedBorder,
             ),
           ),
           const SizedBox(height: 10),
@@ -196,7 +205,7 @@ class LoginEmailForm extends StatelessWidget {
                         activeColor: context.primaryButtonBg,
                         checkColor: context.primaryButtonFg,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4)),
+                            borderRadius: BorderRadius.circular(5)),
                         onChanged: (v) => onRememberChanged(v ?? true),
                       ),
                     ),
@@ -223,7 +232,7 @@ class LoginEmailForm extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: context.accentGreen,
                   ),
                 ),
@@ -232,17 +241,15 @@ class LoginEmailForm extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Giriş Yap Butonu
+          // Giriş Yap Butonu (v3.0 Stadium Pill)
           SizedBox(
             width: double.infinity,
+            height: 52,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: context.primaryButtonBg,
                 foregroundColor: context.primaryButtonFg,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                shape: const StadiumBorder(),
                 elevation: 0,
               ),
               onPressed: isLoading ? null : onSubmit,

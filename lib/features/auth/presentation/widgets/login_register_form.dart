@@ -31,15 +31,26 @@ class LoginRegisterForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final inputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: context.cardBorder),
+    );
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: context.accentGreen, width: 1.5),
+    );
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: context.cardColor,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: context.cardBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: context.isDark ? 0.2 : 0.03),
-            blurRadius: 12,
+            color:
+                Colors.black.withValues(alpha: context.isDark ? 0.16 : 0.03),
+            blurRadius: 14,
             offset: const Offset(0, 4),
           ),
         ],
@@ -57,9 +68,9 @@ class LoginRegisterForm extends StatelessWidget {
                   height: 84,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: context.surfaceMidColor,
+                    color: context.surfaceLowColor,
                     border: Border.all(
-                      color: context.borderSubtle.withValues(alpha: 0.6),
+                      color: context.accentGreen.withValues(alpha: 0.4),
                       width: 2,
                     ),
                     image: selectedProfileImage != null
@@ -71,8 +82,8 @@ class LoginRegisterForm extends StatelessWidget {
                   ),
                   child: selectedProfileImage == null
                       ? Icon(
-                          Icons.person,
-                          size: 44,
+                          Icons.person_outline_rounded,
+                          size: 40,
                           color: context.textMuted,
                         )
                       : null,
@@ -85,13 +96,13 @@ class LoginRegisterForm extends StatelessWidget {
                     height: 28,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: context.primaryButtonBg,
+                      color: context.heroBg,
                       border: Border.all(color: context.cardColor, width: 2),
                     ),
                     child: Icon(
-                      Icons.camera_alt,
+                      Icons.camera_alt_rounded,
                       size: 14,
-                      color: context.primaryButtonFg,
+                      color: context.heroAccentBg,
                     ),
                   ),
                 ),
@@ -117,9 +128,9 @@ class LoginRegisterForm extends StatelessWidget {
             child: Text(
               'AD SOYAD',
               style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.6,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.7,
                 color: context.textMuted,
               ),
             ),
@@ -137,11 +148,10 @@ class LoginRegisterForm extends StatelessWidget {
               hintText: 'Adınız Soyadınız',
               hintStyle: TextStyle(color: context.textMuted),
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              border: inputBorder,
+              enabledBorder: inputBorder,
+              focusedBorder: focusedBorder,
             ),
           ),
 
@@ -153,9 +163,9 @@ class LoginRegisterForm extends StatelessWidget {
             child: Text(
               'E-POSTA ADRESİ',
               style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.6,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.7,
                 color: context.textMuted,
               ),
             ),
@@ -173,11 +183,10 @@ class LoginRegisterForm extends StatelessWidget {
               hintText: 'ornek@eposta.com',
               hintStyle: TextStyle(color: context.textMuted),
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              border: inputBorder,
+              enabledBorder: inputBorder,
+              focusedBorder: focusedBorder,
             ),
           ),
 
@@ -189,9 +198,9 @@ class LoginRegisterForm extends StatelessWidget {
             child: Text(
               'GÜVENLİK ŞİFRESİ',
               style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.6,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.7,
                 color: context.textMuted,
               ),
             ),
@@ -219,27 +228,24 @@ class LoginRegisterForm extends StatelessWidget {
                 onPressed: onToggleObscure,
               ),
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              border: inputBorder,
+              enabledBorder: inputBorder,
+              focusedBorder: focusedBorder,
             ),
           ),
 
           const SizedBox(height: 20),
 
-          // Kayıt Ol Butonu
+          // Kayıt Ol Butonu (v3.0 Stadium Pill)
           SizedBox(
             width: double.infinity,
+            height: 52,
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: context.primaryButtonBg,
                 foregroundColor: context.primaryButtonFg,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                shape: const StadiumBorder(),
                 elevation: 0,
               ),
               onPressed: isLoading ? null : onSubmit,

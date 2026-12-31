@@ -15,80 +15,97 @@ void showLoginImagePickerSheet({
   showModalBottomSheet(
     context: context,
     backgroundColor: Colors.transparent,
-    builder: (ctx) => Container(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-      decoration: BoxDecoration(
-        color: ctx.cardColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: ctx.borderSubtle.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(2),
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          decoration: BoxDecoration(
+            color: ctx.cardColor,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: ctx.cardBorder),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: ctx.borderSubtle,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Profil Fotoğrafı Seçin',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: ctx.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 16),
-          ListTile(
-            leading: CircleAvatar(
-              backgroundColor: ctx.surfaceMidColor,
-              child: Icon(Icons.photo_library_outlined, color: ctx.textPrimary),
-            ),
-            title: Text('Galeriden Seç',
+              const SizedBox(height: 16),
+              Text(
+                'Profil Fotoğrafı Seçin',
                 style: TextStyle(
-                    fontWeight: FontWeight.w600, color: ctx.textPrimary)),
-            onTap: () {
-              Navigator.pop(ctx);
-              onPickSource(ImageSource.gallery);
-            },
-          ),
-          ListTile(
-            leading: CircleAvatar(
-              backgroundColor: ctx.surfaceMidColor,
-              child: Icon(Icons.camera_alt_outlined, color: ctx.textPrimary),
-            ),
-            title: Text('Kamera ile Çek',
-                style: TextStyle(
-                    fontWeight: FontWeight.w600, color: ctx.textPrimary)),
-            onTap: () {
-              Navigator.pop(ctx);
-              onPickSource(ImageSource.camera);
-            },
-          ),
-          if (hasSelectedImage)
-            ListTile(
-              leading: CircleAvatar(
-                backgroundColor: ctx.isDark
-                    ? ctx.accentRed.withValues(alpha: 0.16)
-                    : AppColors.errorContainer,
-                child: Icon(Icons.delete_outline, color: ctx.accentRed),
+                  fontFamily: 'Inter',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: ctx.textPrimary,
+                ),
               ),
-              title: Text('Fotoğrafı Kaldır',
-                  style: TextStyle(
-                      color: ctx.accentRed, fontWeight: FontWeight.w600)),
-              onTap: () {
-                Navigator.pop(ctx);
-                onRemoveImage();
-              },
-            ),
-        ],
+              const SizedBox(height: 14),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                leading: CircleAvatar(
+                  backgroundColor: ctx.surfaceLowColor,
+                  child: Icon(Icons.photo_library_outlined,
+                      color: ctx.textPrimary),
+                ),
+                title: Text('Galeriden Seç',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600, color: ctx.textPrimary)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onPickSource(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                leading: CircleAvatar(
+                  backgroundColor: ctx.surfaceLowColor,
+                  child:
+                      Icon(Icons.camera_alt_outlined, color: ctx.textPrimary),
+                ),
+                title: Text('Kamera ile Çek',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600, color: ctx.textPrimary)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onPickSource(ImageSource.camera);
+                },
+              ),
+              if (hasSelectedImage)
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  leading: CircleAvatar(
+                    backgroundColor: ctx.isDark
+                        ? ctx.accentRed.withValues(alpha: 0.16)
+                        : AppColors.errorContainer,
+                    child: Icon(Icons.delete_outline, color: ctx.accentRed),
+                  ),
+                  title: Text('Fotoğrafı Kaldır',
+                      style: TextStyle(
+                          color: ctx.accentRed, fontWeight: FontWeight.w600)),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    onRemoveImage();
+                  },
+                ),
+            ],
+          ),
+        ),
       ),
     ),
   );
@@ -203,88 +220,104 @@ class _ForgotPasswordSheetState extends State<_ForgotPasswordSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-        top: 16,
-        left: 20,
-        right: 20,
-      ),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: context.borderSubtle.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
+    final inputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: context.cardBorder),
+    );
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: context.accentGreen, width: 1.5),
+    );
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          12,
+          0,
+          12,
+          MediaQuery.of(context).viewInsets.bottom + 12,
+        ),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          decoration: BoxDecoration(
+            color: context.cardColor,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: context.cardBorder),
           ),
-          const SizedBox(height: 16),
-          Text(
-            'Şifre / PIN Sıfırlama',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: context.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Kayıtlı e-posta adresinize güvenlik sıfırlama bağlantısı gönderilecektir.',
-            style: TextStyle(
-              fontSize: 13,
-              color: context.textMuted,
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _resetCtrl,
-            keyboardType: TextInputType.emailAddress,
-            style: TextStyle(color: context.textPrimary),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: context.surfaceLowColor,
-              prefixIcon:
-                  Icon(Icons.mail_outline, size: 20, color: context.textMuted),
-              hintText: 'E-posta adresiniz',
-              hintStyle: TextStyle(color: context.textMuted),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: context.primaryButtonBg,
-                foregroundColor: context.primaryButtonFg,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: context.borderSubtle,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-              onPressed: () async {
-                final email = _resetCtrl.text.trim();
-                Navigator.pop(context);
-                await widget.onSendReset(email);
-              },
-              child: const Text('Bağlantı Gönder'),
-            ),
+              const SizedBox(height: 16),
+              Text(
+                'Şifre / PIN Sıfırlama',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: context.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Kayıtlı e-posta adresinize güvenlik sıfırlama bağlantısı gönderilecektir.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: context.textMuted,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _resetCtrl,
+                keyboardType: TextInputType.emailAddress,
+                style: TextStyle(color: context.textPrimary),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: context.surfaceLowColor,
+                  prefixIcon: Icon(Icons.mail_outline,
+                      size: 20, color: context.textMuted),
+                  hintText: 'E-posta adresiniz',
+                  hintStyle: TextStyle(color: context.textMuted),
+                  border: inputBorder,
+                  enabledBorder: inputBorder,
+                  focusedBorder: focusedBorder,
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: context.primaryButtonBg,
+                    foregroundColor: context.primaryButtonFg,
+                    shape: const StadiumBorder(),
+                    elevation: 0,
+                  ),
+                  onPressed: () async {
+                    final email = _resetCtrl.text.trim();
+                    Navigator.pop(context);
+                    await widget.onSendReset(email);
+                  },
+                  child: const Text(
+                    'Sıfırlama Bağlantısı Gönder',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

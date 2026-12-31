@@ -28,3 +28,4 @@
 - **2026-12-31:** Faz 1–2 onaylandı. Mevcut `NavigationBar` test uyumluluğu ve erişilebilirlik semantiği korunarak `LeitaFloatingNavBar` içine sarıldı.
 - **2026-12-31:** `analytics_screen_test.dart` (`360x780 @ 1.25x` metin ölçeği) tarafından yakalanan `19px` `_CategoryRow` taşması `Flexible + FittedBox` ile giderildi (`2/2` geçti).
 - **2026-12-31:** Kullanıcı talebiyle 10 adet C-Majör fintech ses efekti eklendi; Android `AudioManager.RINGER_MODE_NORMAL` kontrolü ile sessiz/titreşim modunda çalması engellendi.
+- **2027-01-01:** `LoginScreen`, `LoginBrandHeader` (koyu orman yeşili hero + gömülü Giriş/Kayıt kapsülü), `LoginEmailForm`, `LoginRegisterForm`, `login_sheets.dart` (inset `26dp` sheet'ler) ve `BiometricLockScreen` v3.0 tasarım diline ve `AppSoundService` dokunsal seslerine taşındı (`flutter analyze`: 0 sorun, `226/226` test geçti, Release APK'lar yeniden derlendi: `arm64-v8a 48.1MB`, `universal 113.7MB`).

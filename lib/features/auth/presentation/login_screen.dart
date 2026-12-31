@@ -219,44 +219,82 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 12),
-
-              // 1. Logo & Marka Başlığı
-              const LoginBrandHeader(),
-
-              const SizedBox(height: 24),
-
-              // 2. Üst Sekmeler: Giriş Yap / Kayıt Ol
-              LoginModeSwitcher(
+              // 1. v3.0 Koyu Orman Hero Marka Başlığı + Giriş/Kayıt Sekmesi
+              LoginBrandHeader(
                 authMode: _authMode,
                 onModeChanged: (mode) => setState(() => _authMode = mode),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-              // 3. İçerik (Giriş Yap veya Kayıt Ol)
-              if (_authMode == 0) ...[
-                _buildLoginSection(),
-              ] else ...[
-                LoginRegisterForm(
-                  nameCtrl: _nameCtrl,
-                  emailCtrl: _emailCtrl,
-                  passwordCtrl: _passwordCtrl,
-                  selectedProfileImage: _selectedProfileImage,
-                  obscurePassword: _obscurePassword,
-                  isLoading: _isLoading,
-                  onPickImage: _showImagePickerSheet,
-                  onToggleObscure: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
-                  onSubmit: _register,
+              // 2. İçerik (Giriş Yap veya Kayıt Ol)
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.03),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
                 ),
-              ],
+                child: _authMode == 0
+                    ? KeyedSubtree(
+                        key: const ValueKey<int>(0),
+                        child: _buildLoginSection(),
+                      )
+                    : KeyedSubtree(
+                        key: const ValueKey<int>(1),
+                        child: LoginRegisterForm(
+                          nameCtrl: _nameCtrl,
+                          emailCtrl: _emailCtrl,
+                          passwordCtrl: _passwordCtrl,
+                          selectedProfileImage: _selectedProfileImage,
+                          obscurePassword: _obscurePassword,
+                          isLoading: _isLoading,
+                          onPickImage: _showImagePickerSheet,
+                          onToggleObscure: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                          onSubmit: _register,
+                        ),
+                      ),
+              ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+
+              // 3. İnce Ayırıcı
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(height: 1, color: context.cardBorder),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      'veya',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: context.textMuted,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Container(height: 1, color: context.cardBorder),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 16),
 
               // 4. "Google ile Devam Et" Butonu
               LoginGoogleButton(
@@ -264,8 +302,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 isLoading: _isLoading,
                 onTap: _loginWithGoogle,
               ),
-
-              const SizedBox(height: 16),
             ],
           ),
         ),
