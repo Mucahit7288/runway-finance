@@ -1,3 +1,25 @@
+# Runway Finance
+
+> **Personal Finance & Irregular Capital Management** *(formerly Leita Wallet)* · Built with **Flutter**, **Riverpod**, **Drift SQLite**, and **Gemini AI**.
+
+## English Summary
+
+**Runway Finance** is a **local-first, offline-capable** mobile finance application designed specifically for **irregular lump-sum capital** (freelancers, students, independent builders) rather than rigid monthly paycheck budgets.
+
+### Key Highlights
+- **Dynamic Daily Safe Spend (*Burn-Rate*):** Calculates a real-time safe daily spending limit from remaining capital pools, target runway dates, and upcoming fixed expenses.
+- **Carry-Over Budgeting:** Automatically rolls unspent daily balance forward to give realistic flexibility day to day.
+- **Smart Expense Tracking & Impulse Detection:** One-tap quick logging, receipt OCR simulation, and automatic anomaly badges for late-night spending (`00:00 – 05:00`).
+- **Analytics, Subscriptions & Debts:** `fl_chart` donut & burn-down pace comparisons, recurring fixed-expense alerts with auto-deduction, and receivable/payable tracking.
+- **AI Financial Health Advisor:** Generates a dynamic 0–100 capital health score with actionable insights (ready for Google Gemini API).
+- **Architecture & Stack:** Feature-first Clean Architecture using `Flutter`, `Dart`, `flutter_riverpod`, `drift` (`SQLite`), `fl_chart`, `home_widget`, `google_generative_ai`, and `google_mlkit_text_recognition`.
+
+> **License / Usage Notice:** Source-available for portfolio review and engineering evaluation — **All rights reserved**. Please do not redistribute or republish commercially without permission.
+
+---
+
+## Türkçe Detay
+
 # 💳 Leita Wallet - Personal Finance & Capital Management
 
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)
